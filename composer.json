@@ -44,6 +44,8 @@
   },
   "scripts": {
     "test": "phpunit",
+    "test:unit": "phpunit --testsuite Unit",
+    "test:integration": "phpunit --testsuite Integration",
     "analyse": "phpstan analyse --no-progress",
     "lint": "phpcs",
     "fix": "phpcbf",
@@ -54,7 +56,9 @@
     ]
   },
   "scripts-descriptions": {
-    "test": "Run the PHPUnit test suite.",
+    "test": "Run the complete PHPUnit test suite.",
+    "test:unit": "Run unit tests.",
+    "test:integration": "Run integration tests.",
     "analyse": "Run static analysis with PHPStan.",
     "lint": "Check coding standards with PHP_CodeSniffer.",
     "fix": "Fix coding standards with PHP_CodeSniffer.",
