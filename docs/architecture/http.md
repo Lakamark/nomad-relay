@@ -35,3 +35,38 @@ middleware.
 The handler does not perform module initialization, middleware execution, route validation, or response emission.
 
 Its responsibility is limited to HTTP message conversion and request dispatching.
+
+## Middleware request handler
+
+The `MiddlewareRequestHandler` adapts a PSR-15 middleware to the `RequestHandlerInterface` contract.
+
+### Responsibilities
+
+- Delegate incoming requests to the configured middleware.
+- Provide the next request handler in the processing chain.
+- Return the response produced by the middleware.
+- Propagate exceptions without modifying or wrapping them.
+
+### Middleware chain
+
+Multiple `MiddlewareRequestHandler` instances can be composed to form a middleware chain.
+
+Middleware execution follows the order of the composed handlers. Responses travel back through the chain in reverse
+order.
+
+A middleware may forward a modified request, modify the returned response, or return a response directly without
+invoking the next handler.
+
+### Error handling
+
+Exceptions originating from middleware or downstream request handlers are propagated unchanged.
+
+Exception handling and error response generation remain the responsibility of dedicated error middleware.
+
+### Design considerations
+
+The handler is immutable and receives its dependencies through constructor injection.
+
+It does not manage middleware registration, ordering, dependency resolution, or exception handling.
+
+Automatic middleware chain assembly is the responsibility of the HTTP pipeline.~
