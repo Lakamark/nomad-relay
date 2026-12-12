@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace NomadRelay\Routing;
 
 use Closure;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Describes a route and its handler independently of the routing engine.
@@ -24,7 +26,7 @@ final readonly class RouteDefinition
      * @param string $name Unique route name.
      * @param string $path URL path matched by the route.
      * @param list<string> $methods HTTP methods accepted by the route.
-     * @param Closure $handler Callback invoked when the route matches.
+     * @param Closure(Request): Response $handler The HTTP route handler.
      */
     public function __construct(
         public string $name,
