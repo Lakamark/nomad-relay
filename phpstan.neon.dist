@@ -1,0 +1,11 @@
+parameters:
+    level: max
+    phpVersion: 80401
+
+    paths:
+        - bootstrap
+        - src
+        - tests
+        - public/index.php
+
+    tmpDir: .phpstan.cache

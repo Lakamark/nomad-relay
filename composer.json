@@ -1,0 +1,63 @@
+{
+  "name": "lakamark/nomad-relay-core",
+  "description": "A lightweight, modular PHP library for building local dashboard applications.",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": "^8.4.1",
+    "doctrine/dbal": "~4.6",
+    "doctrine/migrations": "~3.10.0",
+    "nyholm/psr7": "^1.8",
+    "php-di/php-di": "^7.1",
+    "psr/http-server-handler": "^1.0",
+    "psr/http-server-middleware": "^1.0",
+    "symfony/clock": "^8.2",
+    "symfony/console": "^8.2",
+    "symfony/dotenv": "^8.2",
+    "symfony/http-foundation": "^8.2",
+    "symfony/psr-http-message-bridge": "^8.2",
+    "symfony/routing": "^8.2",
+    "symfony/validator": "~8.2",
+    "twig/twig": "~3.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "NomadRelay\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "NomadRelay\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "platform": {
+      "php": "8.4.1"
+    },
+    "sort-packages": true
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^2.0",
+    "phpunit/phpunit": "^13.0",
+    "squizlabs/php_codesniffer": "^4.0",
+    "symfony/var-dumper": "^7.4"
+  },
+  "scripts": {
+    "test": "phpunit",
+    "analyse": "phpstan analyse --no-progress",
+    "lint": "phpcs",
+    "fix": "phpcbf",
+    "check": [
+      "@test",
+      "@analyse",
+      "@lint"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Run the PHPUnit test suite.",
+    "analyse": "Run static analysis with PHPStan.",
+    "lint": "Check coding standards with PHP_CodeSniffer.",
+    "fix": "Fix coding standards with PHP_CodeSniffer.",
+    "check": "Run all quality checks."
+  }
+}
