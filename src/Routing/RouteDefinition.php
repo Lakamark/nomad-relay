@@ -7,26 +7,31 @@ namespace NomadRelay\Routing;
 use Closure;
 
 /**
- * Represents an immutable HTTP route definition.
- *
- * Describes a route and its associated handler independently
- * of the underlying routing engine.
+ * Describes a route and its handler independently of the routing engine.
  */
 final readonly class RouteDefinition
 {
     /**
-     * Creates an HTTP route definition.
+     * HTTP methods normalized to uppercase.
      *
-     * @param string $name Unique identifier for the route.
-     * @param string $path URL path pattern matched by the route.
+     * An empty list accepts any HTTP method.
+     *
+     * @var list<string>
+     */
+    public array $methods;
+
+    /**
+     * @param string $name Unique route name.
+     * @param string $path URL path matched by the route.
      * @param list<string> $methods HTTP methods accepted by the route.
      * @param Closure $handler Callback invoked when the route matches.
      */
     public function __construct(
         public string $name,
         public string $path,
-        public array $methods,
+        array $methods,
         public Closure $handler,
     ) {
+        $this->methods = array_map('strtoupper', $methods);
     }
 }
