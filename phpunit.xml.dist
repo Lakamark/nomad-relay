@@ -11,7 +11,7 @@
          failOnPhpunitDeprecation="true">
 
     <testsuites>
-        <testsuite name="NomadeHome">
+        <testsuite name="NomadRelay Core">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
