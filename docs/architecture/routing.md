@@ -97,4 +97,52 @@ The `AttributeRouteReader` validates handler signatures.
 
 Route name uniqueness and HTTP method conflicts are validated separately by the routing layer.
 
-This separation keeps attribute discovery independent from route collection validation and HTTP request matching.
+This separation keeps attribute discovery independent of route collection validation and HTTP request matching.
+
+## HTTP modules
+
+The `AbstractHttpModule` class provides a convenient foundation for modules exposing HTTP routes.
+
+It implements both `ModuleInterface` and `RoutesProviderInterface`, allowing HTTP modules to participate in the module
+lifecycle and provide route definitions to the routing system.
+
+### Example
+
+```php
+use NomadRelay\Attribute\Routing\Route;
+use NomadRelay\Modules\AbstractHttpModule;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+
+final class StatusModule extends AbstractHttpModule
+{
+    #[Route('example.status', '/api/status', ['GET'])]
+    public function status(Request $request): JsonResponse
+    {
+        return new JsonResponse(['status' => 'ok']);
+    }
+}
+```
+
+### Module lifecycle
+
+The default `load()` implementation performs no initialization.
+
+Subclasses may override this method when module-specific initialization is required.
+
+### Route discovery
+
+The `routes()` method delegates route discovery and handler validation to `AttributeRouteReader`.
+
+Handlers are bound to the current module instance, allowing access to module properties and constructor-injected
+dependencies.
+
+Modules without attributed methods provide an empty collection of route definitions.
+
+Invalid handler signatures propagate an `InvalidRouteHandlerException` when the route definitions are consumed.
+
+### Design considerations
+
+Extending `AbstractHttpModule` is optional. Developers may implement the module and routing contracts directly.
+
+The class does not introduce additional lifecycle management, route caching, or dependency resolution.
