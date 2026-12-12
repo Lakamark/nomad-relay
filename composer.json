@@ -9,6 +9,7 @@
     "doctrine/migrations": "~3.10.0",
     "nyholm/psr7": "^1.8",
     "php-di/php-di": "^7.1",
+    "psr/container": "^2.0",
     "psr/http-server-handler": "^1.0",
     "psr/http-server-middleware": "^1.0",
     "symfony/clock": "^8.2",
@@ -44,6 +45,8 @@
   },
   "scripts": {
     "test": "phpunit",
+    "test:unit": "phpunit --testsuite Unit",
+    "test:integration": "phpunit --testsuite Integration",
     "analyse": "phpstan analyse --no-progress",
     "lint": "phpcs",
     "fix": "phpcbf",
@@ -54,7 +57,9 @@
     ]
   },
   "scripts-descriptions": {
-    "test": "Run the PHPUnit test suite.",
+    "test": "Run the complete PHPUnit test suite.",
+    "test:unit": "Run unit tests.",
+    "test:integration": "Run integration tests.",
     "analyse": "Run static analysis with PHPStan.",
     "lint": "Check coding standards with PHP_CodeSniffer.",
     "fix": "Fix coding standards with PHP_CodeSniffer.",

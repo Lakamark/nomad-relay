@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<ruleset name="NomadeHome">
-    <description>NomadeHome coding standards.</description>
+<ruleset name="NomadRelay Core">
+    <description>NomadRelay Core coding standards.</description>
 
     <arg name="extensions" value="php"/>
     <arg name="encoding" value="UTF-8"/>
     <arg name="colors"/>
 
-    <file>bootstrap</file>
     <file>src</file>
     <file>tests</file>
 
     <rule ref="PSR12"/>
-
 </ruleset>
