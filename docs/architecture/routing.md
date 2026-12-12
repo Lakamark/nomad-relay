@@ -40,3 +40,61 @@ Any optimization must preserve route ordering, validation rules, HTTP behavior, 
 
 **Status:** Deferred until the application lifecycle is established and representative performance measurements are
 available.
+
+## Attribute-based routing
+
+NomadRelay supports HTTP route discovery through the `#[Route]` method attribute.
+
+The `AttributeRouteReader` discovers annotated methods, validates their signatures, and converts them into
+`RouteDefinition` instances. Each handler is bound to the supplied object instance.
+
+### Route declaration
+
+```php
+#[Route('example.status', '/api/status', ['GET'])]
+public function status(Request $request): Response
+{
+    return new JsonResponse(['status' => 'ok']);
+}
+```
+
+### Handler requirements
+
+An attributed route handler must:
+
+- Be a public, non-static method.
+- Declare exactly one parameter of type `Request`.
+- Accept a non-nullable request parameter.
+- Not accept the request by reference or as a variadic parameter.
+- Declare a non-nullable return type of `Response` or one of its subclasses.
+
+Untyped parameters, untyped return values, union types, and intersection types are not supported.
+
+Invalid handler signatures result in an `InvalidRouteHandlerException` when the route definitions are consumed.
+
+### Inheritance
+
+Route discovery follows PHP's native method inheritance behavior.
+
+- Inherited public methods retain their route attributes.
+- Overridden methods without a route attribute are not registered as routes.
+- Overridden methods with a new route attribute use the new declaration.
+
+Route attributes are not automatically merged with declarations from parent classes.
+
+### Discovery order
+
+Route definitions are yielded in the order returned by PHP Reflection.
+
+NomadRelay does not currently guarantee a specific discovery order for attributed routes. Developers should avoid
+overlapping route patterns that depend on a particular registration order.
+
+Explicit route priorities may be introduced in the future if a concrete requirement arises.
+
+### Validation responsibilities
+
+The `AttributeRouteReader` validates handler signatures.
+
+Route name uniqueness and HTTP method conflicts are validated separately by the routing layer.
+
+This separation keeps attribute discovery independent from route collection validation and HTTP request matching.

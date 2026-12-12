@@ -8,8 +8,13 @@ use NomadRelay\Attribute\Routing\Route;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class RouteAttributeFixture
+final readonly class RouteAttributeFixture
 {
+    public function __construct(
+        private string $message = 'OK',
+    ) {
+    }
+
     #[Route(
         name: 'test.status',
         path: '/api/status',
@@ -17,6 +22,6 @@ final class RouteAttributeFixture
     )]
     public function status(Request $request): Response
     {
-        return new Response('OK');
+        return new Response($this->message);
     }
 }
