@@ -69,4 +69,58 @@ The handler is immutable and receives its dependencies through constructor injec
 
 It does not manage middleware registration, ordering, dependency resolution, or exception handling.
 
-Automatic middleware chain assembly is the responsibility of the HTTP pipeline.~
+Automatic middleware chain assembly is the responsibility of the HTTP pipeline.
+
+## Error middleware
+
+The `ErrorMiddleware` provides an error handling boundary for the PSR-15 HTTP pipeline.
+
+### Responsibilities
+
+- Return successful responses without modification.
+- Catch unexpected throwables originating from downstream request processing.
+- Convert unexpected failures into generic JSON responses with HTTP status 500.
+- Report the original throwable through a PSR-3 logger.
+- Prevent logging failures from interrupting error response generation.
+
+### Error response
+
+Unexpected failures produce an HTTP 500 response with the `application/json` content type.
+
+```json
+{
+    "error": "Internal server error"
+}
+```
+
+Internal exception messages, stack traces, and implementation details are not exposed in the generated error response.
+
+### Logging
+
+The middleware accepts a PSR-3 `LoggerInterface` through constructor injection.
+
+A `NullLogger` is used by default when no logger is supplied.
+
+Unexpected failures are reported at the `error` level. The original throwable is provided through the standard
+`exception` context key.
+
+NomadRelay does not impose a specific logging implementation.
+
+### Logging failure isolation
+
+If the logger throws an exception or PHP error, the middleware continues generating the HTTP error response.
+
+Logging failures are intentionally isolated from HTTP response generation.
+
+### Current limitations
+
+- No fallback logging mechanism is provided.
+- Request identifiers are not yet included in the logging context.
+- Failures occurring outside the middleware execution boundary are not intercepted.
+- Failures originating from the response factory are not intercepted.
+
+### Design considerations
+
+The middleware separates request processing, failure reporting, and error response construction through private methods.
+
+Original throwable are reported directly without additional exception wrapping.

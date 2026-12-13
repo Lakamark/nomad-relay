@@ -12,6 +12,7 @@
     "psr/container": "^2.0",
     "psr/http-server-handler": "^1.0",
     "psr/http-server-middleware": "^1.0",
+    "psr/log": "^3.0",
     "symfony/clock": "^8.2",
     "symfony/console": "^8.2",
     "symfony/dotenv": "^8.2",
