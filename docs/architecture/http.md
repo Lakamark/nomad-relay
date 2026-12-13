@@ -218,3 +218,77 @@ generic HTTP 500 responses and correlated with PSR-3 log entries.
 - Module loading is not transactional.
 - Concurrent request processing is not guaranteed.
 - Recovery requires a new kernel instance.
+
+## HTTP pipeline
+
+`HttpPipeline` encapsulates an ordered PSR-15 middleware chain
+around a terminal request handler.
+
+The pipeline is independent of the application kernel, router,
+dependency injection container, and HTTP message implementations.
+
+### Responsibilities
+
+- Validate the middleware collection during construction.
+- Assemble the middleware chain once.
+- Preserve middleware declaration order.
+- Delegate incoming requests through the assembled chain.
+- Return the response produced by the chain.
+- Propagate unhandled exceptions to the caller.
+
+### Middleware collection
+
+The middleware collection must be a sequentially indexed list
+of instances implementing `MiddlewareInterface`.
+
+Invalid collections or middleware instances are rejected with
+`InvalidMiddlewareException` during construction.
+
+An empty middleware collection is supported.
+
+### Execution order
+
+Middlewares are executed in their declaration order.
+
+Each middleware may:
+
+- Delegate processing to the next handler.
+- Enrich or replace the incoming request.
+- Modify the downstream response.
+- Return a response without further delegation.
+- Handle or propagate exceptions.
+
+When all middlewares delegate processing, the terminal request
+handler produces the response.
+
+### Encapsulation
+
+The assembled middleware chain is stored privately.
+
+The pipeline does not expose methods for adding, removing,
+reordering, or retrieving middleware instances.
+
+Its composition remains immutable after construction.
+
+### Application integration
+
+The recommended NomadRelay middleware configuration is:
+
+1. RequestIdMiddleware
+2. ErrorMiddleware
+3. KernelBootMiddleware
+4. Application-specific middlewares
+5. RouterRequestHandler (terminal handler)
+
+The pipeline does not automatically register these components.
+
+Application-level configuration is responsible for assembling
+the appropriate middleware chain.
+
+### Limitations
+
+- Middleware instances may maintain their own mutable state.
+- Concurrent request processing is not guaranteed.
+- Unhandled exceptions propagate to the caller.
+- No middleware discovery or priority system is provided.
+- No default middleware configuration is applied automatically.
