@@ -172,3 +172,49 @@ or non-string request identifiers are omitted from the logging context.
 - Failures occurring inside `RequestIdMiddleware` itself are not
   intercepted by an inner `ErrorMiddleware`.
 - `ErrorMiddleware` does not enforce a specific identifier format.
+
+## Kernel boot middleware
+
+`KernelBootMiddleware` ensures that the application kernel is
+booted before delegating an HTTP request to the next handler.
+
+### Responsibilities
+
+- Boot the kernel before request delegation when necessary.
+- Delegate requests directly when the kernel is already booted.
+- Preserve the original request and downstream response.
+- Propagate kernel boot failures to upstream middleware.
+- Respect the kernel lifecycle without managing its internal state.
+
+### Kernel lifecycle
+
+| Kernel state | Middleware behavior                           |
+|--------------|-----------------------------------------------|
+| Pending      | Boots the kernel before delegation.           |
+| Booting      | Propagates the reentrant boot exception.      |
+| Booted       | Delegates the request directly.               |
+| Failed       | Propagates the kernel boot failure exception. |
+
+The kernel remains the sole authority over its lifecycle.
+
+The middleware does not reset the kernel or retry failed
+module loading.
+
+### Error handling
+
+The recommended middleware execution order is:
+
+1. `RequestIdMiddleware`
+2. `ErrorMiddleware`
+3. `KernelBootMiddleware`
+4. Downstream request handlers
+
+This order allows kernel boot failures to be converted into
+generic HTTP 500 responses and correlated with PSR-3 log entries.
+
+### Limitations
+
+- Failed kernel instances cannot be recovered automatically.
+- Module loading is not transactional.
+- Concurrent request processing is not guaranteed.
+- Recovery requires a new kernel instance.
