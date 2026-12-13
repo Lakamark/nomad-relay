@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Unit\Http\Middleware;
 
 use NomadRelay\Http\Middleware\ErrorMiddleware;
+use NomadRelay\Http\Middleware\RequestIdMiddleware;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use stdClass;
 use Throwable;
 use TypeError;
 
@@ -190,6 +192,45 @@ final class ErrorMiddlewareTest extends TestCase
         $this->assertSame(500, $response->getStatusCode());
     }
 
+    #[DataProvider('invalidRequestIdentifierProvider')]
+    public function testIgnoresInvalidRequestIdentifier(mixed $requestId): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory
+            ->createServerRequest('GET', '/')
+            ->withAttribute(
+                RequestIdMiddleware::ATTRIBUTE,
+                $requestId,
+            );
+
+        $cause = new RuntimeException('Unexpected handler failure.');
+
+        $handler = $this->createStub(RequestHandlerInterface::class);
+
+        $handler
+            ->method('handle')
+            ->willThrowException($cause);
+
+        $logger = $this->createMock(LoggerInterface::class);
+
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                'Unexpected failure while handling an HTTP request.',
+                $this->identicalTo([
+                    'exception' => $cause,
+                ]),
+            );
+
+        $middleware = new ErrorMiddleware($factory, $logger);
+
+        $response = $middleware->process($request, $handler);
+
+        $this->assertSame(500, $response->getStatusCode());
+    }
+
     /**
      * Provides representative exceptions and PHP errors
      * that may occur during request processing.
@@ -205,5 +246,18 @@ final class ErrorMiddlewareTest extends TestCase
         yield 'type error' => [
             new TypeError('Unexpected type error.'),
         ];
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidRequestIdentifierProvider(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty string' => [''];
+        yield 'integer' => [123];
+        yield 'boolean' => [true];
+        yield 'array' => [['invalid']];
+        yield 'object' => [new stdClass()];
     }
 }

@@ -14,18 +14,15 @@ use Psr\Log\NullLogger;
 use Throwable;
 
 /**
- * Provides an error handling boundary for the HTTP pipeline.
+ * Handles unexpected failures during HTTP request processing.
  *
- * Converts unexpected failures into generic HTTP error responses
- * while preserving the original cause for internal diagnostics.
+ * Reports failures through a PSR-3 logger and returns generic
+ * JSON responses without exposing internal error details.
  */
 final readonly class ErrorMiddleware implements MiddlewareInterface
 {
     /**
-     * Creates the error middleware.
-     *
-     * @param ResponseFactoryInterface $responseFactory Factory for HTTP error responses.
-     * @param LoggerInterface $logger Logger used to report unexpected failures.
+     * Initializes the error handling middleware.
      */
     public function __construct(
         private ResponseFactoryInterface $responseFactory,
@@ -47,24 +44,37 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
         try {
             return $handler->handle($request);
         } catch (Throwable $cause) {
-            $this->reportFailure($cause);
+            $this->reportFailure($request, $cause);
 
             return $this->createErrorResponse();
         }
     }
 
     /**
-     * Reports an unexpected failure using the original throwable.
+     * Reports an unexpected failure using the original throwable
+     * and the request identifier when available.
      *
      * Logging failures are isolated to prevent them from
      * interrupting error response generation.
      */
-    private function reportFailure(Throwable $cause): void
-    {
+    private function reportFailure(
+        ServerRequestInterface $request,
+        Throwable $cause,
+    ): void {
+        $context = ['exception' => $cause];
+
+        $requestId = $request->getAttribute(
+            RequestIdMiddleware::ATTRIBUTE,
+        );
+
+        if (is_string($requestId) && $requestId !== '') {
+            $context['request_id'] = $requestId;
+        }
+
         try {
             $this->logger->error(
                 'Unexpected failure while handling an HTTP request.',
-                ['exception' => $cause],
+                $context,
             );
         } catch (Throwable) {
             // Logging failures must not prevent error response generation.
@@ -72,7 +82,7 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
     }
 
     /**
-     * Creates a generic JSON response without exposing internal error details.
+     * Creates a generic JSON response for an unexpected failure.
      */
     private function createErrorResponse(): ResponseInterface
     {
