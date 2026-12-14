@@ -18,24 +18,45 @@ tests/
 │   │   └── Command/
 │   │       ├── AliasedCommand.php
 │   │       └── HelloCommand.php
+│   ├── Generator/
+│   │   └── WeatherModule.php
 │   └── Modules/
 ├── Integration/
-│   └── Console/
-│       └── ConsoleIntegrationTest.php
+│   ├── Console/
+│   │   ├── Command/
+│   │   │   └── BuiltIn/
+│   │   │       ├── MakeModuleCommandIntegrationTest.php
+│   │   │       ├── ModuleListCommandIntegrationTest.php
+│   │   │       └── RouteListCommandIntegrationTest.php
+│   │   └── ConsoleIntegrationTest.php
+│   └── Generator/
+│       └── ModuleGeneratorIntegrationTest.php
 ├── Support/
 │   ├── ConsoleTools.php
+│   ├── FilesystemTools.php
 │   ├── TestBase.php
 │   ├── TestTools.php
+│   ├── TwigTools.php
 │   └── Trait/
 │       ├── ApplicationAssertionTrait.php
 │       ├── ContainerMockTrait.php
 │       ├── HttpAssertionTrait.php
 │       └── MiddlewareMockTrait.php
 └── Unit/
-    └── Console/
-        ├── ConsoleFactoryTest.php
-        └── CommandLoader/
-            └── ValidatingCommandLoaderTest.php
+    ├── Console/
+    │   ├── Command/
+    │   │   └── BuiltIn/
+    │   │       ├── MakeModuleCommandTest.php
+    │   │       ├── ModuleListCommandTest.php
+    │   │       └── RouteListCommandTest.php
+    │   ├── CommandLoader/
+    │   │   └── ValidatingCommandLoaderTest.php
+    │   └── ConsoleFactoryTest.php
+    ├── Generator/
+    │   ├── FileGeneratorTest.php
+    │   └── ModuleGeneratorTest.php
+    └── Support/
+        └── FilesystemToolsTest.php
 ```
 
 This tree highlights the shared infrastructure rather than listing every test and fixture.
@@ -47,6 +68,13 @@ Test classes are autoloaded through the `NomadRelay\\Tests\\` namespace.
 
 `TestBase` extends PHPUnit's `TestCase` and initializes a fresh `TestTools` instance in
 `setUp()`. A subclass overriding `setUp()` must call `parent::setUp()` before using the tools.
+
+`TestBase` also performs filesystem cleanup during `tearDown()`.
+Temporary directories created through `FilesystemTools` are removed
+automatically.
+
+Subclasses overriding `tearDown()` must call `parent::tearDown()`
+to preserve the shared cleanup lifecycle.
 
 ```mermaid
 flowchart TD
@@ -95,6 +123,8 @@ included in `TestBase`.
 | `createFailingRoute()`          | Create a route throwing the supplied throwable.                                 |
 | `createMiddlewareDefinition()`  | Create a middleware definition, with Community as the default origin.           |
 | `console()`                     | Access the console testing tools.                                               |
+| `filesystem()`                  | Access the filesystem testing tools.                                            |
+| `twig()`                        | Access the Twig testing tools.                                                  |
 
 Use explicit construction when object identity, custom behavior, disabled modules, or
 invalid input is part of the scenario. Helpers should not obscure the component under test.
@@ -191,6 +221,124 @@ verifies that route collection does not call the module's `load()` method. A
 throwing route handler detects accidental HTTP handler execution in that scenario.
 `RouteListCommandIntegrationTest` verifies explicit registration and successful
 execution through `ConsoleFactory` and Symfony ApplicationTester.
+
+`MakeModuleCommandTest` covers command configuration, successful module
+generation, invalid arguments, existing file preservation, template
+rendering failures, and exit codes.
+
+`MakeModuleCommandIntegrationTest` verifies explicit command registration
+and execution through `ConsoleFactory` using the bundled Twig template
+and a PHP reference fixture.
+
+## FilesystemTools
+
+`TestTools::filesystem()` returns the filesystem tools associated with
+the current test.
+
+The helper provides temporary directory creation, ownership tracking,
+and recursive cleanup.
+
+| Method                       | Purpose                                                     |
+|------------------------------|-------------------------------------------------------------|
+| `createTemporaryDirectory()` | Create and track a unique temporary directory.              |
+| `removeTemporaryDirectory()` | Remove a temporary directory owned by the current instance. |
+| `cleanup()`                  | Remove all remaining tracked temporary directories.         |
+
+```php
+$directory = $this->tools
+    ->filesystem()
+    ->createTemporaryDirectory();
+```
+
+Tests extending `TestBase` benefit from automatic cleanup during
+`tearDown()`. Tests using `FilesystemTools` independently remain
+responsible for calling `cleanup()`.
+
+Temporary directories are created only when requested.
+
+The helper rejects removal requests for directories that are not
+tracked by the current instance. Recursive cleanup handles regular
+files, directories, symbolic links, and detected Windows junctions.
+
+### Filesystem testing boundaries
+
+- Temporary directories are intended for trusted test fixtures.
+- Symbolic links and detected junctions are removed without intentionally traversing their targets.
+- Windows junction detection is platform-specific and heuristic.
+- Cleanup does not provide filesystem isolation or protection against concurrent path replacement.
+- Cleanup failures are reported through exceptions.
+- Platform-specific tests may be skipped when the required filesystem capabilities or permissions are unavailable.
+
+`FilesystemToolsTest` verifies temporary directory creation, ownership,
+recursive removal, cleanup, symbolic links, and Windows junction handling.
+
+## TwigTools
+
+`TestTools::twig()` returns the Twig construction tools associated with
+the current test.
+
+`createEnvironment()` accepts a Twig `LoaderInterface` and returns a new
+Twig environment configured with:
+
+- Automatic escaping disabled.
+- Strict variable validation enabled.
+
+### Unit test templates
+
+Use `ArrayLoader` to provide controlled template contents without
+depending on the bundled production template.
+
+```php
+use Twig\Loader\ArrayLoader;
+
+$twig = $this->tools->twig()->createEnvironment(
+    new ArrayLoader([
+        'Module.php.twig' => 'Generated module',
+    ]),
+);
+```
+
+### Integration test templates
+
+Use `FilesystemLoader` when testing the actual bundled template.
+
+```php
+use Twig\Loader\FilesystemLoader;
+
+$twig = $this->tools->twig()->createEnvironment(
+    new FilesystemLoader($templateDirectory),
+);
+```
+
+The test remains responsible for selecting the loader and its contents.
+The helper does not render templates or create files.
+
+The default configuration is intended for source code generation tests,
+not as a general-purpose HTML rendering configuration.
+
+## Generator tests
+
+Generator tests exercise real filesystem operations inside temporary
+directories and use controlled Twig environments.
+
+| Test                             | Responsibility                                                                                        |
+|----------------------------------|-------------------------------------------------------------------------------------------------------|
+| `FileGeneratorTest`              | File creation, content preservation, invalid paths, collisions, and filesystem failures.              |
+| `ModuleGeneratorTest`            | Argument validation, template variables, generated paths, and rendering failures.                     |
+| `ModuleGeneratorIntegrationTest` | Bundled template rendering, reference fixture comparison, and generated module contract verification. |
+
+The reference fixture is located at:
+
+```text
+tests/Fixtures/Generator/WeatherModule.php
+```
+
+Integration tests compare the generated source against the reference
+fixture and verify that a generated module can be loaded, instantiated,
+and used through `ModuleInterface`.
+
+See [Generator architecture](architecture/generator.md) for production
+contracts and filesystem limitations.
 
 ## Optional traits
 
