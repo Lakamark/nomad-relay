@@ -166,6 +166,24 @@ Console integration tests exercise Symfony execution, aliases, disabled commands
 Use `createStub()` for return-value configuration and `createMock()` when verifying interactions. With PHPUnit 13,
 use `expects()` when configuring argument expectations through `with()` to avoid deprecated usage.
 
+### Built-in command tests
+
+Use `createCommandTester()` to exercise individual built-in commands with real
+registry definitions and named module fixtures. For commands without arguments,
+`run()` returns an execution result exposing `statusCode` and `getOutput()`.
+
+```php
+$tester = $this->tools->console()->createCommandTester($command);
+$result = $tester->run();
+$this->assertSame(0, $result->statusCode);
+```
+
+`ModuleListCommandTest` covers empty registries, enabled and disabled modules,
+registration order, and preservation of registry state. Its output assertions
+check the association of identifier, origin, and status without requiring exact
+column widths. `ModuleListCommandIntegrationTest` verifies explicit registration
+and execution through `ConsoleFactory` and Symfony ApplicationTester.
+
 ## Optional traits
 
 | Trait                       | Methods                                                                                    |
