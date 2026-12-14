@@ -18,6 +18,11 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -207,6 +212,316 @@ final class HttpPipelineIntegrationTest extends TestCase
         ];
     }
 
+    public function testConvertsMultipleDelegationsIntoErrorResponse(): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory->createServerRequest('GET', '/');
+        $response = $factory->createResponse(200);
+
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+
+        $terminal
+            ->expects($this->once())
+            ->method('handle')
+            ->with($request)
+            ->willReturn($response);
+
+        $middleware = $this->createStub(MiddlewareInterface::class);
+
+        $middleware
+            ->method('process')
+            ->willReturnCallback(
+                static function (
+                    ServerRequestInterface $request,
+                    RequestHandlerInterface $handler,
+                ): ResponseInterface {
+                    $handler->handle($request);
+
+                    return $handler->handle($request);
+                },
+            );
+
+        $pipeline = new HttpPipeline(
+            $terminal,
+            [
+                new ErrorMiddleware($factory),
+                $middleware,
+            ],
+        );
+
+        $result = $pipeline->handle($request);
+
+        $this->assertSame(500, $result->getStatusCode());
+
+        $this->assertSame(
+            'application/json',
+            $result->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"error":"Internal server error"}',
+            (string) $result->getBody(),
+        );
+    }
+
+    public function testHandlesRequestIdentifierAttributeFailure(): void
+    {
+        $factory = new Psr17Factory();
+
+        $cause = new RuntimeException(
+            'Unable to assign request identifier.',
+        );
+
+        $request = $this->createMock(ServerRequestInterface::class);
+
+        $request
+            ->expects($this->once())
+            ->method('withAttribute')
+            ->with(
+                RequestIdMiddleware::ATTRIBUTE,
+                $this->matchesRegularExpression('/\A[a-f0-9]{32}\z/'),
+            )
+            ->willThrowException($cause);
+
+        $request
+            ->method('getAttribute')
+            ->willReturn(null);
+
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+
+        $terminal
+            ->expects($this->never())
+            ->method('handle');
+
+        $logger = $this->createMock(LoggerInterface::class);
+
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                'Unexpected failure while handling an HTTP request.',
+                $this->identicalTo([
+                    'exception' => $cause,
+                ]),
+            );
+
+        $pipeline = new HttpPipeline(
+            $terminal,
+            [
+                new ErrorMiddleware($factory, $logger),
+                new RequestIdMiddleware(),
+                new ErrorMiddleware($factory, $logger),
+            ],
+        );
+
+        $response = $pipeline->handle($request);
+
+        $this->assertSame(500, $response->getStatusCode());
+
+        $this->assertSame(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"error":"Internal server error"}',
+            (string) $response->getBody(),
+        );
+
+        $this->assertFalse(
+            $response->hasHeader(RequestIdMiddleware::HEADER),
+        );
+    }
+
+    public function testHandlesRequestIdentifierHeaderFailure(): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory->createServerRequest('GET', '/');
+
+        $cause = new RuntimeException(
+            'Unable to assign response identifier.',
+        );
+
+        $response = $this->createMock(ResponseInterface::class);
+
+        $response
+            ->expects($this->once())
+            ->method('withHeader')
+            ->with(
+                RequestIdMiddleware::HEADER,
+                $this->matchesRegularExpression('/\A[a-f0-9]{32}\z/'),
+            )
+            ->willThrowException($cause);
+
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+
+        $terminal
+            ->expects($this->once())
+            ->method('handle')
+            ->willReturn($response);
+
+        $logger = $this->createMock(LoggerInterface::class);
+
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                'Unexpected failure while handling an HTTP request.',
+                $this->identicalTo([
+                    'exception' => $cause,
+                ]),
+            );
+
+        $pipeline = new HttpPipeline(
+            $terminal,
+            [
+                new ErrorMiddleware($factory, $logger),
+                new RequestIdMiddleware(),
+                new ErrorMiddleware($factory, $logger),
+            ],
+        );
+
+        $result = $pipeline->handle($request);
+
+        $this->assertSame(500, $result->getStatusCode());
+
+        $this->assertSame(
+            'application/json',
+            $result->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"error":"Internal server error"}',
+            (string) $result->getBody(),
+        );
+
+        $this->assertFalse(
+            $result->hasHeader(RequestIdMiddleware::HEADER),
+        );
+    }
+
+    public function testHandlesInnerErrorResponseFactoryFailure(): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory->createServerRequest('GET', '/');
+
+        $originalCause = new RuntimeException(
+            'Unexpected terminal failure.',
+        );
+
+        $secondaryCause = new RuntimeException(
+            'Unable to create inner error response.',
+        );
+
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+
+        $terminal
+            ->expects($this->once())
+            ->method('handle')
+            ->willThrowException($originalCause);
+
+        $attempts = 0;
+
+        $responseFactory = $this->createMock(
+            ResponseFactoryInterface::class,
+        );
+
+        $responseFactory
+            ->expects($this->exactly(2))
+            ->method('createResponse')
+            ->with(500)
+            ->willReturnCallback(
+                static function () use (
+                    $factory,
+                    $secondaryCause,
+                    &$attempts,
+                ): ResponseInterface {
+                    $attempts++;
+
+                    if ($attempts === 1) {
+                        throw $secondaryCause;
+                    }
+
+                    return $factory->createResponse(500);
+                },
+            );
+
+        $pipeline = new HttpPipeline(
+            $terminal,
+            [
+                new ErrorMiddleware($responseFactory),
+                new RequestIdMiddleware(),
+                new ErrorMiddleware($responseFactory),
+            ],
+        );
+
+        $response = $pipeline->handle($request);
+
+        $this->assertSame(500, $response->getStatusCode());
+
+        $this->assertSame(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"error":"Internal server error"}',
+            (string) $response->getBody(),
+        );
+
+        $this->assertFalse(
+            $response->hasHeader(RequestIdMiddleware::HEADER),
+        );
+    }
+
+    public function testPropagatesPersistentErrorResponseFactoryFailure(): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory->createServerRequest('GET', '/');
+
+        $originalCause = new RuntimeException(
+            'Unexpected terminal failure.',
+        );
+
+        $factoryCause = new RuntimeException(
+            'Unable to create error response.',
+        );
+
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+
+        $terminal
+            ->expects($this->once())
+            ->method('handle')
+            ->willThrowException($originalCause);
+
+        $responseFactory = $this->createMock(
+            ResponseFactoryInterface::class,
+        );
+
+        $responseFactory
+            ->expects($this->exactly(2))
+            ->method('createResponse')
+            ->with(500)
+            ->willThrowException($factoryCause);
+
+        $pipeline = new HttpPipeline(
+            $terminal,
+            [
+                new ErrorMiddleware($responseFactory),
+                new RequestIdMiddleware(),
+                new ErrorMiddleware($responseFactory),
+            ],
+        );
+
+        $this->expectExceptionObject($factoryCause);
+
+        $pipeline->handle($request);
+    }
+
     /**
      * Creates a complete HTTP pipeline for integration testing.
      *
@@ -246,6 +561,7 @@ final class HttpPipelineIntegrationTest extends TestCase
         return new HttpPipeline(
             $handler,
             [
+                new ErrorMiddleware($factory, $logger),
                 new RequestIdMiddleware(),
                 new ErrorMiddleware($factory, $logger),
                 new KernelBootMiddleware($kernel),

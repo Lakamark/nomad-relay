@@ -19,9 +19,21 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Middlewares are executed in their declaration order, with the
  * first middleware acting as the outermost request handler.
  *
- * Each middleware may delegate the request to the next handler,
- * modify the request or response, or terminate processing early
- * by returning its own response.
+ * Each middleware may modify the request or response, terminate
+ * processing early by returning its own response, or delegate
+ * processing to the next handler at most once per invocation.
+ *
+ * Repeated and reentrant downstream delegation attempts are
+ * rejected by a single-use delegation boundary.
+ *
+ * Delegation state is isolated between middleware invocations
+ * and is not retained across successive HTTP requests.
+ *
+ * Unhandled exceptions propagate to the caller.
+ *
+ * The pipeline does not prevent infinite loops within middleware
+ * implementations, independent pipeline reentry, or repeated
+ * side effects performed directly by middleware.
  *
  * The pipeline is independent of routing, kernel lifecycle,
  * dependency injection, and HTTP message implementations.
