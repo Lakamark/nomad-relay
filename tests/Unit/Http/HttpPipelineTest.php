@@ -6,10 +6,10 @@ namespace NomadRelay\Tests\Unit\Http;
 
 use NomadRelay\Exception\Http\InvalidMiddlewareException;
 use NomadRelay\Http\HttpPipeline;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\MiddlewareMockTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -18,14 +18,14 @@ use RuntimeException;
 use stdClass;
 
 #[CoversClass(HttpPipeline::class)]
-final class HttpPipelineTest extends TestCase
+final class HttpPipelineTest extends TestBase
 {
+    use MiddlewareMockTrait;
+
     public function testDelegatesRequestWithoutMiddleware(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -44,10 +44,8 @@ final class HttpPipelineTest extends TestCase
 
     public function testExecutesMiddlewareBeforeTerminalHandler(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -80,10 +78,8 @@ final class HttpPipelineTest extends TestCase
 
     public function testExecutesMiddlewaresInDeclarationOrder(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $executionOrder = [];
 
@@ -153,10 +149,8 @@ final class HttpPipelineTest extends TestCase
 
     public function testStopsPipelineWhenMiddlewareReturnsResponse(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(403);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse(403);
 
         $firstMiddleware = $this->createMock(MiddlewareInterface::class);
 
@@ -165,11 +159,7 @@ final class HttpPipelineTest extends TestCase
             ->method('process')
             ->willReturn($response);
 
-        $secondMiddleware = $this->createMock(MiddlewareInterface::class);
-
-        $secondMiddleware
-            ->expects($this->never())
-            ->method('process');
+        $secondMiddleware = $this->createUnusedMiddleware();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -189,10 +179,8 @@ final class HttpPipelineTest extends TestCase
 
     public function testPropagatesRequestModificationsThroughPipeline(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $firstMiddleware = $this->createMock(MiddlewareInterface::class);
 
@@ -267,10 +255,8 @@ final class HttpPipelineTest extends TestCase
 
     public function testPropagatesResponseModificationsThroughPipeline(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $firstMiddleware = $this->createMock(MiddlewareInterface::class);
 
@@ -333,9 +319,7 @@ final class HttpPipelineTest extends TestCase
 
     public function testPropagatesUnhandledExceptionFromTerminalHandler(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $cause = new RuntimeException('Unexpected handler failure.');
 
@@ -369,9 +353,7 @@ final class HttpPipelineTest extends TestCase
 
     public function testPropagatesUnhandledExceptionFromMiddleware(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $cause = new RuntimeException('Unexpected middleware failure.');
 
@@ -382,11 +364,7 @@ final class HttpPipelineTest extends TestCase
             ->method('process')
             ->willThrowException($cause);
 
-        $secondMiddleware = $this->createMock(MiddlewareInterface::class);
-
-        $secondMiddleware
-            ->expects($this->never())
-            ->method('process');
+        $secondMiddleware = $this->createUnusedMiddleware();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -408,17 +386,9 @@ final class HttpPipelineTest extends TestCase
     {
         $handler = $this->createStub(RequestHandlerInterface::class);
 
-        $firstMiddleware = $this->createMock(MiddlewareInterface::class);
+        $firstMiddleware = $this->createUnusedMiddleware();
 
-        $firstMiddleware
-            ->expects($this->never())
-            ->method('process');
-
-        $lastMiddleware = $this->createMock(MiddlewareInterface::class);
-
-        $lastMiddleware
-            ->expects($this->never())
-            ->method('process');
+        $lastMiddleware = $this->createUnusedMiddleware();
 
         $middlewares = [
             $firstMiddleware,
@@ -438,10 +408,8 @@ final class HttpPipelineTest extends TestCase
 
     public function testCanProcessMultipleRequests(): void
     {
-        $factory = new Psr17Factory();
-
-        $firstRequest = $factory->createServerRequest('GET', '/first');
-        $secondRequest = $factory->createServerRequest('GET', '/second');
+        $firstRequest = $this->tools->createRequest('GET', '/first');
+        $secondRequest = $this->tools->createRequest('GET', '/second');
 
         $middleware = $this->createMock(MiddlewareInterface::class);
 
@@ -470,13 +438,13 @@ final class HttpPipelineTest extends TestCase
             ->willReturnCallback(
                 function (
                     ServerRequestInterface $request,
-                ) use ($factory): ResponseInterface {
+                ): ResponseInterface {
                     $path = $request->getAttribute('path');
 
                     $this->assertIsString($path);
 
-                    return $factory
-                        ->createResponse(200)
+                    return $this->tools
+                        ->createResponse()
                         ->withHeader('X-Path', $path);
                 },
             );

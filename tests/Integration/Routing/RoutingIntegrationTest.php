@@ -14,16 +14,19 @@ use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\AnotherRoutingModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRoutingModule;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\ContainerMockTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 #[CoversNothing]
-final class RoutingIntegrationTest extends TestCase
+final class RoutingIntegrationTest extends TestBase
 {
+    use ContainerMockTrait;
+
     /**
      * @throws ContainerExceptionInterface
      */
@@ -36,18 +39,15 @@ final class RoutingIntegrationTest extends TestCase
         );
 
         $module = new TestRoutingModule([
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'test.status',
                 path: '/api/status',
-                methods: ['GET'],
-                handler: static fn (Request $request): Response =>
-                new Response('OK'),
+                body: 'OK',
             ),
         ]);
 
-        $registry = ModuleRegistry::fromDefinitions(
-            [$definition],
-            ['test.routing'],
+        $registry = $this->tools->createEnabledModuleRegistry(
+            $definition,
         );
 
         $container = $this->createStub(ContainerInterface::class);
@@ -85,11 +85,7 @@ final class RoutingIntegrationTest extends TestCase
             [],
         );
 
-        $container = $this->createMock(ContainerInterface::class);
-
-        $container
-            ->expects($this->never())
-            ->method('get');
+        $container = $this->createUnusedContainer();
 
         $loader = new ModuleLoaderFactory($container)->create($registry);
 
@@ -117,41 +113,33 @@ final class RoutingIntegrationTest extends TestCase
      */
     public function testRejectsConflictingRoutesFromEnabledModules(): void
     {
-        $handler = static fn (Request $request): Response =>
-        new Response();
-
         $firstModule = new TestRoutingModule([
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'first.status',
                 path: '/api/status',
-                methods: ['GET'],
-                handler: $handler,
+                body: '',
             ),
         ]);
 
         $secondModule = new AnotherRoutingModule([
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'second.status',
                 path: '/api/status',
-                methods: ['GET'],
-                handler: $handler,
+                body: '',
             ),
         ]);
 
-        $registry = ModuleRegistry::fromDefinitions(
-            [
-                new ModuleDefinition(
-                    id: 'test.first',
-                    moduleClass: TestRoutingModule::class,
-                    origin: ModuleOrigin::Community,
-                ),
-                new ModuleDefinition(
-                    id: 'test.second',
-                    moduleClass: AnotherRoutingModule::class,
-                    origin: ModuleOrigin::Community,
-                ),
-            ],
-            ['test.first', 'test.second'],
+        $registry = $this->tools->createEnabledModuleRegistry(
+            new ModuleDefinition(
+                id: 'test.first',
+                moduleClass: TestRoutingModule::class,
+                origin: ModuleOrigin::Community,
+            ),
+            new ModuleDefinition(
+                id: 'test.second',
+                moduleClass: AnotherRoutingModule::class,
+                origin: ModuleOrigin::Community,
+            ),
         );
 
         $container = $this->createStub(ContainerInterface::class);
@@ -198,9 +186,8 @@ final class RoutingIntegrationTest extends TestCase
             ),
         ]);
 
-        $registry = ModuleRegistry::fromDefinitions(
-            [$definition],
-            ['test.routing'],
+        $registry = $this->tools->createEnabledModuleRegistry(
+            $definition,
         );
 
         $container = $this->createStub(ContainerInterface::class);

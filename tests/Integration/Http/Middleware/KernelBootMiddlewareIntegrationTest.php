@@ -13,9 +13,10 @@ use NomadRelay\Http\MiddlewareRequestHandler;
 use NomadRelay\Kernel;
 use NomadRelay\Kernel\KernelState;
 use NomadRelay\Modules\ModuleLoader;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\ApplicationAssertionTrait;
+use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -27,8 +28,11 @@ use Stringable;
 #[CoversClass(MiddlewareRequestHandler::class)]
 #[CoversClass(Kernel::class)]
 #[CoversClass(ModuleLoader::class)]
-final class KernelBootMiddlewareIntegrationTest extends TestCase
+final class KernelBootMiddlewareIntegrationTest extends TestBase
 {
+    use ApplicationAssertionTrait;
+    use HttpAssertionTrait;
+
     public function testConvertsKernelBootFailureIntoErrorResponse(): void
     {
         $cause = new RuntimeException('Module loading failed.');
@@ -42,9 +46,7 @@ final class KernelBootMiddlewareIntegrationTest extends TestCase
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -71,7 +73,10 @@ final class KernelBootMiddlewareIntegrationTest extends TestCase
         $pipeline = new MiddlewareRequestHandler(
             new RequestIdMiddleware(),
             new MiddlewareRequestHandler(
-                new ErrorMiddleware($factory, $logger),
+                new ErrorMiddleware(
+                    $this->tools->httpFactory(),
+                    $logger,
+                ),
                 new MiddlewareRequestHandler(
                     new KernelBootMiddleware($kernel),
                     $handler,
@@ -85,19 +90,15 @@ final class KernelBootMiddlewareIntegrationTest extends TestCase
             RequestIdMiddleware::HEADER,
         );
 
-        $this->assertSame(500, $response->getStatusCode());
-
-        $this->assertSame(
+        $this->assertHttpResponse(
+            $response,
+            500,
             '{"error":"Internal server error"}',
-            (string) $response->getBody(),
         );
 
         $this->assertSame(KernelState::Failed, $kernel->state());
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $requestId,
-        );
+        $this->assertValidRequestId($requestId);
 
         $this->assertSame(
             $requestId,

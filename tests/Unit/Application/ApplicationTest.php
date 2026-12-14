@@ -11,14 +11,13 @@ use NomadRelay\Exception\Module\ModuleLoadException;
 use NomadRelay\Kernel;
 use NomadRelay\Kernel\KernelState;
 use NomadRelay\Modules\ModuleLoader;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 
 #[CoversClass(Application::class)]
-final class ApplicationTest extends TestCase
+final class ApplicationTest extends TestBase
 {
     public function testBootsKernel(): void
     {
@@ -108,14 +107,12 @@ final class ApplicationTest extends TestCase
     {
         $kernel = new Kernel(new ModuleLoader([]));
 
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/status',
         );
 
-        $response = $factory->createResponse(200);
+        $response = $this->tools->createResponse();
 
         $handler = $this->createMock(
             RequestHandlerInterface::class,
@@ -142,9 +139,7 @@ final class ApplicationTest extends TestCase
     {
         $kernel = new Kernel(new ModuleLoader([]));
 
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/status',
         );

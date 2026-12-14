@@ -8,10 +8,10 @@ use NomadRelay\Http\RouterRequestHandler;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
@@ -19,31 +19,32 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 #[CoversClass(RouterRequestHandler::class)]
-final class RouterRequestHandlerTest extends TestCase
+final class RouterRequestHandlerTest extends TestBase
 {
+    use HttpAssertionTrait;
+
     public function testHandlesValidRequest(): void
     {
-        $factory = new Psr17Factory();
-
         $module = new AttributedHttpModule('Hello PSR-15');
 
         $handler = $this->createHandler(new Router([$module]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/status',
         );
 
         $response = $handler->handle($request);
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('Hello PSR-15', (string) $response->getBody());
+        $this->assertHttpResponse(
+            $response,
+            200,
+            'Hello PSR-15',
+        );
     }
 
     public function testPreservesResponseHeaders(): void
     {
-        $factory = new Psr17Factory();
-
         $route = new RouteDefinition(
             name: 'test.headers',
             path: '/api/headers',
@@ -62,7 +63,7 @@ final class RouterRequestHandlerTest extends TestCase
 
         $handler = $this->createHandler(new Router([], [$route]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/headers',
         );
@@ -87,8 +88,6 @@ final class RouterRequestHandlerTest extends TestCase
 
     public function testPreservesRequestHeaders(): void
     {
-        $factory = new Psr17Factory();
-
         $route = new RouteDefinition(
             name: 'test.request-headers',
             path: '/api/headers',
@@ -101,7 +100,7 @@ final class RouterRequestHandlerTest extends TestCase
 
         $handler = $this->createHandler(new Router([], [$route]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/headers',
         )->withHeader('X-Request-ID', 'nomad-test-123');
@@ -116,8 +115,6 @@ final class RouterRequestHandlerTest extends TestCase
 
     public function testPreservesQueryParameters(): void
     {
-        $factory = new Psr17Factory();
-
         $route = new RouteDefinition(
             name: 'test.query',
             path: '/api/search',
@@ -134,7 +131,7 @@ final class RouterRequestHandlerTest extends TestCase
 
         $handler = $this->createHandler(new Router([], [$route]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/search?search=nomad&page=2',
         )->withQueryParams([
@@ -152,8 +149,6 @@ final class RouterRequestHandlerTest extends TestCase
 
     public function testPreservesRequestBody(): void
     {
-        $factory = new Psr17Factory();
-
         $payload = '{"name":"Nomad","language":"fr"}';
 
         $route = new RouteDefinition(
@@ -166,12 +161,14 @@ final class RouterRequestHandlerTest extends TestCase
 
         $handler = $this->createHandler(new Router([], [$route]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'POST',
             '/api/resources',
         )
             ->withHeader('Content-Type', 'application/json')
-            ->withBody($factory->createStream($payload));
+            ->withBody(
+                $this->tools->httpFactory()->createStream($payload),
+            );
 
         $response = $handler->handle($request);
 
@@ -183,11 +180,9 @@ final class RouterRequestHandlerTest extends TestCase
 
     public function testPreservesNotFoundResponse(): void
     {
-        $factory = new Psr17Factory();
-
         $handler = $this->createHandler(new Router([]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/unknown',
         );
@@ -212,13 +207,11 @@ final class RouterRequestHandlerTest extends TestCase
 
     public function testPreservesMethodNotAllowedResponse(): void
     {
-        $factory = new Psr17Factory();
-
         $module = new AttributedHttpModule();
 
         $handler = $this->createHandler(new Router([$module]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'POST',
             '/api/status',
         );
@@ -251,20 +244,15 @@ final class RouterRequestHandlerTest extends TestCase
 
     public function testPropagatesHandlerException(): void
     {
-        $factory = new Psr17Factory();
-
-        $route = new RouteDefinition(
+        $route = $this->tools->createFailingRoute(
             name: 'test.failure',
             path: '/api/failure',
-            methods: ['GET'],
-            handler: static function (Request $request): Response {
-                throw new RuntimeException('Unexpected handler failure.');
-            },
+            cause: new RuntimeException('Unexpected handler failure.'),
         );
 
         $handler = $this->createHandler(new Router([], [$route]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/failure',
         );
@@ -278,19 +266,17 @@ final class RouterRequestHandlerTest extends TestCase
     #[DataProvider('responseStatusCodeProvider')]
     public function testPreservesResponseStatusCode(int $statusCode): void
     {
-        $factory = new Psr17Factory();
-
-        $route = new RouteDefinition(
+        $route = $this->tools->createStaticRoute(
             name: 'test.create',
             path: '/api/resources',
+            body: '',
             methods: ['POST'],
-            handler: static fn (Request $request): Response =>
-            new Response('', $statusCode),
+            statusCode: $statusCode,
         );
 
         $handler = $this->createHandler(new Router([], [$route]));
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'POST',
             '/api/resources',
         );
@@ -320,10 +306,17 @@ final class RouterRequestHandlerTest extends TestCase
 
     /**
      * Creates a request handler using the actual HTTP message converters.
+     *
+     * Uses the PSR-17 factory provided by the test tools to construct
+     * the PSR-7 messages required by the Symfony HTTP bridge.
+     *
+     * @param Router $router Router responsible for request dispatching.
+     *
+     * @return RouterRequestHandler The configured request handler.
      */
     private function createHandler(Router $router): RouterRequestHandler
     {
-        $factory = new Psr17Factory();
+        $factory = $this->tools->httpFactory();
 
         return new RouterRequestHandler(
             $router,

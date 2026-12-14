@@ -7,9 +7,9 @@ namespace NomadRelay\Tests\Unit\Http;
 use NomadRelay\Exception\Http\MiddlewareDelegationException;
 use NomadRelay\Http\MiddlewareRequestHandler;
 use NomadRelay\Http\SingleUseRequestHandler;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -17,15 +17,15 @@ use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 
 #[CoversClass(MiddlewareRequestHandler::class)]
-final class MiddlewareRequestHandlerTest extends TestCase
+final class MiddlewareRequestHandlerTest extends TestBase
 {
+    use HttpAssertionTrait;
+
     public function testDelegatesRequestToMiddleware(): void
     {
-        $factory = new Psr17Factory();
+        $request = $this->tools->createRequest('GET', '/');
 
-        $request = $factory->createServerRequest('GET', '/');
-
-        $response = $factory->createResponse(200);
+        $response = $this->tools->createResponse(200);
 
         $next = $this->createStub(RequestHandlerInterface::class);
 
@@ -53,12 +53,10 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testAllowsMiddlewareToDelegateToNextHandler(): void
     {
-        $factory = new Psr17Factory();
+        $request = $this->tools->createRequest('GET', '/');
 
-        $request = $factory->createServerRequest('GET', '/');
-
-        $response = $factory->createResponse(200)
-            ->withBody($factory->createStream('Next handler response'));
+        $response = $this->tools->createResponse(200)
+            ->withBody($this->tools->httpFactory()->createStream('Next handler response'));
 
         $next = $this->createMock(RequestHandlerInterface::class);
 
@@ -92,12 +90,10 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testAllowsMiddlewareToShortCircuitRequest(): void
     {
-        $factory = new Psr17Factory();
+        $request = $this->tools->createRequest('GET', '/');
 
-        $request = $factory->createServerRequest('GET', '/');
-
-        $response = $factory->createResponse(403)
-            ->withBody($factory->createStream('Forbidden'));
+        $response = $this->tools->createResponse(403)
+            ->withBody($this->tools->httpFactory()->createStream('Forbidden'));
 
         $next = $this->createMock(RequestHandlerInterface::class);
 
@@ -124,11 +120,9 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testAllowsMiddlewareToModifyRequest(): void
     {
-        $factory = new Psr17Factory();
+        $request = $this->tools->createRequest('GET', '/');
 
-        $request = $factory->createServerRequest('GET', '/');
-
-        $response = $factory->createResponse(200);
+        $response = $this->tools->createResponse(200);
 
         $next = $this->createMock(RequestHandlerInterface::class);
 
@@ -169,12 +163,10 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testAllowsMiddlewareToModifyResponse(): void
     {
-        $factory = new Psr17Factory();
+        $request = $this->tools->createRequest('GET', '/');
 
-        $request = $factory->createServerRequest('GET', '/');
-
-        $originalResponse = $factory->createResponse(200)
-            ->withBody($factory->createStream('OK'));
+        $originalResponse = $this->tools->createResponse(200)
+            ->withBody($this->tools->httpFactory()->createStream('OK'));
 
         $next = $this->createMock(RequestHandlerInterface::class);
 
@@ -209,8 +201,7 @@ final class MiddlewareRequestHandlerTest extends TestCase
             $response->getHeaderLine('X-Request-ID'),
         );
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('OK', (string) $response->getBody());
+        $this->assertHttpResponse($response, 200, 'OK');
 
         $this->assertFalse(
             $originalResponse->hasHeader('X-Request-ID'),
@@ -219,9 +210,7 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testPropagatesMiddlewareException(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $exception = new RuntimeException('Middleware failure.');
 
@@ -249,9 +238,7 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testPropagatesNextHandlerException(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $exception = new RuntimeException('Next handler failure.');
 
@@ -286,10 +273,8 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testExecutesMiddlewareChainInOrder(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse(200);
 
         $executionOrder = [];
 
@@ -375,10 +360,8 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testRejectsMultipleMiddlewareDelegations(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse(200);
 
         $next = $this->createMock(RequestHandlerInterface::class);
 
@@ -417,13 +400,11 @@ final class MiddlewareRequestHandlerTest extends TestCase
 
     public function testIsolatesDelegationBetweenRequests(): void
     {
-        $factory = new Psr17Factory();
+        $firstRequest = $this->tools->createRequest('GET', '/first');
+        $secondRequest = $this->tools->createRequest('GET', '/second');
 
-        $firstRequest = $factory->createServerRequest('GET', '/first');
-        $secondRequest = $factory->createServerRequest('GET', '/second');
-
-        $firstResponse = $factory->createResponse(200);
-        $secondResponse = $factory->createResponse(201);
+        $firstResponse = $this->tools->createResponse(200);
+        $secondResponse = $this->tools->createResponse(201);
 
         $next = $this->createMock(RequestHandlerInterface::class);
 

@@ -11,13 +11,13 @@ use NomadRelay\Http\Middleware\RequestIdMiddleware;
 use NomadRelay\Http\RouterRequestHandler;
 use NomadRelay\Kernel;
 use NomadRelay\Modules\ModuleLoader;
-use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\ApplicationAssertionTrait;
+use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -31,8 +31,11 @@ use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
 #[CoversNothing]
-final class HttpPipelineIntegrationTest extends TestCase
+final class HttpPipelineIntegrationTest extends TestBase
 {
+    use ApplicationAssertionTrait;
+    use HttpAssertionTrait;
+
     public function testProcessesRequestThroughCompletePipeline(): void
     {
         $module = new AttributedHttpModule();
@@ -41,15 +44,12 @@ final class HttpPipelineIntegrationTest extends TestCase
 
         $router = new Router([$module]);
 
-        $factory = new Psr17Factory();
-
         $pipeline = $this->createPipeline(
             $kernel,
             $router,
-            $factory,
         );
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/status',
         );
@@ -58,17 +58,9 @@ final class HttpPipelineIntegrationTest extends TestCase
 
         $response = $pipeline->handle($request);
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertHttpResponse($response, 200, 'OK');
 
-        $this->assertSame(
-            'OK',
-            (string) $response->getBody(),
-        );
-
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $response->getHeaderLine(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasRequestId($response);
     }
 
     public function testHandlesUnexpectedRouteFailure(): void
@@ -78,17 +70,12 @@ final class HttpPipelineIntegrationTest extends TestCase
         $kernel = new Kernel(new ModuleLoader([]));
 
         $router = new Router([], [
-            new RouteDefinition(
-                'test.failure',
-                '/api/failure',
-                ['GET'],
-                static function () use ($cause): never {
-                    throw $cause;
-                },
+            $this->tools->createFailingRoute(
+                name: 'test.failure',
+                path: '/api/failure',
+                cause: $cause,
             ),
         ]);
-
-        $factory = new Psr17Factory();
 
         $loggedContext = [];
 
@@ -109,11 +96,10 @@ final class HttpPipelineIntegrationTest extends TestCase
         $pipeline = $this->createPipeline(
             $kernel,
             $router,
-            $factory,
             $logger,
         );
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/failure',
         );
@@ -126,22 +112,13 @@ final class HttpPipelineIntegrationTest extends TestCase
 
         $this->assertTrue($kernel->isBooted());
 
-        $this->assertSame(500, $response->getStatusCode());
-
-        $this->assertSame(
-            'application/json',
-            $response->getHeaderLine('Content-Type'),
-        );
-
-        $this->assertSame(
+        $this->assertJsonResponse(
+            $response,
+            500,
             '{"error":"Internal server error"}',
-            (string) $response->getBody(),
         );
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $requestId,
-        );
+        $this->assertValidRequestId($requestId);
 
         $this->assertSame([
             'exception' => $cause,
@@ -162,34 +139,24 @@ final class HttpPipelineIntegrationTest extends TestCase
 
         $router = new Router([$module]);
 
-        $factory = new Psr17Factory();
-
         $pipeline = $this->createPipeline(
             $kernel,
             $router,
-            $factory,
         );
 
-        $request = $factory->createServerRequest($method, $path);
+        $request = $this->tools->createRequest($method, $path);
 
         $response = $pipeline->handle($request);
 
         $this->assertTrue($kernel->isBooted());
 
-        $this->assertSame(
+        $this->assertHttpResponse(
+            $response,
             $expectedStatus,
-            $response->getStatusCode(),
-        );
-
-        $this->assertSame(
             $expectedBody,
-            (string) $response->getBody(),
         );
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $response->getHeaderLine(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasRequestId($response);
     }
 
     /**
@@ -214,10 +181,8 @@ final class HttpPipelineIntegrationTest extends TestCase
 
     public function testConvertsMultipleDelegationsIntoErrorResponse(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $terminal = $this->createMock(RequestHandlerInterface::class);
 
@@ -245,7 +210,7 @@ final class HttpPipelineIntegrationTest extends TestCase
         $pipeline = new HttpPipeline(
             $terminal,
             [
-                new ErrorMiddleware($factory),
+                new ErrorMiddleware($this->tools->httpFactory()),
                 $middleware,
             ],
         );
@@ -267,8 +232,6 @@ final class HttpPipelineIntegrationTest extends TestCase
 
     public function testHandlesRequestIdentifierAttributeFailure(): void
     {
-        $factory = new Psr17Factory();
-
         $cause = new RuntimeException(
             'Unable to assign request identifier.',
         );
@@ -309,9 +272,9 @@ final class HttpPipelineIntegrationTest extends TestCase
         $pipeline = new HttpPipeline(
             $terminal,
             [
-                new ErrorMiddleware($factory, $logger),
+                new ErrorMiddleware($this->tools->httpFactory(), $logger),
                 new RequestIdMiddleware(),
-                new ErrorMiddleware($factory, $logger),
+                new ErrorMiddleware($this->tools->httpFactory(), $logger),
             ],
         );
 
@@ -329,16 +292,12 @@ final class HttpPipelineIntegrationTest extends TestCase
             (string) $response->getBody(),
         );
 
-        $this->assertFalse(
-            $response->hasHeader(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasNoRequestId($response);
     }
 
     public function testHandlesRequestIdentifierHeaderFailure(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $cause = new RuntimeException(
             'Unable to assign response identifier.',
@@ -377,9 +336,9 @@ final class HttpPipelineIntegrationTest extends TestCase
         $pipeline = new HttpPipeline(
             $terminal,
             [
-                new ErrorMiddleware($factory, $logger),
+                new ErrorMiddleware($this->tools->httpFactory(), $logger),
                 new RequestIdMiddleware(),
-                new ErrorMiddleware($factory, $logger),
+                new ErrorMiddleware($this->tools->httpFactory(), $logger),
             ],
         );
 
@@ -397,16 +356,12 @@ final class HttpPipelineIntegrationTest extends TestCase
             (string) $result->getBody(),
         );
 
-        $this->assertFalse(
-            $result->hasHeader(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasNoRequestId($result);
     }
 
     public function testHandlesInnerErrorResponseFactoryFailure(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $originalCause = new RuntimeException(
             'Unexpected terminal failure.',
@@ -434,8 +389,7 @@ final class HttpPipelineIntegrationTest extends TestCase
             ->method('createResponse')
             ->with(500)
             ->willReturnCallback(
-                static function () use (
-                    $factory,
+                function () use (
                     $secondaryCause,
                     &$attempts,
                 ): ResponseInterface {
@@ -445,7 +399,7 @@ final class HttpPipelineIntegrationTest extends TestCase
                         throw $secondaryCause;
                     }
 
-                    return $factory->createResponse(500);
+                    return $this->tools->createResponse(500);
                 },
             );
 
@@ -472,16 +426,12 @@ final class HttpPipelineIntegrationTest extends TestCase
             (string) $response->getBody(),
         );
 
-        $this->assertFalse(
-            $response->hasHeader(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasNoRequestId($response);
     }
 
     public function testPropagatesPersistentErrorResponseFactoryFailure(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $originalCause = new RuntimeException(
             'Unexpected terminal failure.',
@@ -536,7 +486,6 @@ final class HttpPipelineIntegrationTest extends TestCase
      *
      * @param Kernel $kernel Application kernel.
      * @param Router $router Router responsible for request dispatching.
-     * @param Psr17Factory $factory Shared HTTP message factory.
      * @param LoggerInterface $logger Logger used for error reporting.
      *
      * @return HttpPipeline Fully assembled HTTP pipeline.
@@ -544,9 +493,10 @@ final class HttpPipelineIntegrationTest extends TestCase
     private function createPipeline(
         Kernel $kernel,
         Router $router,
-        Psr17Factory $factory,
         LoggerInterface $logger = new NullLogger(),
     ): HttpPipeline {
+        $factory = $this->tools->httpFactory();
+
         $handler = new RouterRequestHandler(
             $router,
             new HttpFoundationFactory(),

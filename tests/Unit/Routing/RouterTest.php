@@ -10,32 +10,28 @@ use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRoutingModule;
+use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 
 #[CoversClass(Router::class)]
-final class RouterTest extends TestCase
+final class RouterTest extends TestBase
 {
     public function testCollectsApplicationRoutes(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
         $definitions = [
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'app.home',
                 path: '/',
-                methods: ['GET'],
-                handler: $handler,
+                body: '',
             ),
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'app.dashboard',
                 path: '/dashboard',
-                methods: ['GET'],
-                handler: $handler,
+                body: '',
             ),
         ];
 
@@ -49,20 +45,16 @@ final class RouterTest extends TestCase
 
     public function testCollectsModuleRoutes(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
         $definitions = [
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'module.clock',
                 path: '/api/clock',
-                methods: ['GET'],
-                handler: $handler,
+                body: '',
             ),
-            new RouteDefinition(
+            $this->tools->createStaticRoute(
                 name: 'module.status',
                 path: '/api/status',
-                methods: ['GET'],
-                handler: $handler,
+                body: '',
             ),
         ];
 
@@ -84,13 +76,10 @@ final class RouterTest extends TestCase
 
     public function testIgnoresModulesWithoutRouteProvider(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'module.clock',
             path: '/api/clock',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
         $router = new Router(
@@ -106,27 +95,22 @@ final class RouterTest extends TestCase
 
     public function testPreservesRouteCollectionOrder(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
-        $applicationRoute = new RouteDefinition(
+        $applicationRoute = $this->tools->createStaticRoute(
             name: 'app.home',
             path: '/',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
-        $firstModuleRoute = new RouteDefinition(
+        $firstModuleRoute = $this->tools->createStaticRoute(
             name: 'module.status',
             path: '/api/status',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
-        $secondModuleRoute = new RouteDefinition(
+        $secondModuleRoute = $this->tools->createStaticRoute(
             name: 'module.clock',
             path: '/api/clock',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
         $router = new Router(
@@ -149,16 +133,14 @@ final class RouterTest extends TestCase
 
     public function testPreservesRoutesWithOverlappingGeneratorKeys(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
         $first = [
-            new RouteDefinition('module.first.index', '/first', ['GET'], $handler),
-            new RouteDefinition('module.first.show', '/first/{id}', ['GET'], $handler),
+            $this->tools->createStaticRoute('module.first.index', '/first', ''),
+            $this->tools->createStaticRoute('module.first.show', '/first/{id}', ''),
         ];
 
         $second = [
-            new RouteDefinition('module.second.index', '/second', ['GET'], $handler),
-            new RouteDefinition('module.second.show', '/second/{id}', ['GET'], $handler),
+            $this->tools->createStaticRoute('module.second.index', '/second', ''),
+            $this->tools->createStaticRoute('module.second.show', '/second/{id}', ''),
         ];
 
         $router = new Router(
@@ -176,20 +158,16 @@ final class RouterTest extends TestCase
 
     public function testRejectsDuplicateNamesAcrossApplicationAndModules(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
-        $applicationRoute = new RouteDefinition(
+        $applicationRoute = $this->tools->createStaticRoute(
             name: 'app.status',
             path: '/status',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
-        $moduleRoute = new RouteDefinition(
+        $moduleRoute = $this->tools->createStaticRoute(
             name: 'app.status',
             path: '/api/status',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
         $router = new Router(
@@ -209,20 +187,16 @@ final class RouterTest extends TestCase
 
     public function testRejectsMethodConflictsAcrossApplicationAndModules(): void
     {
-        $handler = static fn (Request $request): Response => new Response();
-
-        $applicationRoute = new RouteDefinition(
+        $applicationRoute = $this->tools->createStaticRoute(
             name: 'app.status',
             path: '/api/status',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
-        $moduleRoute = new RouteDefinition(
+        $moduleRoute = $this->tools->createStaticRoute(
             name: 'module.status',
             path: '/api/status',
-            methods: ['GET'],
-            handler: $handler,
+            body: '',
         );
 
         $router = new Router(
@@ -331,20 +305,16 @@ final class RouterTest extends TestCase
 
     public function testPreservesRouteMatchingPriority(): void
     {
-        $staticRoute = new RouteDefinition(
+        $staticRoute = $this->tools->createStaticRoute(
             name: 'app.users.create',
             path: '/api/users/create',
-            methods: ['GET'],
-            handler: static fn (Request $request): Response =>
-            new Response('create'),
+            body: 'create',
         );
 
-        $dynamicRoute = new RouteDefinition(
+        $dynamicRoute = $this->tools->createStaticRoute(
             name: 'app.users.show',
             path: '/api/users/{id}',
-            methods: ['GET'],
-            handler: static fn (Request $request): Response =>
-            new Response('show'),
+            body: 'show',
         );
 
         $router = new Router(
@@ -364,12 +334,10 @@ final class RouterTest extends TestCase
 
     public function testReturnsNotFoundResponseForUnknownRoute(): void
     {
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'app.dashboard',
             path: '/dashboard',
-            methods: ['GET'],
-            handler: static fn (Request $request): Response =>
-            new Response('Dashboard'),
+            body: 'Dashboard',
         );
 
         $router = new Router(
@@ -391,12 +359,11 @@ final class RouterTest extends TestCase
 
     public function testReturnsMethodNotAllowedResponse(): void
     {
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'app.dashboard',
             path: '/dashboard',
+            body: 'Dashboard',
             methods: ['GET', 'POST'],
-            handler: static fn (Request $request): Response =>
-            new Response('Dashboard'),
         );
 
         $router = new Router(
@@ -459,12 +426,10 @@ final class RouterTest extends TestCase
 
     public function testIncludesImplicitHeadInAllowedMethods(): void
     {
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'app.dashboard',
             path: '/dashboard',
-            methods: ['GET'],
-            handler: static fn (Request $request): Response =>
-            new Response('Dashboard'),
+            body: 'Dashboard',
         );
 
         $router = new Router(
@@ -489,12 +454,11 @@ final class RouterTest extends TestCase
 
     public function testDoesNotIncludeHeadForPostOnlyRoute(): void
     {
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'app.users.store',
             path: '/api/users',
+            body: '',
             methods: ['POST'],
-            handler: static fn (Request $request): Response =>
-            new Response(),
         );
 
         $router = new Router(
@@ -519,12 +483,11 @@ final class RouterTest extends TestCase
 
     public function testDoesNotDuplicateExplicitHeadInAllowedMethods(): void
     {
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'app.dashboard',
             path: '/dashboard',
+            body: '',
             methods: ['GET', 'HEAD'],
-            handler: static fn (Request $request): Response =>
-            new Response(),
         );
 
         $router = new Router(
@@ -572,13 +535,10 @@ final class RouterTest extends TestCase
     {
         $exception = new ResourceNotFoundException('Handler failure.');
 
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createFailingRoute(
             name: 'app.dashboard',
             path: '/dashboard',
-            methods: ['GET'],
-            handler: static function (Request $request) use ($exception): Response {
-                throw $exception;
-            },
+            cause: $exception,
         );
 
         $router = new Router(
@@ -595,12 +555,10 @@ final class RouterTest extends TestCase
 
     public function testPreservesExistingRequestAttributes(): void
     {
-        $definition = new RouteDefinition(
+        $definition = $this->tools->createStaticRoute(
             name: 'app.users.show',
             path: '/api/users/{id}',
-            methods: ['GET'],
-            handler: static fn (Request $request): Response =>
-            new Response(),
+            body: '',
         );
 
         $router = new Router(
