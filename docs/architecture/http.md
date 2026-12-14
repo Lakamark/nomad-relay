@@ -252,7 +252,7 @@ Middlewares are executed in their declaration order.
 
 Each middleware may:
 
-- Delegate processing to the next handler.
+- Delegate processing to the next handler at most once per invocation.
 - Enrich or replace the incoming request.
 - Modify the downstream response.
 - Return a response without further delegation.
@@ -292,3 +292,45 @@ the appropriate middleware chain.
 - Unhandled exceptions propagate to the caller.
 - No middleware discovery or priority system is provided.
 - No default middleware configuration is applied automatically.
+
+## Single-use request handler
+
+The `SingleUseRequestHandler` protects downstream request processing against repeated and reentrant delegation.
+
+### Responsibilities
+
+- Allow at most one invocation of the wrapped request handler.
+- Reject subsequent delegation attempts with `MiddlewareDelegationException`.
+- Preserve the delegated request and returned response.
+- Propagate downstream exceptions without modification.
+- Create an independent single-use delegation boundary for each invocation.
+- Prevent repeated and reentrant downstream delegation.
+
+### Delegation lifecycle
+
+Each handler instance starts in an unconsumed state.
+
+The handler is marked as consumed before downstream processing begins. This prevents repeated and reentrant delegation,
+including when the initial invocation fails.
+
+Once consumed, the handler cannot be reset or reused.
+
+### Integration
+
+`MiddlewareRequestHandler` creates a new `SingleUseRequestHandler` for each middleware invocation.
+
+Delegation state is therefore isolated between middleware invocations and successive HTTP requests.
+
+The protection applies equally to built-in and community middleware when executed through the HTTP pipeline.
+
+### Delegation contract
+
+| Delegation attempts | Behavior |
+|---------------------|----------|
+| Zero                | Allowed  |
+| One                 | Allowed  |
+| Two or more         | Rejected |
+
+Middleware may terminate request processing early by returning its own response without invoking the downstream handler.
+
+The single-use restriction is a NomadRelay-specific execution policy. PSR-15 does not explicitly require

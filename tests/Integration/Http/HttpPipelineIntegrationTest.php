@@ -18,6 +18,10 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -250,6 +254,59 @@ final class HttpPipelineIntegrationTest extends TestCase
                 new ErrorMiddleware($factory, $logger),
                 new KernelBootMiddleware($kernel),
             ],
+        );
+    }
+
+    public function testConvertsMultipleDelegationsIntoErrorResponse(): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory->createServerRequest('GET', '/');
+        $response = $factory->createResponse(200);
+
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+
+        $terminal
+            ->expects($this->once())
+            ->method('handle')
+            ->with($request)
+            ->willReturn($response);
+
+        $middleware = $this->createStub(MiddlewareInterface::class);
+
+        $middleware
+            ->method('process')
+            ->willReturnCallback(
+                static function (
+                    ServerRequestInterface $request,
+                    RequestHandlerInterface $handler,
+                ): ResponseInterface {
+                    $handler->handle($request);
+
+                    return $handler->handle($request);
+                },
+            );
+
+        $pipeline = new HttpPipeline(
+            $terminal,
+            [
+                new ErrorMiddleware($factory),
+                $middleware,
+            ],
+        );
+
+        $result = $pipeline->handle($request);
+
+        $this->assertSame(500, $result->getStatusCode());
+
+        $this->assertSame(
+            'application/json',
+            $result->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"error":"Internal server error"}',
+            (string) $result->getBody(),
         );
     }
 }
