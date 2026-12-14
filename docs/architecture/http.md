@@ -219,6 +219,92 @@ generic HTTP 500 responses and correlated with PSR-3 log entries.
 - Concurrent request processing is not guaranteed.
 - Recovery requires a new kernel instance.
 
+## Middleware definition
+
+The `MiddlewareDefinition` represents an immutable definition of a PSR-15 middleware instance.
+
+It associates a middleware instance with a validated identifier and a declared origin without introducing additional
+middleware contracts.
+
+### Responsibilities
+
+- Preserve the original middleware instance.
+- Validate middleware identifiers.
+- Identify the declared middleware origin.
+- Enforce the reserved vendor naming policy.
+
+### Middleware origin
+
+The `MiddlewareOrigin` enumeration distinguishes two origins:
+
+| Origin    | Value       | Description                                                 |
+|-----------|-------------|-------------------------------------------------------------|
+| BuiltIn   | `built-in`  | Middleware distributed with NomadRelay Core.                |
+| Community | `community` | Middleware provided by external developers or applications. |
+
+The declared origin is descriptive metadata and does not establish a security or trust boundary.
+
+### Identifier convention
+
+Middleware identifiers follow the `vendor.name` naming convention.
+
+Each segment must begin with a lowercase ASCII letter and may contain lowercase ASCII letters, digits, and hyphens.
+
+Identifiers must contain exactly two segments separated by a single dot.
+
+Identifiers are validated without normalization.
+
+### Reserved vendor
+
+The `nomadrelay` vendor identifier is reserved for built-in middleware.
+
+Built-in middleware must use the reserved vendor identifier. Community middleware must use a non-reserved vendor
+identifier.
+
+| Identifier               | BuiltIn  | Community |
+|--------------------------|----------|-----------|
+| `nomadrelay.error`       | Allowed  | Rejected  |
+| `nomadrelay.request-id`  | Allowed  | Rejected  |
+| `acme.authentication`    | Rejected | Allowed   |
+| `nomadrelay-tools.cache` | Rejected | Allowed   |
+| `nomadrelay2.cache`      | Rejected | Allowed   |
+
+The reservation applies to the exact vendor identifier, not to similar vendor names.
+
+The reserved vendor identifier is centralized in a private typed constant.
+
+### Validation
+
+Invalid identifiers and incompatible combinations of identifiers and origins throw
+`InvalidMiddlewareDefinitionException` during construction.
+
+### Immutability
+
+The definition is immutable and preserves the original middleware instance.
+
+However, the middleware instance itself may maintain mutable internal state.
+
+### Limitations
+
+The middleware definition does not:
+
+- Guarantee identifier uniqueness across multiple definitions.
+- Authenticate the declared middleware origin.
+- Manage middleware registration or execution order.
+- Resolve middleware dependencies.
+- Control middleware lifecycle.
+- Provide a security sandbox.
+
+These responsibilities remain outside the definition contract.
+
+### Design considerations
+
+Middleware definitions remain compatible with standard PSR-15 middleware implementations.
+
+The HTTP pipeline remains independent of middleware metadata and origin.
+
+No additional dependencies or custom middleware interfaces are required.
+
 ## HTTP pipeline
 
 `HttpPipeline` encapsulates an ordered PSR-15 middleware chain
