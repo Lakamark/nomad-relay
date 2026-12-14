@@ -184,6 +184,14 @@ check the association of identifier, origin, and status without requiring exact
 column widths. `ModuleListCommandIntegrationTest` verifies explicit registration
 and execution through `ConsoleFactory` and Symfony ApplicationTester.
 
+`RouteListCommandTest` covers empty collections, application and module routes,
+multiple HTTP methods, dynamic paths, unrestricted methods (`ANY`), collection
+order, and propagation of routing validation exceptions. An intersection mock
+verifies that route collection does not call the module's `load()` method. A
+throwing route handler detects accidental HTTP handler execution in that scenario.
+`RouteListCommandIntegrationTest` verifies explicit registration and successful
+execution through `ConsoleFactory` and Symfony ApplicationTester.
+
 ## Optional traits
 
 | Trait                       | Methods                                                                                    |

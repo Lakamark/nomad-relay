@@ -91,6 +91,7 @@ flowchart TD
 - PSR-11 interoperability through Symfony `ContainerCommandLoader`.
 - Validation of declared names and detectable command conflicts.
 - Built-in `module:list` command for inspecting registered modules.
+- Built-in `route:list` command for inspecting validated route definitions.
 
 ## Planned capabilities
 
@@ -219,24 +220,31 @@ See the [HTTP infrastructure documentation](docs/architecture/http.md) for execu
 
 ```php
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
+use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Modules\ModuleRegistry;
 
+use NomadRelay\Routing\Router;
+
 $registry = new ModuleRegistry();
+$router = new Router(modules: []);
 
 $console = (new ConsoleFactory())->create(
     name: 'NomadRelay',
     version: '0.1.0',
-    commands: [new ModuleListCommand(registry: $registry)],
+    commands: [
+        new ModuleListCommand(registry: $registry),
+        new RouteListCommand(router: $router),
+    ],
 );
 
 $console->run();
 ```
 
 The consuming project owns the console entry point and execution. Built-in commands are registered explicitly.
-The example uses an empty registry; `module:list` reports that no modules are registered. Custom commands and an
-optional command loader can
-be supplied during assembly. See [Console architecture](docs/architecture/console.md) for validation rules and
+The example uses an empty registry and router; `module:list` and `route:list` report that no modules or routes are
+registered, respectively. Custom commands and an optional command loader can be supplied during assembly.
+See [Console architecture](docs/architecture/console.md) for validation rules and
 limitations.
 
 ## Requirements

@@ -144,6 +144,46 @@ registry produces an informational note and a successful exit code. The command
 reads registry metadata without changing definitions or activation state, resolving
 module instances, or booting the kernel. It does not provide filtering or JSON output.
 
+### Route listing
+
+`NomadRelay\Console\Command\BuiltIn\RouteListCommand` exposes `route:list`.
+It receives a `Router` and displays validated route definitions using `SymfonyStyle`.
+The table contains the route name, declared HTTP methods, and path.
+Multiple methods are separated by a comma and a space. An empty method list is
+represented by `ANY`. Implicit method matching behavior, such as HEAD for GET,
+is not added to the displayed declarations.
+
+```php
+use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Routing\Router;
+
+/** @var Router $router */
+
+$application = (new ConsoleFactory())->create(
+    name: 'NomadRelay',
+    version: '0.1.0',
+    commands: [new RouteListCommand(router: $router)],
+);
+
+$application->run();
+```
+
+Run `route:list` through the consuming project's console entry point. An empty
+route collection produces an informational note and a successful exit code.
+Application routes appear first, followed by module routes in collection order.
+The command delegates validation to `Router::routes()` and does not catch
+`DuplicateRouteNameException` or `ConflictingRouteException`. Symfony Console
+handles propagated exceptions according to its application configuration.
+
+The command does not boot the kernel, call module `load()` methods, or execute
+HTTP route handlers. However, the supplied router already holds module instances,
+and collecting routes calls their `routes()` methods, which may have side effects.
+The consuming project is responsible for supplying the appropriate router and
+its dependencies. The command does not provide filtering or JSON output.
+
+See [Routing](routing.md) for route collection and validation behavior.
+
 ## Lazy command loading
 
 The factory accepts the native Symfony `CommandLoaderInterface`. Consuming
@@ -360,6 +400,8 @@ Console tests are organized by responsibility:
 The built-in module listing command is covered by `ModuleListCommandTest` under
 `tests/Unit/Console/Command/BuiltIn/` and `ModuleListCommandIntegrationTest` under
 `tests/Integration/Console/Command/BuiltIn/`.
+The built-in route listing command is covered by `RouteListCommandTest` and
+`RouteListCommandIntegrationTest` in the corresponding directories.
 
 Shared `ConsoleTools` are available through `TestTools::console()` and provide
 native Symfony command and application testers. Application testers disable
