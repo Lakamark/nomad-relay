@@ -10,6 +10,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -94,6 +95,61 @@ final class ErrorMiddlewareTest extends TestCase
             ->method('error')
             ->willThrowException(
                 new RuntimeException('Unable to write log entry.'),
+            );
+
+        $middleware = new ErrorMiddleware($factory, $logger);
+
+        $response = $middleware->process($request, $handler);
+
+        $this->assertSame(500, $response->getStatusCode());
+
+        $this->assertSame(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"error":"Internal server error"}',
+            (string) $response->getBody(),
+        );
+    }
+
+    public function testReturnsErrorResponseWhenRequestAttributeAccessFails(): void
+    {
+        $factory = new Psr17Factory();
+
+        $cause = new RuntimeException(
+            'Unexpected handler failure.',
+        );
+
+        $request = $this->createMock(ServerRequestInterface::class);
+
+        $request
+            ->expects($this->once())
+            ->method('getAttribute')
+            ->with(RequestIdMiddleware::ATTRIBUTE)
+            ->willThrowException(
+                new RuntimeException('Unable to read request attribute.'),
+            );
+
+        $handler = $this->createMock(RequestHandlerInterface::class);
+
+        $handler
+            ->expects($this->once())
+            ->method('handle')
+            ->with($request)
+            ->willThrowException($cause);
+
+        $logger = $this->createMock(LoggerInterface::class);
+
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                'Unexpected failure while handling an HTTP request.',
+                $this->identicalTo([
+                    'exception' => $cause,
+                ]),
             );
 
         $middleware = new ErrorMiddleware($factory, $logger);

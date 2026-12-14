@@ -16,8 +16,22 @@ use Throwable;
 /**
  * Handles unexpected failures during HTTP request processing.
  *
- * Reports failures through a PSR-3 logger and returns generic
- * JSON responses without exposing internal error details.
+ * Acts as an error boundary by catching throwables originating
+ * from downstream request processing.
+ *
+ * Reports the original failure through a PSR-3 logger and
+ * returns a generic JSON response without exposing internal
+ * error details.
+ *
+ * Request attribute access and logging failures are isolated
+ * independently to preserve error response generation.
+ *
+ * Multiple instances may be composed within the same HTTP
+ * pipeline to establish independent error boundaries.
+ *
+ * The middleware does not retry downstream processing.
+ * Failures occurring during error response generation are
+ * propagated to the surrounding execution context.
  */
 final readonly class ErrorMiddleware implements MiddlewareInterface
 {
@@ -34,8 +48,19 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
      * Delegates the request to the next handler.
      *
      * Successful responses are returned without modification.
-     * Unexpected failures are reported and converted into
-     * generic JSON responses.
+     * Downstream failures are reported and converted into
+     * generic HTTP 500 JSON responses.
+     *
+     * Request correlation is included in the logging context
+     * when the identifier is available.
+     *
+     * Downstream processing is never retried after a failure.
+     *
+     * @param ServerRequestInterface $request Incoming HTTP request.
+     * @param RequestHandlerInterface $handler Downstream request handler.
+     * @return ResponseInterface Original or generated error response.
+     *
+     * @throws Throwable If error response generation fails.
      */
     public function process(
         ServerRequestInterface $request,
@@ -54,8 +79,13 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
      * Reports an unexpected failure using the original throwable
      * and the request identifier when available.
      *
-     * Logging failures are isolated to prevent them from
-     * interrupting error response generation.
+     * Request attribute access and logging failures are isolated
+     * independently to preserve error reporting whenever possible.
+     *
+     * Neither failure must prevent error response generation.
+     *
+     * @param ServerRequestInterface $request Original HTTP request.
+     * @param Throwable $cause Original failure.
      */
     private function reportFailure(
         ServerRequestInterface $request,
@@ -63,12 +93,16 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
     ): void {
         $context = ['exception' => $cause];
 
-        $requestId = $request->getAttribute(
-            RequestIdMiddleware::ATTRIBUTE,
-        );
+        try {
+            $requestId = $request->getAttribute(
+                RequestIdMiddleware::ATTRIBUTE,
+            );
 
-        if (is_string($requestId) && $requestId !== '') {
-            $context['request_id'] = $requestId;
+            if (is_string($requestId) && $requestId !== '') {
+                $context['request_id'] = $requestId;
+            }
+        } catch (Throwable) {
+            // Request attribute access failures must not prevent error reporting.
         }
 
         try {
