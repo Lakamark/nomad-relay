@@ -6,10 +6,10 @@ namespace NomadRelay\Tests\Unit\Http\Middleware;
 
 use NomadRelay\Http\Middleware\ErrorMiddleware;
 use NomadRelay\Http\Middleware\RequestIdMiddleware;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
@@ -19,16 +19,21 @@ use Throwable;
 use TypeError;
 
 #[CoversClass(ErrorMiddleware::class)]
-final class ErrorMiddlewareTest extends TestCase
+final class ErrorMiddlewareTest extends TestBase
 {
+    use HttpAssertionTrait;
+
+    /**
+     * @throws Throwable
+     */
     public function testPreservesSuccessfulResponse(): void
     {
-        $factory = new Psr17Factory();
+        $request = $this->tools->createRequest('GET', '/');
 
-        $request = $factory->createServerRequest('GET', '/');
-
-        $response = $factory->createResponse(200)
-            ->withBody($factory->createStream('OK'));
+        $response = $this->tools->createResponse()
+            ->withBody(
+                $this->tools->httpFactory()->createStream('OK'),
+            );
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -38,7 +43,9 @@ final class ErrorMiddlewareTest extends TestCase
             ->with($request)
             ->willReturn($response);
 
-        $middleware = new ErrorMiddleware($factory);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+        );
 
         $this->assertSame(
             $response,
@@ -46,11 +53,12 @@ final class ErrorMiddlewareTest extends TestCase
         );
     }
 
+    /**
+     * @throws Throwable
+     */
     public function testDoesNotExposeInternalErrorDetails(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -62,23 +70,25 @@ final class ErrorMiddlewareTest extends TestCase
                 ),
             );
 
-        $middleware = new ErrorMiddleware($factory);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+        );
 
         $response = $middleware->process($request, $handler);
 
-        $this->assertSame(500, $response->getStatusCode());
-
-        $this->assertSame(
+        $this->assertHttpResponse(
+            $response,
+            500,
             '{"error":"Internal server error"}',
-            (string) $response->getBody(),
         );
     }
 
+    /**
+     * @throws Throwable
+     */
     public function testReturnsErrorResponseWhenLoggerFails(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -97,7 +107,10 @@ final class ErrorMiddlewareTest extends TestCase
                 new RuntimeException('Unable to write log entry.'),
             );
 
-        $middleware = new ErrorMiddleware($factory, $logger);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+            $logger,
+        );
 
         $response = $middleware->process($request, $handler);
 
@@ -114,10 +127,11 @@ final class ErrorMiddlewareTest extends TestCase
         );
     }
 
+    /**
+     * @throws Throwable
+     */
     public function testReturnsErrorResponseWhenRequestAttributeAccessFails(): void
     {
-        $factory = new Psr17Factory();
-
         $cause = new RuntimeException(
             'Unexpected handler failure.',
         );
@@ -152,7 +166,10 @@ final class ErrorMiddlewareTest extends TestCase
                 ]),
             );
 
-        $middleware = new ErrorMiddleware($factory, $logger);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+            $logger,
+        );
 
         $response = $middleware->process($request, $handler);
 
@@ -169,13 +186,14 @@ final class ErrorMiddlewareTest extends TestCase
         );
     }
 
+    /**
+     * @throws Throwable
+     */
     #[DataProvider('throwableProvider')]
     public function testReturnsInternalServerErrorWhenHandlerThrows(
         Throwable $cause,
     ): void {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -183,19 +201,22 @@ final class ErrorMiddlewareTest extends TestCase
             ->method('handle')
             ->willThrowException($cause);
 
-        $middleware = new ErrorMiddleware($factory);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+        );
 
         $response = $middleware->process($request, $handler);
 
         $this->assertSame(500, $response->getStatusCode());
     }
 
+    /**
+     * @throws Throwable
+     */
     #[DataProvider('throwableProvider')]
     public function testReturnsJsonErrorResponse(Throwable $cause): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -203,7 +224,9 @@ final class ErrorMiddlewareTest extends TestCase
             ->method('handle')
             ->willThrowException($cause);
 
-        $middleware = new ErrorMiddleware($factory);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+        );
 
         $response = $middleware->process($request, $handler);
 
@@ -218,12 +241,13 @@ final class ErrorMiddlewareTest extends TestCase
         );
     }
 
+    /**
+     * @throws Throwable
+     */
     #[DataProvider('throwableProvider')]
     public function testReportsOriginalFailure(Throwable $cause): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -241,20 +265,24 @@ final class ErrorMiddlewareTest extends TestCase
                 $this->identicalTo(['exception' => $cause]),
             );
 
-        $middleware = new ErrorMiddleware($factory, $logger);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+            $logger,
+        );
 
         $response = $middleware->process($request, $handler);
 
         $this->assertSame(500, $response->getStatusCode());
     }
 
+    /**
+     * @throws Throwable
+     */
     #[DataProvider('invalidRequestIdentifierProvider')]
     public function testIgnoresInvalidRequestIdentifier(mixed $requestId): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory
-            ->createServerRequest('GET', '/')
+        $request = $this->tools
+            ->createRequest('GET', '/')
             ->withAttribute(
                 RequestIdMiddleware::ATTRIBUTE,
                 $requestId,
@@ -280,7 +308,10 @@ final class ErrorMiddlewareTest extends TestCase
                 ]),
             );
 
-        $middleware = new ErrorMiddleware($factory, $logger);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+            $logger,
+        );
 
         $response = $middleware->process($request, $handler);
 
@@ -305,6 +336,9 @@ final class ErrorMiddlewareTest extends TestCase
     }
 
     /**
+     * Provides request identifiers that must be excluded
+     * from the error logging context.
+     *
      * @return iterable<string, array{mixed}>
      */
     public static function invalidRequestIdentifierProvider(): iterable

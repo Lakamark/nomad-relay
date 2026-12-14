@@ -6,28 +6,29 @@ namespace NomadRelay\Tests\Unit\Http\Middleware;
 
 use NomadRelay\Http\Middleware\ErrorMiddleware;
 use NomadRelay\Http\Middleware\RequestIdMiddleware;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\ApplicationAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Random\RandomException;
 use RuntimeException;
+use Throwable;
 
 #[CoversClass(RequestIdMiddleware::class)]
-final class RequestIdMiddlewareTest extends TestCase
+final class RequestIdMiddlewareTest extends TestBase
 {
+    use ApplicationAssertionTrait;
+
     /**
      * @throws RandomException
      */
     public function testAssignsRequestIdentifier(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -54,10 +55,8 @@ final class RequestIdMiddlewareTest extends TestCase
      */
     public function testAddsRequestIdentifierToResponse(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -69,8 +68,7 @@ final class RequestIdMiddlewareTest extends TestCase
 
         $result = $middleware->process($request, $handler);
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
+        $this->assertValidRequestId(
             $result->getHeaderLine('X-Request-Id'),
         );
     }
@@ -80,10 +78,8 @@ final class RequestIdMiddlewareTest extends TestCase
      */
     public function testSharesSameIdentifierBetweenRequestAndResponse(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse(200);
 
         $requestId = null;
 
@@ -122,10 +118,8 @@ final class RequestIdMiddlewareTest extends TestCase
      */
     public function testPreservesOriginalRequestAndResponse(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse(200);
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
@@ -141,9 +135,7 @@ final class RequestIdMiddlewareTest extends TestCase
             $request->getAttribute(RequestIdMiddleware::ATTRIBUTE),
         );
 
-        $this->assertFalse(
-            $response->hasHeader(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasNoRequestId($response);
 
         $this->assertNotSame($response, $result);
 
@@ -157,16 +149,14 @@ final class RequestIdMiddlewareTest extends TestCase
      */
     public function testGeneratesDistinctIdentifiersForEachRequest(): void
     {
-        $factory = new Psr17Factory();
-
-        $firstRequest = $factory->createServerRequest('GET', '/');
-        $secondRequest = $factory->createServerRequest('GET', '/');
+        $firstRequest = $this->tools->createRequest('GET', '/');
+        $secondRequest = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
         $handler
             ->method('handle')
-            ->willReturn($factory->createResponse(200));
+            ->willReturn($this->tools->createResponse());
 
         $middleware = new RequestIdMiddleware();
 
@@ -181,15 +171,8 @@ final class RequestIdMiddlewareTest extends TestCase
             RequestIdMiddleware::HEADER,
         );
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $firstId,
-        );
-
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $secondId,
-        );
+        $this->assertValidRequestId($firstId);
+        $this->assertValidRequestId($secondId);
 
         $this->assertNotSame($firstId, $secondId);
     }
@@ -199,19 +182,17 @@ final class RequestIdMiddlewareTest extends TestCase
      */
     public function testIgnoresClientProvidedRequestIdentifier(): void
     {
-        $factory = new Psr17Factory();
-
         $clientId = str_repeat('a', 32);
 
-        $request = $factory
-            ->createServerRequest('GET', '/')
+        $request = $this->tools
+            ->createRequest('GET', '/')
             ->withHeader(RequestIdMiddleware::HEADER, $clientId);
 
         $handler = $this->createStub(RequestHandlerInterface::class);
 
         $handler
             ->method('handle')
-            ->willReturn($factory->createResponse(200));
+            ->willReturn($this->tools->createResponse());
 
         $middleware = new RequestIdMiddleware();
 
@@ -221,22 +202,20 @@ final class RequestIdMiddlewareTest extends TestCase
             RequestIdMiddleware::HEADER,
         );
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $requestId,
-        );
+        $this->assertValidRequestId($requestId);
 
         $this->assertNotSame($clientId, $requestId);
     }
 
+    /**
+     * @throws Throwable
+     */
     public function testIncludesRequestIdentifierInLoggingContext(): void
     {
-        $factory = new Psr17Factory();
-
         $requestId = str_repeat('a', 32);
 
-        $request = $factory
-            ->createServerRequest('GET', '/')
+        $request = $this->tools
+            ->createRequest('GET', '/')
             ->withAttribute(
                 RequestIdMiddleware::ATTRIBUTE,
                 $requestId,
@@ -263,7 +242,10 @@ final class RequestIdMiddlewareTest extends TestCase
                 ]),
             );
 
-        $middleware = new ErrorMiddleware($factory, $logger);
+        $middleware = new ErrorMiddleware(
+            $this->tools->httpFactory(),
+            $logger,
+        );
 
         $response = $middleware->process($request, $handler);
 

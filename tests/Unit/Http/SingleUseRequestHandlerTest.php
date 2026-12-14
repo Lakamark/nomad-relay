@@ -6,23 +6,20 @@ namespace NomadRelay\Tests\Unit\Http;
 
 use NomadRelay\Exception\Http\MiddlewareDelegationException;
 use NomadRelay\Http\SingleUseRequestHandler;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 
 #[CoversClass(SingleUseRequestHandler::class)]
-final class SingleUseRequestHandlerTest extends TestCase
+final class SingleUseRequestHandlerTest extends TestBase
 {
     public function testRejectsSecondDelegation(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse(200);
 
         $next = $this->createMock(RequestHandlerInterface::class);
 
@@ -48,9 +45,7 @@ final class SingleUseRequestHandlerTest extends TestCase
 
     public function testRejectsSecondDelegationAfterFailure(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $exception = new RuntimeException('Next handler failure.');
 
@@ -81,9 +76,7 @@ final class SingleUseRequestHandlerTest extends TestCase
 
     public function testRejectsReentrantDelegation(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $next = $this->createMock(RequestHandlerInterface::class);
 

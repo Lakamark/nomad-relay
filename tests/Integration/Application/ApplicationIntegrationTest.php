@@ -15,34 +15,33 @@ use NomadRelay\Kernel\KernelState;
 use NomadRelay\Modules\ModuleLoader;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Tests\Support\Trait\ApplicationAssertionTrait;
+use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
 #[CoversNothing]
-final class ApplicationIntegrationTest extends TestCase
+final class ApplicationIntegrationTest extends TestBase
 {
+    use ApplicationAssertionTrait;
+    use HttpAssertionTrait;
+
     public function testHandlesRequestThroughCompleteApplication(): void
     {
         $module = new AttributedHttpModule();
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $router = new Router([$module]);
-
-        $factory = new Psr17Factory();
-
         $application = $this->createApplication(
             $kernel,
-            $router,
-            $factory,
+            new Router([$module]),
         );
 
-        $request = $factory->createServerRequest(
+        $request = $this->tools->createRequest(
             'GET',
             '/api/status',
         );
@@ -59,20 +58,9 @@ final class ApplicationIntegrationTest extends TestCase
             $kernel->state(),
         );
 
-        $this->assertSame(
-            200,
-            $response->getStatusCode(),
-        );
+        $this->assertHttpResponse($response, 200, 'OK');
 
-        $this->assertSame(
-            'OK',
-            (string) $response->getBody(),
-        );
-
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $response->getHeaderLine(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasRequestId($response);
     }
 
     public function testHandlesMultipleRequestsAfterExplicitBoot(): void
@@ -81,31 +69,23 @@ final class ApplicationIntegrationTest extends TestCase
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $router = new Router([$module]);
-
-        $factory = new Psr17Factory();
-
         $application = $this->createApplication(
             $kernel,
-            $router,
-            $factory,
+            new Router([$module]),
         );
 
         $application->boot();
 
         $firstResponse = $application->handle(
-            $factory->createServerRequest('GET', '/api/status'),
+            $this->tools->createRequest('GET', '/api/status'),
         );
 
         $secondResponse = $application->handle(
-            $factory->createServerRequest('GET', '/api/status'),
+            $this->tools->createRequest('GET', '/api/status'),
         );
 
-        $this->assertSame(200, $firstResponse->getStatusCode());
-        $this->assertSame(200, $secondResponse->getStatusCode());
-
-        $this->assertSame('OK', (string) $firstResponse->getBody());
-        $this->assertSame('OK', (string) $secondResponse->getBody());
+        $this->assertHttpResponse($firstResponse, 200, 'OK');
+        $this->assertHttpResponse($secondResponse, 200, 'OK');
 
         $this->assertNotSame(
             $firstResponse->getHeaderLine(RequestIdMiddleware::HEADER),
@@ -119,14 +99,9 @@ final class ApplicationIntegrationTest extends TestCase
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $router = new Router([$module]);
-
-        $factory = new Psr17Factory();
-
         $application = $this->createApplication(
             $kernel,
-            $router,
-            $factory,
+            new Router([$module]),
         );
 
         $request = $this->createMock(ServerRequestInterface::class);
@@ -150,24 +125,13 @@ final class ApplicationIntegrationTest extends TestCase
 
         $response = $application->handle($request);
 
-        $this->assertSame(
+        $this->assertJsonResponse(
+            $response,
             500,
-            $response->getStatusCode(),
-        );
-
-        $this->assertSame(
-            'application/json',
-            $response->getHeaderLine('Content-Type'),
-        );
-
-        $this->assertSame(
             '{"error":"Internal server error"}',
-            (string) $response->getBody(),
         );
 
-        $this->assertFalse(
-            $response->hasHeader(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasNoRequestId($response);
 
         $this->assertSame(
             KernelState::Pending,
@@ -181,14 +145,9 @@ final class ApplicationIntegrationTest extends TestCase
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $router = new Router([$module]);
-
-        $factory = new Psr17Factory();
-
         $application = $this->createApplication(
             $kernel,
-            $router,
-            $factory,
+            new Router([$module]),
         );
 
         $request = $this->createMock(ServerRequestInterface::class);
@@ -211,25 +170,13 @@ final class ApplicationIntegrationTest extends TestCase
 
         $response = $application->handle($request);
 
-        $this->assertSame(
+        $this->assertJsonResponse(
+            $response,
             500,
-            $response->getStatusCode(),
-        );
-
-        $this->assertSame(
-            'application/json',
-            $response->getHeaderLine('Content-Type'),
-        );
-
-        $this->assertSame(
             '{"error":"Internal server error"}',
-            (string) $response->getBody(),
         );
 
-        $this->assertMatchesRegularExpression(
-            '/\A[a-f0-9]{32}\z/',
-            $response->getHeaderLine(RequestIdMiddleware::HEADER),
-        );
+        $this->assertResponseHasRequestId($response);
 
         $this->assertSame(
             KernelState::Booted,
@@ -237,12 +184,10 @@ final class ApplicationIntegrationTest extends TestCase
         );
 
         $nextResponse = $application->handle(
-            $factory->createServerRequest('GET', '/api/status'),
+            $this->tools->createRequest('GET', '/api/status'),
         );
 
-        $this->assertSame(200, $nextResponse->getStatusCode());
-
-        $this->assertSame('OK', (string) $nextResponse->getBody());
+        $this->assertHttpResponse($nextResponse, 200, 'OK');
 
         $this->assertSame(
             KernelState::Booted,
@@ -253,20 +198,27 @@ final class ApplicationIntegrationTest extends TestCase
     /**
      * Creates an application with the standard HTTP middleware chain.
      *
+     * Assembles the application directly without relying on the
+     * production application factory.
+     *
      * The provided kernel is shared between the application and the
      * kernel boot middleware to ensure consistent lifecycle management.
      *
+     * HTTP message factories are obtained from the test tools.
+     *
+     * The kernel is not booted during application construction.
+     *
      * @param Kernel $kernel Application kernel.
      * @param Router $router Router responsible for request dispatching.
-     * @param Psr17Factory $factory Shared HTTP message factory.
      *
      * @return Application Fully assembled application.
      */
     private function createApplication(
         Kernel $kernel,
         Router $router,
-        Psr17Factory $factory,
     ): Application {
+        $factory = $this->tools->httpFactory();
+
         $handler = new RouterRequestHandler(
             $router,
             new HttpFoundationFactory(),

@@ -12,25 +12,22 @@ use NomadRelay\Http\Middleware\KernelBootMiddleware;
 use NomadRelay\Kernel;
 use NomadRelay\Kernel\KernelState;
 use NomadRelay\Modules\ModuleLoader;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 
 #[CoversClass(KernelBootMiddleware::class)]
-final class KernelBootMiddlewareTest extends TestCase
+final class KernelBootMiddlewareTest extends TestBase
 {
     public function testBootsKernelBeforeDelegatingRequest(): void
     {
         $kernel = new Kernel(new ModuleLoader([]));
 
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -43,7 +40,7 @@ final class KernelBootMiddlewareTest extends TestCase
                 ) use (
                     $kernel,
                     $request,
-                    $response
+                    $response,
                 ): ResponseInterface {
                     $this->assertTrue($kernel->isBooted());
                     $this->assertSame($request, $receivedRequest);
@@ -66,10 +63,8 @@ final class KernelBootMiddlewareTest extends TestCase
         $kernel = new Kernel(new ModuleLoader([]));
         $kernel->boot();
 
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
-        $response = $factory->createResponse(200);
+        $request = $this->tools->createRequest('GET', '/');
+        $response = $this->tools->createResponse();
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -91,13 +86,11 @@ final class KernelBootMiddlewareTest extends TestCase
     {
         $kernel = new Kernel(new ModuleLoader([]));
 
-        $factory = new Psr17Factory();
+        $firstRequest = $this->tools->createRequest('GET', '/first');
+        $secondRequest = $this->tools->createRequest('GET', '/second');
 
-        $firstRequest = $factory->createServerRequest('GET', '/first');
-        $secondRequest = $factory->createServerRequest('GET', '/second');
-
-        $firstResponse = $factory->createResponse(200);
-        $secondResponse = $factory->createResponse(204);
+        $firstResponse = $this->tools->createResponse();
+        $secondResponse = $this->tools->createResponse(204);
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -134,9 +127,7 @@ final class KernelBootMiddlewareTest extends TestCase
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -164,10 +155,8 @@ final class KernelBootMiddlewareTest extends TestCase
 
         $kernel = new Kernel(new ModuleLoader([$module]));
 
-        $factory = new Psr17Factory();
-
-        $firstRequest = $factory->createServerRequest('GET', '/first');
-        $secondRequest = $factory->createServerRequest('GET', '/second');
+        $firstRequest = $this->tools->createRequest('GET', '/first');
+        $secondRequest = $this->tools->createRequest('GET', '/second');
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
@@ -194,9 +183,7 @@ final class KernelBootMiddlewareTest extends TestCase
 
     public function testRejectsRequestWhileKernelIsBooting(): void
     {
-        $factory = new Psr17Factory();
-
-        $request = $factory->createServerRequest('GET', '/');
+        $request = $this->tools->createRequest('GET', '/');
 
         $handler = $this->createMock(RequestHandlerInterface::class);
 
