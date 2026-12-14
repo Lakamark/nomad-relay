@@ -109,6 +109,41 @@ registered names, including native Symfony commands, are rejected.
 Symfony remains responsible for deciding whether a command is enabled and
 whether it can be registered.
 
+## Built-in commands
+
+NomadRelay Core provides built-in commands using the native Symfony command contract
+and `SymfonyStyle` for presentation. They are not registered automatically by
+`ConsoleFactory`. The consuming project selects commands and supplies their dependencies.
+
+### Module listing
+
+`NomadRelay\Console\Command\BuiltIn\ModuleListCommand` exposes `module:list`.
+It receives a `ModuleRegistry` and displays all registered definitions, including
+disabled modules, in registration order. The table contains the module identifier,
+origin (`built-in` or `community`), and activation state (`enabled` or `disabled`).
+Activation state describes registry configuration, not runtime module health.
+
+```php
+use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Modules\ModuleRegistry;
+
+/** @var ModuleRegistry $registry */
+
+$application = (new ConsoleFactory())->create(
+    name: 'NomadRelay',
+    version: '0.1.0',
+    commands: [new ModuleListCommand(registry: $registry)],
+);
+
+$application->run();
+```
+
+Run `module:list` through the consuming project's console entry point. An empty
+registry produces an informational note and a successful exit code. The command
+reads registry metadata without changing definitions or activation state, resolving
+module instances, or booting the kernel. It does not provide filtering or JSON output.
+
 ## Lazy command loading
 
 The factory accepts the native Symfony `CommandLoaderInterface`. Consuming
@@ -322,6 +357,10 @@ Console tests are organized by responsibility:
 | `tests/Unit/Console/CommandLoader/ValidatingCommandLoaderTest.php` | Deferred metadata validation and collision detection.                      |
 | `tests/Integration/Console/ConsoleIntegrationTest.php`             | Native Symfony execution, aliases, lifecycle, and PSR-11 interoperability. |
 
+The built-in module listing command is covered by `ModuleListCommandTest` under
+`tests/Unit/Console/Command/BuiltIn/` and `ModuleListCommandIntegrationTest` under
+`tests/Integration/Console/Command/BuiltIn/`.
+
 Shared `ConsoleTools` are available through `TestTools::console()` and provide
 native Symfony command and application testers. Application testers disable
 automatic process termination to protect the PHPUnit process.
@@ -336,8 +375,8 @@ See [testing infrastructure](../testing.md) for shared testing conventions.
 
 ## Future infrastructure
 
-Built-in console commands, module scaffolding, and database migration integration
-are planned capabilities. They are not provided by the current console assembly API.
+Additional built-in console commands, module scaffolding, and database migration integration
+are planned capabilities. Built-in command selection remains the responsibility of the consuming project.
 
 See [application architecture](application.md) for the separate HTTP application
 assembly and kernel lifecycle.

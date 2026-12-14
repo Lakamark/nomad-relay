@@ -90,12 +90,13 @@ flowchart TD
 - Lazy command loading through `CommandLoaderInterface`.
 - PSR-11 interoperability through Symfony `ContainerCommandLoader`.
 - Validation of declared names and detectable command conflicts.
+- Built-in `module:list` command for inspecting registered modules.
 
 ## Planned capabilities
 
 The following capabilities are planned but are not yet provided as complete public infrastructure:
 
-- Console commands and module scaffolding.
+- Additional built-in console commands and module scaffolding.
 - SQLite persistence infrastructure.
 - Database migration management.
 - Module-specific database migrations.
@@ -217,17 +218,24 @@ See the [HTTP infrastructure documentation](docs/architecture/http.md) for execu
 `ConsoleFactory` assembles a native Symfony Console application independently of the HTTP application and kernel.
 
 ```php
+use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Modules\ModuleRegistry;
+
+$registry = new ModuleRegistry();
 
 $console = (new ConsoleFactory())->create(
     name: 'NomadRelay',
     version: '0.1.0',
+    commands: [new ModuleListCommand(registry: $registry)],
 );
 
 $console->run();
 ```
 
-The consuming project owns the console entry point and execution. Custom commands and an optional command loader can
+The consuming project owns the console entry point and execution. Built-in commands are registered explicitly.
+The example uses an empty registry; `module:list` reports that no modules are registered. Custom commands and an
+optional command loader can
 be supplied during assembly. See [Console architecture](docs/architecture/console.md) for validation rules and
 limitations.
 
