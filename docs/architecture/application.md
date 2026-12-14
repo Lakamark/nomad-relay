@@ -51,6 +51,43 @@ Middleware execution, routing, error handling, and request
 correlation remain the responsibility of the configured
 HTTP infrastructure.
 
+## HTTP error boundaries
+
+Application delegates error handling to the configured HTTP infrastructure.
+
+The recommended HTTP pipeline uses two independent error boundaries:
+
+```text
+Application
+    HttpPipeline
+        ErrorMiddleware (outer boundary)
+            RequestIdMiddleware
+                ErrorMiddleware (inner boundary)
+                    KernelBootMiddleware
+                        Community middleware
+                            RouterRequestHandler
+```
+
+The outer boundary handles failures occurring during request identifier
+generation and propagation, as well as failures escaping the inner boundary.
+
+The inner boundary handles unexpected downstream failures while preserving
+request correlation when available.
+
+A failure occurring before kernel boot does not trigger module initialization.
+
+An unexpected HTTP processing failure does not change the lifecycle state
+of an already booted kernel.
+
+Application remains capable of processing subsequent requests when the
+kernel remains operational.
+
+Application does not enforce this middleware composition or provide
+its own error handling boundary.
+
+See [HTTP infrastructure](http.md) for middleware responsibilities,
+execution order, and error handling limitations.
+
 ## Automatic booting
 
 Automatic kernel booting is not performed directly by
@@ -66,8 +103,16 @@ An already booted kernel is not booted again by the middleware.
 Application and KernelBootMiddleware must share the same
 kernel instance when used together.
 
-The application bootstrap is responsible for ensuring
-this consistency.
+The kernel and router must use the same loaded module instances
+when those modules participate in HTTP routing.
+
+The application assembly layer is responsible for ensuring
+dependency consistency.
+
+Application does not validate or reconstruct its dependencies.
+
+This responsibility belongs to the application bootstrap or
+a dedicated application factory.
 
 ## Execution boundaries
 
@@ -98,5 +143,9 @@ state of its dependencies is immutable.
 
 - Automatic booting depends on the configured request handler.
 - Dependency consistency is not enforced by Application.
+- Middleware ordering is not enforced by Application.
+- Error handling depends on the configured HTTP infrastructure.
+- Failed kernel instances cannot be recovered automatically.
+- Previously completed side effects are not rolled back.
 - Concurrent request processing is not guaranteed.
 - Unhandled exceptions propagate to the caller.

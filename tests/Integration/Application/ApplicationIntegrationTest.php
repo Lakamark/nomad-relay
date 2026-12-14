@@ -18,6 +18,8 @@ use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
+use RuntimeException;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
@@ -33,26 +35,6 @@ final class ApplicationIntegrationTest extends TestCase
         $router = new Router([$module]);
 
         $factory = new Psr17Factory();
-
-        $handler = new RouterRequestHandler(
-            $router,
-            new HttpFoundationFactory(),
-            new PsrHttpFactory(
-                $factory,
-                $factory,
-                $factory,
-                $factory,
-            ),
-        );
-
-        $pipeline = new HttpPipeline(
-            $handler,
-            [
-                new RequestIdMiddleware(),
-                new ErrorMiddleware($factory),
-                new KernelBootMiddleware($kernel),
-            ],
-        );
 
         $application = $this->createApplication(
             $kernel,
@@ -103,26 +85,6 @@ final class ApplicationIntegrationTest extends TestCase
 
         $factory = new Psr17Factory();
 
-        $handler = new RouterRequestHandler(
-            $router,
-            new HttpFoundationFactory(),
-            new PsrHttpFactory(
-                $factory,
-                $factory,
-                $factory,
-                $factory,
-            ),
-        );
-
-        $pipeline = new HttpPipeline(
-            $handler,
-            [
-                new RequestIdMiddleware(),
-                new ErrorMiddleware($factory),
-                new KernelBootMiddleware($kernel),
-            ],
-        );
-
         $application = $this->createApplication(
             $kernel,
             $router,
@@ -148,6 +110,143 @@ final class ApplicationIntegrationTest extends TestCase
         $this->assertNotSame(
             $firstResponse->getHeaderLine(RequestIdMiddleware::HEADER),
             $secondResponse->getHeaderLine(RequestIdMiddleware::HEADER),
+        );
+    }
+
+    public function testHandlesRequestIdentifierFailureBeforeKernelBoot(): void
+    {
+        $module = new AttributedHttpModule();
+
+        $kernel = new Kernel(new ModuleLoader([$module]));
+
+        $router = new Router([$module]);
+
+        $factory = new Psr17Factory();
+
+        $application = $this->createApplication(
+            $kernel,
+            $router,
+            $factory,
+        );
+
+        $request = $this->createMock(ServerRequestInterface::class);
+
+        $request
+            ->expects($this->once())
+            ->method('withAttribute')
+            ->willThrowException(
+                new RuntimeException('Unable to assign request identifier.'),
+            );
+
+        $request
+            ->expects($this->once())
+            ->method('getAttribute')
+            ->willReturn(null);
+
+        $this->assertSame(
+            KernelState::Pending,
+            $kernel->state(),
+        );
+
+        $response = $application->handle($request);
+
+        $this->assertSame(
+            500,
+            $response->getStatusCode(),
+        );
+
+        $this->assertSame(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertSame(
+            '{"error":"Internal server error"}',
+            (string) $response->getBody(),
+        );
+
+        $this->assertFalse(
+            $response->hasHeader(RequestIdMiddleware::HEADER),
+        );
+
+        $this->assertSame(
+            KernelState::Pending,
+            $kernel->state(),
+        );
+    }
+
+    public function testRemainsOperationalAfterDownstreamFailure(): void
+    {
+        $module = new AttributedHttpModule();
+
+        $kernel = new Kernel(new ModuleLoader([$module]));
+
+        $router = new Router([$module]);
+
+        $factory = new Psr17Factory();
+
+        $application = $this->createApplication(
+            $kernel,
+            $router,
+            $factory,
+        );
+
+        $request = $this->createMock(ServerRequestInterface::class);
+
+        $request
+            ->expects($this->once())
+            ->method('withAttribute')
+            ->willReturnSelf();
+
+        $request
+            ->method('getAttribute')
+            ->willReturn(null);
+
+        $request
+            ->expects($this->once())
+            ->method('getMethod')
+            ->willThrowException(
+                new RuntimeException('Unable to read request method.'),
+            );
+
+        $response = $application->handle($request);
+
+        $this->assertSame(
+            500,
+            $response->getStatusCode(),
+        );
+
+        $this->assertSame(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertSame(
+            '{"error":"Internal server error"}',
+            (string) $response->getBody(),
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/\A[a-f0-9]{32}\z/',
+            $response->getHeaderLine(RequestIdMiddleware::HEADER),
+        );
+
+        $this->assertSame(
+            KernelState::Booted,
+            $kernel->state(),
+        );
+
+        $nextResponse = $application->handle(
+            $factory->createServerRequest('GET', '/api/status'),
+        );
+
+        $this->assertSame(200, $nextResponse->getStatusCode());
+
+        $this->assertSame('OK', (string) $nextResponse->getBody());
+
+        $this->assertSame(
+            KernelState::Booted,
+            $kernel->state(),
         );
     }
 
@@ -182,6 +281,7 @@ final class ApplicationIntegrationTest extends TestCase
         $pipeline = new HttpPipeline(
             $handler,
             [
+                new ErrorMiddleware($factory),
                 new RequestIdMiddleware(),
                 new ErrorMiddleware($factory),
                 new KernelBootMiddleware($kernel),
