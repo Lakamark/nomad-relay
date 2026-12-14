@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Unit\Http;
 
+use NomadRelay\Exception\Http\MiddlewareDelegationException;
 use NomadRelay\Http\MiddlewareRequestHandler;
+use NomadRelay\Http\SingleUseRequestHandler;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +34,10 @@ final class MiddlewareRequestHandlerTest extends TestCase
         $middleware
             ->expects($this->once())
             ->method('process')
-            ->with($request, $next)
+            ->with(
+                $this->identicalTo($request),
+                $this->isInstanceOf(SingleUseRequestHandler::class),
+            )
             ->willReturn($response);
 
         $handler = new MiddlewareRequestHandler(
@@ -365,6 +370,95 @@ final class MiddlewareRequestHandlerTest extends TestCase
                 'A.after',
             ],
             $executionOrder,
+        );
+    }
+
+    public function testRejectsMultipleMiddlewareDelegations(): void
+    {
+        $factory = new Psr17Factory();
+
+        $request = $factory->createServerRequest('GET', '/');
+        $response = $factory->createResponse(200);
+
+        $next = $this->createMock(RequestHandlerInterface::class);
+
+        $next
+            ->expects($this->once())
+            ->method('handle')
+            ->with($request)
+            ->willReturn($response);
+
+        $middleware = $this->createStub(MiddlewareInterface::class);
+
+        $middleware
+            ->method('process')
+            ->willReturnCallback(
+                static function (
+                    ServerRequestInterface $request,
+                    RequestHandlerInterface $handler,
+                ): ResponseInterface {
+                    $handler->handle($request);
+
+                    return $handler->handle($request);
+                },
+            );
+
+        $handler = new MiddlewareRequestHandler(
+            $middleware,
+            $next,
+        );
+
+        $this->expectException(
+            MiddlewareDelegationException::class,
+        );
+
+        $handler->handle($request);
+    }
+
+    public function testIsolatesDelegationBetweenRequests(): void
+    {
+        $factory = new Psr17Factory();
+
+        $firstRequest = $factory->createServerRequest('GET', '/first');
+        $secondRequest = $factory->createServerRequest('GET', '/second');
+
+        $firstResponse = $factory->createResponse(200);
+        $secondResponse = $factory->createResponse(201);
+
+        $next = $this->createMock(RequestHandlerInterface::class);
+
+        $next
+            ->expects($this->exactly(2))
+            ->method('handle')
+            ->willReturnMap([
+                [$firstRequest, $firstResponse],
+                [$secondRequest, $secondResponse],
+            ]);
+
+        $middleware = $this->createStub(MiddlewareInterface::class);
+
+        $middleware
+            ->method('process')
+            ->willReturnCallback(
+                static fn (
+                    ServerRequestInterface $request,
+                    RequestHandlerInterface $handler,
+                ): ResponseInterface => $handler->handle($request),
+            );
+
+        $handler = new MiddlewareRequestHandler(
+            $middleware,
+            $next,
+        );
+
+        $this->assertSame(
+            $firstResponse,
+            $handler->handle($firstRequest),
+        );
+
+        $this->assertSame(
+            $secondResponse,
+            $handler->handle($secondRequest),
         );
     }
 }
