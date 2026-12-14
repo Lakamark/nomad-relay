@@ -30,4 +30,18 @@ abstract class TestBase extends TestCase
 
         $this->tools = new TestTools();
     }
+
+    /**
+     * Cleans up temporary filesystem resources owned by this test.
+     */
+    protected function tearDown(): void
+    {
+        try {
+            if (isset($this->tools)) {
+                $this->tools->filesystem()->cleanup();
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
 }
