@@ -231,8 +231,9 @@ The readonly declaration does not imply that the internal state of their depende
 
 ## Future infrastructure
 
-Console integration and database migrations are planned areas of the Core. Their public assembly APIs and extension
-contracts are not defined by the current ApplicationFactory implementation.
+Console assembly is provided independently by `ConsoleFactory`. See [Console architecture](console.md) for its public
+API and validation boundaries. Built-in console commands and database migrations remain planned areas of the Core.
+Their integration is not defined by ApplicationFactory.
 
 The official Skeleton and custom consuming projects should remain free to choose their own bootstrap, configuration,
 entry points, and frontend structure.
