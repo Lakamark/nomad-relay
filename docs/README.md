@@ -15,24 +15,26 @@ flowchart TD
     Architecture --> HTTP[HTTP infrastructure]
     Architecture --> Routing[Routing]
     Architecture --> Console[Console]
+    Architecture --> Generator[Generation infrastructure]
 ```
 
 ## Architecture
 
 Explore the internal design, responsibilities, execution boundaries, and extension mechanisms of NomadRelay Core.
 
-| Document                                                | Description                                                             |
-|---------------------------------------------------------|-------------------------------------------------------------------------|
-| [Architecture overview](architecture/README.md)         | Overview of the Core architecture.                                      |
+| Document | Description |
+|---|---|
+| [Architecture overview](architecture/README.md) | Overview of the Core architecture. |
 | [Application architecture](architecture/application.md) | Application assembly, dependency consistency, and lifecycle management. |
-| [HTTP infrastructure](architecture/http.md)             | PSR-15 middleware, request processing, delegation, and error handling.  |
-| [Routing](architecture/routing.md)                      | Route collection, validation, and request dispatching.                  |
-| [Console architecture](architecture/console.md)         | Console assembly, lazy loading, and validation boundaries.              |
+| [HTTP infrastructure](architecture/http.md) | PSR-15 middleware, request processing, delegation, and error handling. |
+| [Routing](architecture/routing.md) | Route collection, validation, and request dispatching. |
+| [Console architecture](architecture/console.md) | Console assembly, lazy loading, and validation boundaries. |
+| [Generator architecture](architecture/generator.md) | File generation, module scaffolding, templates, and filesystem boundaries. |
 
 ## Development and testing
 
-| Document                             | Description                                                           |
-|--------------------------------------|-----------------------------------------------------------------------|
+| Document | Description |
+|---|---|
 | [Testing infrastructure](testing.md) | Shared test tools, fixtures, assertions, and development conventions. |
 
 ## Documentation status

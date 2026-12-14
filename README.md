@@ -34,6 +34,7 @@ flowchart TD
     Core --> HTTP[HTTP infrastructure]
     Core --> Routing[Routing]
     Core --> Console[Console infrastructure]
+    Core --> Generator[Generation infrastructure]
 ```
 
 ## Design principles
@@ -92,12 +93,22 @@ flowchart TD
 - Validation of declared names and detectable command conflicts.
 - Built-in `module:list` command for inspecting registered modules.
 - Built-in `route:list` command for inspecting validated route definitions.
+- Built-in `make:module` command for generating Community module scaffolding.
+
+### Generation infrastructure
+
+- Exclusive file creation without overwriting existing files.
+- Automatic creation of destination directories.
+- Community module scaffolding using Twig templates.
+- Module name, namespace, and destination directory validation.
+- Explicit destination and template configuration.
+- Reusable generators independent of the console infrastructure.
 
 ## Planned capabilities
 
 The following capabilities are planned but are not yet provided as complete public infrastructure:
 
-- Additional built-in console commands and module scaffolding.
+- Additional built-in console commands.
 - SQLite persistence infrastructure.
 - Database migration management.
 - Module-specific database migrations.
@@ -247,6 +258,18 @@ registered, respectively. Custom commands and an optional command loader can be 
 See [Console architecture](docs/architecture/console.md) for validation rules and
 limitations.
 
+The Core also provides `make:module` for generating Community module
+scaffolding. This command requires an explicitly configured
+`ModuleGenerator`, destination directory, base namespace, and Twig
+template environment.
+
+Generated modules are not automatically registered or enabled.
+The consuming application remains responsible for PSR-4 namespace
+configuration and module registration.
+
+See [Generator architecture](docs/architecture/generator.md) for
+generation contracts, template configuration, and filesystem limitations.
+
 ## Requirements
 
 - PHP compatible with the version constraints defined in `composer.json`.
@@ -260,14 +283,15 @@ persistence.
 
 Start with the [documentation overview](docs/README.md).
 
-| Document                                                     | Description                                                       |
-|--------------------------------------------------------------|-------------------------------------------------------------------|
-| [Architecture overview](docs/architecture/README.md)         | Core architecture and component responsibilities.                 |
-| [Application architecture](docs/architecture/application.md) | Application assembly, lifecycle, and dependency consistency.      |
-| [HTTP infrastructure](docs/architecture/http.md)             | Middleware, delegation, request correlation, and error handling.  |
-| [Routing](docs/architecture/routing.md)                      | Route collection, validation, and request dispatching.            |
-| [Console architecture](docs/architecture/console.md)         | Console assembly, lazy loading, and validation boundaries.        |
-| [Testing infrastructure](docs/testing.md)                    | Shared test tools, fixtures, assertions, and testing conventions. |
+| Document                                                     | Description                                                                |
+|--------------------------------------------------------------|----------------------------------------------------------------------------|
+| [Architecture overview](docs/architecture/README.md)         | Core architecture and component responsibilities.                          |
+| [Application architecture](docs/architecture/application.md) | Application assembly, lifecycle, and dependency consistency.               |
+| [HTTP infrastructure](docs/architecture/http.md)             | Middleware, delegation, request correlation, and error handling.           |
+| [Routing](docs/architecture/routing.md)                      | Route collection, validation, and request dispatching.                     |
+| [Console architecture](docs/architecture/console.md)         | Console assembly, lazy loading, and validation boundaries.                 |
+| [Generator architecture](docs/architecture/generator.md)     | File generation, module scaffolding, templates, and filesystem boundaries. |
+| [Testing infrastructure](docs/testing.md)                    | Shared test tools, fixtures, assertions, and testing conventions.          |
 
 ## Development
 

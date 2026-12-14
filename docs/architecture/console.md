@@ -184,6 +184,91 @@ its dependencies. The command does not provide filtering or JSON output.
 
 See [Routing](routing.md) for route collection and validation behavior.
 
+### Module scaffolding
+
+`NomadRelay\Console\Command\BuiltIn\MakeModuleCommand` exposes `make:module`.
+
+The command generates Community module scaffolding using a supplied
+`ModuleGenerator`. The consuming application explicitly configures the base
+destination directory, base namespace, and Twig environment.
+
+The command requires a single argument named `name`.
+
+```sh
+php bin/console make:module Weather
+```
+
+For a base directory of `src/Modules/Community` and a base namespace of
+`App\Modules\Community`, the generated file is:
+
+```text
+src/Modules/Community/Weather/WeatherModule.php
+```
+
+The generated class implements `ModuleInterface` and provides an empty
+`load()` method.
+
+#### Command registration
+
+The following example assumes that the consuming application has already
+configured a `ModuleGenerator` and its Twig template loader.
+
+```php
+use NomadRelay\Console\Command\BuiltIn\MakeModuleCommand;
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Generator\ModuleGenerator;
+
+/** @var ModuleGenerator $generator */
+/** @var string $projectRoot */
+
+$application = (new ConsoleFactory())->create(
+    name: 'NomadRelay',
+    version: '0.1.0',
+    commands: [
+        new MakeModuleCommand(
+            generator: $generator,
+            baseDirectory: $projectRoot . '/src/Modules/Community',
+            baseNamespace: 'App\\Modules\\Community',
+        ),
+    ],
+);
+
+$application->run();
+```
+
+#### Exit codes
+
+| Exit code       | Meaning                                            |
+|-----------------|----------------------------------------------------|
+| `0` (`SUCCESS`) | The module file was generated successfully.        |
+| `1` (`FAILURE`) | File generation or Twig template rendering failed. |
+| `2` (`INVALID`) | A generation argument was rejected.                |
+
+The command delegates generation argument validation to `ModuleGenerator`
+and file creation to the underlying generation infrastructure.
+
+Expected generation exceptions are converted into error messages using
+`SymfonyStyle`. Unexpected exceptions remain subject to the native Symfony
+Console exception handling configuration.
+
+#### Generation boundaries
+
+The command does not:
+
+- Overwrite existing module files.
+- Register or enable generated modules.
+- Modify Composer configuration.
+- Discover PSR-4 namespace mappings.
+- Generate database migrations.
+- Boot the application kernel.
+
+The destination directory and template environment must originate from trusted
+application configuration. Exclusive file creation does not provide filesystem
+isolation or protection against concurrent path replacement.
+
+See [Generator architecture](generator.md) for template configuration,
+validation rules, file creation guarantees, and generation limitations.
+
 ## Lazy command loading
 
 The factory accepts the native Symfony `CommandLoaderInterface`. Consuming
@@ -403,6 +488,12 @@ The built-in module listing command is covered by `ModuleListCommandTest` under
 The built-in route listing command is covered by `RouteListCommandTest` and
 `RouteListCommandIntegrationTest` in the corresponding directories.
 
+The built-in module scaffolding command is covered by `MakeModuleCommandTest`
+and `MakeModuleCommandIntegrationTest` in the corresponding directories.
+These tests cover successful generation, command arguments, exit codes,
+existing file preservation, template failures, and execution through
+`ConsoleFactory` using the bundled Twig template.
+
 Shared `ConsoleTools` are available through `TestTools::console()` and provide
 native Symfony command and application testers. Application testers disable
 automatic process termination to protect the PHPUnit process.
@@ -417,8 +508,9 @@ See [testing infrastructure](../testing.md) for shared testing conventions.
 
 ## Future infrastructure
 
-Additional built-in console commands, module scaffolding, and database migration integration
-are planned capabilities. Built-in command selection remains the responsibility of the consuming project.
+Additional built-in console commands and database migration integration
+are planned capabilities. Built-in command selection remains the
+responsibility of the consuming project.
 
 See [application architecture](application.md) for the separate HTTP application
 assembly and kernel lifecycle.
