@@ -14,9 +14,16 @@ tests/
 ├── Fixtures/
 │   ├── Application/
 │   │   └── ApplicationFactoryFixture.php
+│   ├── Console/
+│   │   └── Command/
+│   │       ├── AliasedCommand.php
+│   │       └── HelloCommand.php
 │   └── Modules/
 ├── Integration/
+│   └── Console/
+│       └── ConsoleIntegrationTest.php
 ├── Support/
+│   ├── ConsoleTools.php
 │   ├── TestBase.php
 │   ├── TestTools.php
 │   └── Trait/
@@ -25,6 +32,10 @@ tests/
 │       ├── HttpAssertionTrait.php
 │       └── MiddlewareMockTrait.php
 └── Unit/
+    └── Console/
+        ├── ConsoleFactoryTest.php
+        └── CommandLoader/
+            └── ValidatingCommandLoaderTest.php
 ```
 
 This tree highlights the shared infrastructure rather than listing every test and fixture.
@@ -45,6 +56,7 @@ flowchart TD
     S --> T[New TestTools instance]
     T --> F[Shared PSR-17 factory]
     T --> AF[ApplicationFactoryFixture]
+    T --> CT[ConsoleTools]
     AF --> F
 ```
 
@@ -82,6 +94,7 @@ included in `TestBase`.
 | `createStaticRoute()`           | Create a route returning a fixed HttpFoundation response.                       |
 | `createFailingRoute()`          | Create a route throwing the supplied throwable.                                 |
 | `createMiddlewareDefinition()`  | Create a middleware definition, with Community as the default origin.           |
+| `console()`                     | Access the console testing tools.                                               |
 
 Use explicit construction when object identity, custom behavior, disabled modules, or
 invalid input is part of the scenario. Helpers should not obscure the component under test.
@@ -127,6 +140,31 @@ flowchart TD
 When testing `ApplicationFactory` itself, prefer calling its `create()` method explicitly.
 When testing individual pipeline components, assemble those components directly rather than
 introducing a dependency on the application factory.
+
+## ConsoleTools
+
+`TestTools::console()` returns the `ConsoleTools` instance associated with the current test.
+
+| Method                      | Purpose                                                                                     |
+|-----------------------------|---------------------------------------------------------------------------------------------|
+| `createCommandTester()`     | Create a Symfony CommandTester with interactive input and decorated output disabled.        |
+| `createApplicationTester()` | Disable automatic process exit on the supplied application and create an ApplicationTester. |
+
+```php
+$tester = $this->tools->console()->createApplicationTester($application);
+$status = $tester->run(
+    ['command' => 'test:hello'],
+    ['interactive' => false, 'decorated' => false],
+);
+$this->assertSame(0, $status);
+```
+
+The application helper modifies the supplied application directly. Execution and assertions remain explicit.
+Console factory tests cover assembly and initial validation; decorator tests cover resolution and name reservations.
+Console integration tests exercise Symfony execution, aliases, disabled commands, and PSR-11 interoperability.
+
+Use `createStub()` for return-value configuration and `createMock()` when verifying interactions. With PHPUnit 13,
+use `expects()` when configuring argument expectations through `with()` to avoid deprecated usage.
 
 ## Optional traits
 

@@ -16,8 +16,12 @@ public PHP API.
 flowchart TD
     Official[Official NomadRelay Skeleton] --> Factory
     Custom[Custom application] --> Factory
+    Official --> ConsoleFactory
+    Custom --> ConsoleFactory
 
     subgraph Core[NomadRelay Core]
+        ConsoleFactory --> Console[Symfony Console Application]
+        Console --> Validator[ValidatingCommandLoader - optional]
         Factory[ApplicationFactory] --> Application
         Factory --> Loader[ModuleLoader]
         Factory --> Router
@@ -54,6 +58,12 @@ boundaries, and standard pipeline composition.
 
 Covers route collection, route definitions, conflict detection, and request dispatching.
 
+### Console
+
+[Read the console architecture documentation](console.md)
+
+Covers console assembly, direct commands, lazy loading, PSR-11 interoperability, and validation boundaries.
+
 ## Architectural principles
 
 - Independence from the official Skeleton.
@@ -78,10 +88,12 @@ Covers route collection, route definitions, conflict detection, and request disp
 | HTTP middleware pipeline | Implemented |
 | Request correlation      | Implemented |
 | HTTP error boundaries    | Implemented |
+| ConsoleFactory           | Implemented |
+| ValidatingCommandLoader  | Implemented |
 
 ## Future infrastructure
 
-Console integration and database migration infrastructure are planned areas of development.
+Built-in console commands, module scaffolding, and database migration infrastructure are planned areas of development.
 
 Their public APIs, extension contracts, and integration mechanisms will be documented as their implementations evolve.
 

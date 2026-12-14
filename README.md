@@ -33,6 +33,7 @@ flowchart TD
     Core --> Modules[Module system]
     Core --> HTTP[HTTP infrastructure]
     Core --> Routing[Routing]
+    Core --> Console[Console infrastructure]
 ```
 
 ## Design principles
@@ -82,11 +83,18 @@ flowchart TD
 - HTTP request dispatching.
 - HTTP 404 and 405 responses.
 
+### Console infrastructure
+
+- Public console application assembly through `ConsoleFactory`.
+- Native Symfony commands, custom commands, and aliases.
+- Lazy command loading through `CommandLoaderInterface`.
+- PSR-11 interoperability through Symfony `ContainerCommandLoader`.
+- Validation of declared names and detectable command conflicts.
+
 ## Planned capabilities
 
 The following capabilities are planned but are not yet provided as complete public infrastructure:
 
-- Console application assembly.
 - Console commands and module scaffolding.
 - SQLite persistence infrastructure.
 - Database migration management.
@@ -103,7 +111,10 @@ NomadRelay Core provides the reusable PHP backend foundation.
 ```mermaid
 flowchart TD
     Consumer[Consuming application] --> Factory[ApplicationFactory]
+    Consumer --> ConsoleFactory
     subgraph Core[NomadRelay Core]
+        ConsoleFactory --> Console[Symfony Console Application]
+        Console --> Validator[ValidatingCommandLoader - optional]
         Factory --> App[Application]
         Factory --> Loader[ModuleLoader]
         Factory --> Router[Router]
@@ -201,6 +212,25 @@ Middleware validation and single-use delegation provide execution safeguards but
 
 See the [HTTP infrastructure documentation](docs/architecture/http.md) for execution guarantees and limitations.
 
+## Console assembly
+
+`ConsoleFactory` assembles a native Symfony Console application independently of the HTTP application and kernel.
+
+```php
+use NomadRelay\Console\ConsoleFactory;
+
+$console = (new ConsoleFactory())->create(
+    name: 'NomadRelay',
+    version: '0.1.0',
+);
+
+$console->run();
+```
+
+The consuming project owns the console entry point and execution. Custom commands and an optional command loader can
+be supplied during assembly. See [Console architecture](docs/architecture/console.md) for validation rules and
+limitations.
+
 ## Requirements
 
 - PHP compatible with the version constraints defined in `composer.json`.
@@ -220,6 +250,7 @@ Start with the [documentation overview](docs/README.md).
 | [Application architecture](docs/architecture/application.md) | Application assembly, lifecycle, and dependency consistency.      |
 | [HTTP infrastructure](docs/architecture/http.md)             | Middleware, delegation, request correlation, and error handling.  |
 | [Routing](docs/architecture/routing.md)                      | Route collection, validation, and request dispatching.            |
+| [Console architecture](docs/architecture/console.md)         | Console assembly, lazy loading, and validation boundaries.        |
 | [Testing infrastructure](docs/testing.md)                    | Shared test tools, fixtures, assertions, and testing conventions. |
 
 ## Development

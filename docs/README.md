@@ -14,6 +14,7 @@ flowchart TD
     Architecture --> Application[Application]
     Architecture --> HTTP[HTTP infrastructure]
     Architecture --> Routing[Routing]
+    Architecture --> Console[Console]
 ```
 
 ## Architecture
@@ -26,6 +27,7 @@ Explore the internal design, responsibilities, execution boundaries, and extensi
 | [Application architecture](architecture/application.md) | Application assembly, dependency consistency, and lifecycle management. |
 | [HTTP infrastructure](architecture/http.md)             | PSR-15 middleware, request processing, delegation, and error handling.  |
 | [Routing](architecture/routing.md)                      | Route collection, validation, and request dispatching.                  |
+| [Console architecture](architecture/console.md)         | Console assembly, lazy loading, and validation boundaries.              |
 
 ## Development and testing
 
