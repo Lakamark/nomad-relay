@@ -53,6 +53,11 @@ final readonly class TestTools
     private ApplicationFactoryFixture $applicationFactory;
 
     /**
+     * Provides construction tools for console tests.
+     */
+    private ConsoleTools $consoleTools;
+
+    /**
      * Initializes the shared construction tools.
      *
      * The same PSR-17 factory instance is used for HTTP message
@@ -65,6 +70,8 @@ final readonly class TestTools
         $this->applicationFactory = new ApplicationFactoryFixture(
             $this->httpFactory,
         );
+
+        $this->consoleTools = new ConsoleTools();
     }
 
     /**
@@ -321,5 +328,15 @@ final readonly class TestTools
             applicationRoutes: $applicationRoutes,
             middlewares: $middlewares,
         );
+    }
+
+    /**
+     * Returns the console tools associated with this instance.
+     *
+     * @return ConsoleTools The associated console testing tools.
+     */
+    public function console(): ConsoleTools
+    {
+        return $this->consoleTools;
     }
 }
