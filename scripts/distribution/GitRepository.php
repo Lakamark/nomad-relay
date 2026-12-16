@@ -78,6 +78,43 @@ final readonly class GitRepository
     }
 
     /**
+     * Determines whether a commit is an ancestor of another commit.
+     *
+     * A commit is considered an ancestor of itself.
+     *
+     * @param string $ancestor Reference identifying the potential ancestor.
+     * @param string $descendant Reference identifying the descendant.
+     *
+     * @throws InvalidArgumentException When either reference is empty,
+     *                                  blank or contains null bytes.
+     * @throws RuntimeException When Git cannot determine ancestry.
+     */
+    public function isAncestor(
+        string $ancestor,
+        string $descendant,
+    ): bool {
+        $this->validateReference($ancestor);
+        $this->validateReference($descendant);
+
+        $result = $this->execute(
+            'merge-base',
+            '--is-ancestor',
+            '--end-of-options',
+            $ancestor,
+            $descendant,
+        );
+
+        return match ($result['exitCode']) {
+            0 => true,
+            1 => false,
+            default => throw $this->commandFailed(
+                exitCode:  $result['exitCode'],
+                error: $result['error'],
+            ),
+        };
+    }
+
+    /**
      * Validates a Git reference before executing a Git command.
      *
      * Reference resolution and existence checks are delegated to Git.
@@ -101,12 +138,35 @@ final readonly class GitRepository
     }
 
     /**
-     * Executes a Git command in the repository working directory.
+     * Executes a Git command that requires a successful exit code.
      *
-     * @throws RuntimeException When the process cannot be started
-     *                          or the command fails.
+     * @throws RuntimeException When the command fails.
      */
     private function run(string ...$arguments): string
+    {
+        $result = $this->execute(...$arguments);
+
+        if ($result['exitCode'] !== 0) {
+            throw $this->commandFailed(
+                exitCode: $result['exitCode'],
+                error: $result['error'],
+            );
+        }
+
+        return $result['output'];
+    }
+
+    /**
+     * Executes a Git command and captures its output and exit code.
+     *
+     * The caller is responsible for interpreting the exit code.
+     *
+     * @return array{exitCode: int, output: string, error: string}
+     *
+     * @throws RuntimeException When the process cannot be started
+     *                          or its output cannot be read.
+     */
+    private function execute(string ...$arguments): array
     {
         $stderr = tmpfile();
 
@@ -142,26 +202,46 @@ final readonly class GitRepository
 
             $exitCode = proc_close($process);
 
-            if ($exitCode !== 0) {
-                rewind($stderr);
-
-                $error = stream_get_contents($stderr);
-
-                throw new RuntimeException(
-                    'Git command failed: ' . trim((string) $error),
-                    $exitCode,
-                );
-            }
-
             if ($output === false) {
                 throw new RuntimeException(
                     'Unable to read the Git command output.',
                 );
             }
 
-            return trim($output);
+            if (!rewind($stderr)) {
+                throw new RuntimeException(
+                    'Unable to rewind the Git error stream.',
+                );
+            }
+
+            $error = stream_get_contents($stderr);
+
+            if ($error === false) {
+                throw new RuntimeException(
+                    'Unable to read the Git error stream.',
+                );
+            }
+
+            return [
+                'exitCode' => $exitCode,
+                'output' => trim($output),
+                'error' => trim($error),
+            ];
         } finally {
             fclose($stderr);
         }
+    }
+
+    /**
+     * Creates an exception describing a failed Git command.
+     */
+    private function commandFailed(
+        int $exitCode,
+        string $error,
+    ): RuntimeException {
+        return new RuntimeException(
+            'Git command failed: ' . $error,
+            $exitCode,
+        );
     }
 }

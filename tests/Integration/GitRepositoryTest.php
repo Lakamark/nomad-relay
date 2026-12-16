@@ -252,6 +252,195 @@ final class GitRepositoryTest extends TestCase
         $repository->resolveCommit($tree);
     }
 
+    public function testIsAncestorReturnsTrueForTheSameCommit(): void
+    {
+        $this->initializeRepository();
+
+        $commit = $this->createFileCommit('README.md', 'Initial content');
+
+        $repository = new GitRepository($this->directory);
+
+        self::assertTrue(
+            $repository->isAncestor(
+                ancestor: $commit,
+                descendant: $commit,
+            ),
+        );
+    }
+
+    public function testIsAncestorReturnsFalseForAReverseRelationship(): void
+    {
+        $this->initializeRepository();
+
+        $first = $this->createFileCommit('README.md', 'Initial content');
+        $second = $this->createFileCommit('README.md', 'Updated content');
+
+        $repository = new GitRepository($this->directory);
+
+        self::assertFalse(
+            $repository->isAncestor(
+                ancestor: $second,
+                descendant: $first,
+            ),
+        );
+    }
+
+    public function testIsAncestorReturnsFalseForDivergentBranches(): void
+    {
+        $this->initializeRepository();
+
+        $this->createFileCommit('README.md', 'Initial content');
+
+        $this->runGit('switch', '-c', 'feature');
+
+        $feature = $this->createFileCommit(
+            'feature.txt',
+            'Feature content',
+        );
+
+        $this->runGit('switch', 'main');
+
+        $main = $this->createFileCommit(
+            'main.txt',
+            'Main content',
+        );
+
+        $repository = new GitRepository($this->directory);
+
+        self::assertFalse(
+            $repository->isAncestor(
+                ancestor: $feature,
+                descendant: $main,
+            ),
+        );
+    }
+
+    public function testIsAncestorRejectsAnUnknownAncestor(): void
+    {
+        $this->initializeRepository();
+
+        $commit = $this->createFileCommit('README.md', 'Initial content');
+
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->isAncestor(
+            ancestor: 'refs/heads/missing-branch',
+            descendant: $commit,
+        );
+    }
+
+    public function testIsAncestorRejectsAnUnknownDescendant(): void
+    {
+        $this->initializeRepository();
+
+        $commit = $this->createFileCommit('README.md', 'Initial content');
+
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->isAncestor(
+            ancestor: $commit,
+            descendant: 'refs/heads/missing-branch',
+        );
+    }
+
+    public function testIsAncestorReturnsTrueForAnEarlierCommit(): void
+    {
+        $this->initializeRepository();
+
+        $ancestor = $this->createFileCommit(
+            'README.md',
+            'Initial content',
+        );
+
+        $descendant = $this->createFileCommit(
+            'README.md',
+            'Updated content',
+        );
+
+        $repository = new GitRepository($this->directory);
+
+        self::assertTrue(
+            $repository->isAncestor(
+                ancestor: $ancestor,
+                descendant: $descendant,
+            ),
+        );
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testIsAncestorRejectsAnEmptyAncestor(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not be empty.',
+        );
+
+        $repository->isAncestor(
+            ancestor: $reference,
+            descendant: 'HEAD',
+        );
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testIsAncestorRejectsAnEmptyDescendant(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not be empty.',
+        );
+
+        $repository->isAncestor(
+            ancestor: 'HEAD',
+            descendant: $reference,
+        );
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testIsAncestorRejectsAnAncestorContainingNullBytes(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not contain null bytes.',
+        );
+
+        $repository->isAncestor(
+            ancestor: $reference,
+            descendant: 'HEAD',
+        );
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testIsAncestorRejectsADescendantContainingNullBytes(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not contain null bytes.',
+        );
+
+        $repository->isAncestor(
+            ancestor: 'HEAD',
+            descendant: $reference,
+        );
+    }
+
     #[DataProvider('optionLikeReferenceProvider')]
     public function testResolveCommitRejectsUnknownOptionLikeReferences(
         string $reference,
@@ -401,5 +590,29 @@ final class GitRepositoryTest extends TestCase
             '-m',
             $message,
         );
+    }
+
+    /**
+     * Creates a committed file and returns the resulting commit identifier.
+     *
+     * The repository must already be initialized.
+     */
+    private function createFileCommit(
+        string $filename,
+        string $content,
+    ): string {
+        $path = $this->directory . DIRECTORY_SEPARATOR . $filename;
+
+        if (file_put_contents($path, $content) === false) {
+            throw new RuntimeException(
+                'Unable to write the Git test fixture.',
+            );
+        }
+
+        $this->runGit('add', '--', $filename);
+
+        $this->createCommit('Update ' . $filename);
+
+        return $this->runGit('rev-parse', 'HEAD');
     }
 }
