@@ -9,6 +9,7 @@ use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Random\RandomException;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -368,7 +369,9 @@ final class FileGeneratorTest extends TestBase
         }
     }
 
-    public function testRejectsDanglingSymbolicLinkDestination(): void
+    #[TestWith([false], 'absolute target')]
+    #[TestWith([true], 'relative target')]
+    public function testRejectsDanglingSymbolicLinkDestination(bool $relative): void
     {
         $target = $this->directory
             . DIRECTORY_SEPARATOR
@@ -380,7 +383,9 @@ final class FileGeneratorTest extends TestBase
 
         $this->assertFileDoesNotExist($target);
 
-        if (!@symlink($target, $link)) {
+        $destination = $relative ? basename($target) : $target;
+
+        if (!@symlink($destination, $link)) {
             $this->markTestSkipped(
                 'Symbolic link creation is not available.',
             );
@@ -403,7 +408,7 @@ final class FileGeneratorTest extends TestBase
             $this->assertTrue(is_link($link));
 
             $this->assertSame(
-                $target,
+                $destination,
                 readlink($link),
             );
 
