@@ -81,6 +81,19 @@ container can [assemble the HTTP application directly](docs/architecture/applica
 Core supplies no database connection, migration runner or environment loader.
 See [application responsibilities](docs/architecture/persistence.md).
 
+## NomadRelay ecosystem
+
+Core works independently. Two companion projects are planned.
+
+| Project | Status | Role |
+| --- | --- | --- |
+| Core | Implemented | Modular PHP runtime, HTTP routing and console infrastructure |
+| Toolkit | Planned | Installation, diagnostics and maintenance tools |
+| Skeleton | Planned | Starter application with a shared bootstrap and configurable defaults |
+
+See the [ecosystem guide](docs/ecosystem.md) for the proposed dependencies
+and how administration tools would work in production.
+
 ## Develop Core
 
 Run `composer install` with development dependencies, then `composer check`.

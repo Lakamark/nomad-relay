@@ -44,6 +44,9 @@ loader. [Module generation](generator.md) also works outside the console.
 | Console factory and generator | Executable scripts, commands, namespaces and destination paths |
 | Constructor injection for application services | [Storage, migrations and mapping](persistence.md) |
 
-A future Skeleton can choose defaults for the application column.
-The library can run without that project. See the [documentation index](../README.md)
+The planned Skeleton would supply defaults for the application column and
+register selected Toolkit commands. Core has no dependency on either project.
+The [ecosystem guide](../ecosystem.md) describes the proposed production setup.
+
+See the [documentation index](../README.md)
 for contributor resources and separate research notes.

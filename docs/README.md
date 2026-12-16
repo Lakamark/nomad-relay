@@ -4,6 +4,9 @@ Start with [one HTTP route](../README.md#try-a-route) or
 [build a standalone application](getting-started.md) that shares a service
 between HTTP and CLI entry points.
 
+The [NomadRelay ecosystem](ecosystem.md) explains what Core provides today
+and how the planned Toolkit and Skeleton would fit into a deployment.
+
 ## Developer guides
 
 | Question | Guide |
