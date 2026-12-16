@@ -1,0 +1,35 @@
+{
+  "name": "lakamark/nomad-relay",
+  "description": "Development monorepo for the NomadRelay ecosystem.",
+  "type": "project",
+  "license": "MIT",
+  "config": {
+    "sort-packages": true
+  },
+  "scripts": {
+    "install:core": "@composer --working-dir=packages/core install --prefer-dist",
+    "validate:core": "@composer --working-dir=packages/core validate --strict",
+    "test:core": "@composer --working-dir=packages/core test",
+    "analyse:core": "@composer --working-dir=packages/core analyse",
+    "lint:core": "@composer --working-dir=packages/core lint",
+    "audit:core": "@composer --working-dir=packages/core audit --locked",
+    "check:core": [
+      "@validate:core",
+      "@composer --working-dir=packages/core check",
+      "@audit:core"
+    ],
+    "check": [
+      "@check:core"
+    ]
+  },
+  "scripts-descriptions": {
+    "install:core": "Install Core dependencies.",
+    "validate:core": "Validate the Core Composer configuration.",
+    "test:core": "Run the Core test suite.",
+    "analyse:core": "Run static analysis on the Core.",
+    "lint:core": "Check Core coding standards.",
+    "audit:core": "Audit locked Core dependencies.",
+    "check:core": "Run all Core quality checks.",
+    "check": "Run quality checks across all packages."
+  }
+}

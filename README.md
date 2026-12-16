@@ -79,9 +79,11 @@ Core is available as an alpha release for evaluation. Public APIs,
 package boundaries and application conventions may change before
 the first stable release.
 
-This monorepo is being established as the central development
-repository for the NomadRelay ecosystem. The migration of existing
-packages is in progress.
+This monorepo serves as the central development repository for
+the NomadRelay ecosystem.
+
+NomadRelay Core has been integrated with its complete Git history
+and remains independently distributed through Composer.
 
 ## Getting started
 
@@ -101,14 +103,31 @@ for installation instructions and working examples.
 
 ## Development
 
-The monorepo is intended to support coordinated development across
-packages while preserving independent distribution and versioning.
+The monorepo supports coordinated development across packages
+while preserving independent distribution and versioning.
 
-Each package is responsible for declaring its own dependencies and
-maintaining its public API.
+Each package declares its own dependencies and maintains its
+own public API, tests and technical documentation.
 
-Development instructions and contribution guidelines will be added
-as the repository structure evolves.
+Install the Core development dependencies from the repository root.
+
+```sh
+composer install:core
+```
+
+Run the available quality checks.
+
+```sh
+composer check
+```
+
+## Documentation
+
+- [Documentation overview](docs/README.md)
+- [Local development guide](docs/development/getting-started.md)
+- [Core documentation](packages/core/docs/README.md)
+- [Contribution guidelines](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 
 ## License
 
