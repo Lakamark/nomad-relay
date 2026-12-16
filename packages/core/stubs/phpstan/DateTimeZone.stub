@@ -1,0 +1,28 @@
+<?php
+/**
+ * Temporary workaround for an incorrect return type in PHPStan 2.4.0.
+ *
+ * The internal function map omits the false return type for
+ * DateTimeZone::getTransitions(), although native PHP returns
+ * false for fixed-offset and abbreviation-based timezones.
+ *
+ * Remove this stub once the upstream signature is corrected.
+ *
+ * @see https://www.php.net/manual/en/datetimezone.gettransitions.php
+ */
+class DateTimeZone
+{
+    /**
+     * @return list<array{
+     *     ts: int,
+     *     time: string,
+     *     offset: int,
+     *     isdst: bool,
+     *     abbr: string
+     * }>|false
+     */
+    public function getTransitions(
+        int $timestampBegin,
+        int $timestampEnd,
+    ) {}
+}
