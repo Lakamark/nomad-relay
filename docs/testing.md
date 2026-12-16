@@ -20,7 +20,8 @@ deprecations as failures. Inspect skips separately with
 
 The [Core CI workflow](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
 runs on pull requests targeting `main`, pushes to `main`, `ci/**`,
-`refactor/**` and `feat/**`, and manual dispatch. A push to a `doc/`
+`refactor/**`, `feat/**` and `release/**`, and manual dispatch.
+A push to a `doc/`
 branch alone does not trigger it. Opening or updating its pull request
 against `main` does.
 
