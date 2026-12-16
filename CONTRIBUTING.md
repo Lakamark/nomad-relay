@@ -196,8 +196,9 @@ a page.
 
 Check example imports, named arguments and expected outputs against the
 implementation. Keep planned Skeleton choices separate from current Core
-behavior. Preserve experimental results with the tested revision and limits
-under `docs/experiments/`.
+behavior. Keep abandoned prototypes out of developer guides.
+
+See [continuous integration](docs/testing.md#continuous-integration) for the automated checks on pull requests.
 
 ## Pull requests
 

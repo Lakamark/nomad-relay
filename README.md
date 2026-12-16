@@ -9,6 +9,8 @@ Core is a library under active development. Your application chooses the
 entry points, enabled modules, configuration and storage. You can start
 with a single PHP file and no database.
 
+[Installation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/installation.md) · [Public API](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md) · [Troubleshooting](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/troubleshooting.md)
+
 ## Try a route
 
 With PHP `^8.4.1`, Composer and Git, clone the repository and install its
@@ -64,22 +66,22 @@ PSR-7 request and emits the returned response.
 
 ## Build an application
 
-[Create a separate Composer project](docs/getting-started.md) and expose one
+[Create a separate Composer project](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/getting-started.md) and expose one
 greeting service through a module and a console command.
 
 | Task | Start here |
 | --- | --- |
-| Bind an interface, configure a scalar or replace the default logger | [Container](docs/architecture/container.md) |
-| Choose which modules run and in what order | [Modules](docs/architecture/modules.md) |
-| Define routes, read parameters and generate paths | [Routing](docs/architecture/routing.md) |
-| Add middleware and trace errors | [HTTP](docs/architecture/http.md) |
-| Register commands or generate a module | [Console](docs/architecture/console.md) · [Generation](docs/architecture/generator.md) |
-| Reject ambiguous local timestamps | [Date and time](docs/architecture/datetime.md) |
+| Bind an interface, configure a scalar or replace the default logger | [Container](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/container.md) |
+| Choose which modules run and in what order | [Modules](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/modules.md) |
+| Define routes, read parameters and generate paths | [Routing](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/routing.md) |
+| Add middleware and trace errors | [HTTP](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/http.md) |
+| Register commands or generate a module | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |
+| Reject ambiguous local timestamps | [Date and time](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/datetime.md) |
 
 PHP-DI provides the default PSR-11 container. Applications with an existing
-container can [assemble the HTTP application directly](docs/architecture/application.md).
+container can [assemble the HTTP application directly](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/application.md).
 Core supplies no database connection, migration runner or environment loader.
-See [application responsibilities](docs/architecture/persistence.md).
+See [application responsibilities](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/persistence.md).
 
 ## NomadRelay ecosystem
 
@@ -91,16 +93,16 @@ Core works independently. Two companion projects are planned.
 | Toolkit | Planned | Installation, diagnostics and maintenance tools |
 | Skeleton | Planned | Starter application with a shared bootstrap and configurable defaults |
 
-See the [ecosystem guide](docs/ecosystem.md) for the proposed dependencies
+See the [ecosystem guide](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/ecosystem.md) for the proposed dependencies
 and how administration tools would work in production.
 
 ## Develop Core
 
 Run `composer install` with development dependencies, then `composer check`.
-The [testing guide](docs/testing.md) covers focused checks and the
-[consumer lab](scripts/README.md).
+The [testing guide](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/testing.md) covers focused checks and the
+[consumer lab](https://github.com/Lakamark/nomad-relay-core/blob/main/scripts/README.md).
 
-[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Documentation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/README.md) · [Contributing](https://github.com/Lakamark/nomad-relay-core/blob/main/CONTRIBUTING.md) · [MIT license](LICENSE)
 
-Git distribution archives omit contributor tooling and documentation.
-[Read the full documentation on GitHub](https://github.com/Lakamark/nomad-relay-core/tree/main/docs).
+The documentation links above follow the main branch on GitHub. For a
+revision-specific guide, open the source tree at the commit you installed.

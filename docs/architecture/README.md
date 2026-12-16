@@ -52,4 +52,4 @@ register selected Toolkit commands. Core has no dependency on either project.
 The [ecosystem guide](../ecosystem.md) describes the proposed production setup.
 
 See the [documentation index](../README.md)
-for contributor resources and separate research notes.
+for developer guides and contributor resources.

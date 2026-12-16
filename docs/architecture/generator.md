@@ -86,6 +86,10 @@ Run `php bin/generate.php make:module Forecast`. The command returns
   missing parent directories and opens the destination for exclusive
   creation. Invalid arguments raise `InvalidGenerationArgumentException`.
   Filesystem failures raise `FileGenerationException`.
+- A symbolic link at the destination raises `FileGenerationException`
+  before the file is opened. This includes dangling links with relative
+  or absolute targets. The link stays in place and a missing target stays
+  absent. Inspect the destination before choosing a different output path.
 - Use a trusted destination. Parent symlinks and junctions can redirect a
   write. Exclusive creation does not guarantee atomic publication or
   durability. Cleanup after a failed write is best effort and parent

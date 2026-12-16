@@ -4,6 +4,13 @@ Core is under active development. This guide identifies the entry points
 to use in application code and the integration details to leave to Core.
 It makes no version-to-version compatibility guarantee for pre-release builds.
 
+## Before a stable release
+
+Treat alpha releases as evaluation builds. Public entry points can change
+between alphas. Pin the revision used for integration testing, review the
+diff before upgrading and rerun the consumer tests that exercise your
+application. An internal class can change even if PHP permits direct access.
+
 ## Extend Core
 
 | Goal | Contract | What your code supplies |

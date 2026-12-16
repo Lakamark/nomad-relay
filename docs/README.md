@@ -1,6 +1,6 @@
 # NomadRelay Core documentation
 
-Start with [one HTTP route](../README.md#try-a-route) or
+[Choose an installation method](installation.md), then start with [one HTTP route](../README.md#try-a-route) or
 [build a standalone application](getting-started.md) that shares a service
 between HTTP and CLI entry points.
 
@@ -11,6 +11,7 @@ and how the planned Toolkit and Skeleton would fit into a deployment.
 
 | Question | Guide |
 | --- | --- |
+| How do I diagnose an unexpected response or command failure? | [Troubleshooting](troubleshooting.md) |
 | Which contracts can my application use? | [Public API and extension points](public-api.md) |
 | How do I configure PHP-DI or supply my own services? | [Container](architecture/container.md) |
 | How do I register, enable and initialize a module? | [Modules](architecture/modules.md) |
@@ -26,12 +27,5 @@ and how the planned Toolkit and Skeleton would fit into a deployment.
 
 Use the [architecture map](architecture/README.md) to trace dependencies.
 Read [contribution guidelines](../CONTRIBUTING.md) and [testing](testing.md)
-before changing behavior. The [consumer lab](../scripts/README.md) exercises
+before changing behavior. Check the [CI matrix](testing.md#continuous-integration) for platform coverage. The [consumer lab](../scripts/README.md) exercises
 a committed Core revision from a separate Composer project.
-
-## Historical research
-
-[Hydration measurements](experiments/hydration.md) and the
-[persistence experiment](experiments/persistence.md) document earlier
-investigations. Their packages and test fixtures belong to those experiments.
-The guides above describe the current Core.

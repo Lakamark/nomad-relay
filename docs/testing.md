@@ -16,6 +16,24 @@ in sequence. The PHPUnit configuration treats warnings, risky tests and
 deprecations as failures. Inspect skips separately with
 `vendor/bin/phpunit --display-skipped`.
 
+## Continuous integration
+
+The [Core CI workflow](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
+runs on pull requests targeting `main`, pushes to `main`, `ci/**`,
+`refactor/**` and `feat/**`, and manual dispatch. A push to a `doc/`
+branch alone does not trigger it. Opening or updating its pull request
+against `main` does.
+
+| Runner | PHP | Checks |
+| --- | --- | --- |
+| Ubuntu | 8.4 and 8.5 | Validate Composer metadata, install locked dependencies, check platform requirements, then run PHPUnit, PHPStan and PHP_CodeSniffer through `composer check` |
+| Windows PowerShell 5.1 | 8.5 | Run the [five consumer smoke tests](../scripts/README.md) with development dependencies excluded |
+
+The Linux jobs run independently. Inspect both jobs when a test fails.
+The Windows job exercises a separate consumer and resolves its own
+dependencies. Run `composer check` locally for full suite coverage on Windows.
+The workflow does not execute Markdown snippets.
+
 ## Work on one behavior
 
 Write the smallest failing example, run it in isolation and confirm the
@@ -75,7 +93,9 @@ for nested injection, HTTP dispatch and logger replacement.
 
 For generator tests, isolate each destination, inspect the generated PHP,
 and verify an existing file survives a second generation attempt. Use the
-shipped template for integration coverage. Temporary directories belong
+shipped template for integration coverage. For a dangling destination link,
+verify that the link survives and the target remains absent. When testing console
+output, account for line wrapping and check the generated file separately. Temporary directories belong
 to the test that created them.
 
 ### Optional traits

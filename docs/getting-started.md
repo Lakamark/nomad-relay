@@ -6,7 +6,8 @@ Each invocation starts a separate PHP process.
 
 ## 1. Install Core in a sibling project
 
-Use PHP `^8.4.1`, Composer and Git. From a directory containing a checkout
+For prerequisites and other installation methods, see [installation](installation.md).
+From a directory containing a checkout
 named `nomad-relay-core`, create a sibling directory named `dashboard`.
 Use the checkout containing this guide. The example uses a local Composer
 path repository so it also works with an unpublished revision.
@@ -43,7 +44,7 @@ composer install --no-dev
 composer check-platform-reqs --no-dev
 ```
 
-Composer copies the local package. For a test of committed files only,
+Composer copies the local package. To export a committed Core revision with the current local fixtures,
 use the [consumer lab](../scripts/README.md). The version label `dev-local`
 is specific to this example.
 
@@ -281,6 +282,8 @@ The list includes `app:greet`. The second command prints
 `Hello Lily, welcome to NomadeHome!` and exits with code zero.
 
 ## Check your wiring
+
+See [troubleshooting](troubleshooting.md) for checks by symptom.
 
 | Symptom | Check |
 | --- | --- |
