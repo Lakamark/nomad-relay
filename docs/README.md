@@ -17,6 +17,18 @@ Choose the guide that matches your objective.
 | Contribute to NomadRelay         | [Contribution guidelines](../CONTRIBUTING.md)                    |
 | Report a security vulnerability  | [Security policy](../SECURITY.md)                                |
 
+## Architecture
+
+The following documents describe the organization of the monorepo
+and the distribution model used by NomadRelay.
+
+- [Monorepo architecture](architecture/monorepo.md)
+- [Package distribution](architecture/distribution.md)
+
+These documents cover package boundaries, dependency direction,
+development workflows, Git history preservation and independent
+package distribution.
+
 ## Package documentation
 
 Each package maintains its own technical documentation, public API
