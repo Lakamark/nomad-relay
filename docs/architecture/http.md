@@ -74,6 +74,25 @@ application process.
 
 ## Trace a failing request
 
+```mermaid
+sequenceDiagram
+    participant ID as Request ID middleware
+    participant Boundary as Inner error middleware
+    participant App as Downstream handler
+    participant Log as PSR-3 logger
+    ID->>Boundary: Request with request_id
+    Boundary->>App: Delegate once
+    alt Handler returns a response
+        App-->>Boundary: Response
+    else Handler throws
+        App-->>Boundary: Throwable
+        Boundary->>Log: Report exception and request_id
+        Boundary->>Boundary: Create generic HTTP 500
+    end
+    Boundary-->>ID: Response
+    ID->>ID: Add X-Request-Id to the response
+```
+
 Read `$request->getAttribute('request_id')` in PSR-15 middleware. The
 standard ID is generated from 16 random bytes encoded as 32 hexadecimal
 characters. Use the response header to find the corresponding log entry.

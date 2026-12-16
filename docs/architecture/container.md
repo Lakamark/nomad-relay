@@ -60,6 +60,18 @@ class name. Core explicitly supplies that logger to `ApplicationFactory`.
 The example logger prints to standard output for CLI tests. In a web
 application, choose a logger that writes outside the response stream.
 
+```mermaid
+flowchart TD
+    Factory["Resolve ApplicationFactory"] --> Logger["Resolve LoggerInterface"]
+    Logger --> Choice{"Did the application override the alias?"}
+    Choice -->|No| Default["Shared NullLogger"]
+    Choice -->|Yes, in this example| Custom["Shared ApplicationLogger"]
+    Default --> Inject["Inject the logger into ApplicationFactory"]
+    Custom --> Inject
+    Inject --> Outer["Outer error middleware"]
+    Inject --> Inner["Inner error middleware"]
+```
+
 | Need | Definition |
 | --- | --- |
 | Preserve a prebuilt object | `LoggerInterface::class => $logger` |

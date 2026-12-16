@@ -91,6 +91,23 @@ Listing commands or requesting help may trigger resolution. Register each
 command through one path. Declare all primary names and aliases in the
 loader mapping and point aliases at the same service.
 
+```mermaid
+sequenceDiagram
+    participant Factory as ConsoleFactory
+    participant App as Symfony Console
+    participant Guard as ValidatingCommandLoader
+    participant Loader as Supplied loader
+    Factory->>Loader: getNames()
+    Loader-->>Factory: Declared names and aliases
+    Factory->>Factory: Check declarations for collisions
+    Factory->>App: Install the validating loader
+    App->>Guard: get(name) on demand
+    Guard->>Loader: get(name)
+    Loader-->>Guard: Command instance
+    Guard->>Guard: Validate and reserve names and aliases
+    Guard-->>App: Validated command
+```
+
 ## Validation and lifecycle
 
 - `commands` must be a sequential list of Symfony `Command` objects.

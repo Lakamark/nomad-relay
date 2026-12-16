@@ -56,6 +56,17 @@ module ID. Route names follow a different convention.
 3. The loader retains the instances. Its `load()` calls each module in
    sequence and stops at the first failure.
 
+```mermaid
+flowchart TD
+    Registered["Registered definitions"] --> Enabled{"Enabled at assembly?"}
+    Enabled -->|No| Skip["Skip this definition"]
+    Enabled -->|Yes| Resolve["Resolve the module through PSR-11"]
+    Resolve --> Loader["Loader retains the instance"]
+    Loader --> Boot["Kernel boot calls load()"]
+    Loader --> Router["Router receives the same instance at assembly"]
+    Router --> Routes["Read routes when needed from route providers"]
+```
+
 Keep constructors suitable for assembly. Put boot-specific initialization
 in `load()`. A disabled module is skipped by the loader. Changing a registry
 does not replace the modules in an existing loader. Create a new application
