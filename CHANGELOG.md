@@ -1,10 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Raise the minimum supported versions of `symfony/http-foundation`,
+  `symfony/psr-http-message-bridge` and `symfony/routing` to `8.2.2`
+  to address security vulnerabilities affecting earlier releases.
+
 ## 0.1.0-alpha.1 - 2026-12-15
 
 This first alpha is intended for evaluation. Public APIs may change.
 Review the
-[versioning policy](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md#versioning) before upgrading.
+[versioning policy](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md#versioning) before
+upgrading.
 
 ### Added
 
