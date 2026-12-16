@@ -1,5 +1,9 @@
 # NomadRelay Core documentation
 
+> [!WARNING]
+> **NomadRelay Core is in alpha.** We do not recommend using it in production.
+> Public APIs and configuration may change without backward compatibility.
+
 [Choose an installation method](installation.md), then start with [one HTTP route](../README.md#try-a-route) or
 [build a standalone application](getting-started.md) that shares a service
 between HTTP and CLI entry points.

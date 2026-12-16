@@ -1,12 +1,15 @@
 # NomadRelay Core
 
+> [!WARNING]
+> **NomadRelay Core is in alpha.** We do not recommend using it in production.
+> Public APIs and configuration may change without backward compatibility.
+
 Build a modular PHP backend for a local dashboard. A module can expose HTTP
 routes, use application services through constructor injection and run
 initialization code when the kernel boots. Console commands can use the
 same service definitions independently of HTTP.
 
-Core is a library under active development. Your application chooses the
-entry points, enabled modules, configuration and storage. You can start
+Your application chooses the entry points, enabled modules, configuration and storage. You can start
 with a single PHP file and no database.
 
 [Installation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/installation.md) · [Public API](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md) · [Troubleshooting](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/troubleshooting.md)

@@ -1,5 +1,11 @@
 # Install NomadRelay Core
 
+> [!WARNING]
+> **NomadRelay Core is in alpha.** We do not recommend using it in production.
+> Public APIs and configuration may change without backward compatibility.
+> If you deploy it, commit your application’s `composer.lock`, test updates in
+> staging and keep the previous deployment available for rollback.
+
 Use PHP `^8.4.1`, Composer and Git. Run `php -v` and `composer --version`
 in the terminal that will run your application. Composer checks extensions
 against the dependencies selected for your project.
