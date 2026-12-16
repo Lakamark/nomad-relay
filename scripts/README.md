@@ -45,7 +45,7 @@ To test a specific revision and keep the lab outside the temporary directory, ru
 | Application service | The greeting includes the configured application name. |
 | HTTP module | An in-process GET request to `/api/greeting` returns HTTP 200 and the expected greeting. |
 | Logger override | An intentional exception returns HTTP 500 and the shared application logger records exactly one error. |
-| Console | `app:greet Marc-Antoine` exits successfully and prints the expected greeting. |
+| Console | `app:greet Alex` exits successfully and prints the expected greeting. |
 
 The error message in the fourth scenario is expected. No web server or
 database is required. The HTTP, logger and console scripts each load

@@ -20,9 +20,9 @@ if (!$service instanceof GreetingService) {
     throw new RuntimeException('Invalid greeting service.');
 }
 
-$message = $service->greet('Marc-Antoine');
+$message = $service->greet('Alex');
 
-if ($message !== 'Hello Marc-Antoine, welcome to NomadeHome!') {
+if ($message !== 'Hello Alex, welcome to NomadeHome!') {
     throw new RuntimeException('Unexpected greeting.');
 }
 

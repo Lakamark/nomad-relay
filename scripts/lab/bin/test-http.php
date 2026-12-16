@@ -43,7 +43,7 @@ if ($status !== 200) {
     throw new RuntimeException('Unexpected HTTP status.');
 }
 
-if ($body !== 'Hello Marc-Antoine, welcome to NomadeHome!') {
+if ($body !== 'Hello Alex, welcome to NomadeHome!') {
     throw new RuntimeException('Unexpected response body.');
 }
 

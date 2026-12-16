@@ -127,7 +127,7 @@ final class GreetingModule extends AbstractHttpModule
     public function index(Request $request): Response
     {
         return new Response(
-            $this->greeting->greet('Marc-Antoine'),
+            $this->greeting->greet('Alex'),
         );
     }
 }
@@ -182,7 +182,7 @@ if ($status !== 200) {
     throw new RuntimeException('Unexpected HTTP status.');
 }
 
-if ($body !== 'Hello Marc-Antoine, welcome to NomadeHome!') {
+if ($body !== 'Hello Alex, welcome to NomadeHome!') {
     throw new RuntimeException('Unexpected response body.');
 }
 
@@ -195,7 +195,7 @@ echo "HTTP module smoke test passed.\n";
 ```
 
 Run `php bin/http.php`. Expect HTTP status `200` and
-`Hello Marc-Antoine, welcome to NomadeHome!`. This script sends an
+`Hello Alex, welcome to NomadeHome!`. This script sends an
 in-process request. It also exits with an exception on an unexpected result.
 
 ## 4. Use the service from a command
