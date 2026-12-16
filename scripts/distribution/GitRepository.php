@@ -115,6 +115,121 @@ final readonly class GitRepository
     }
 
     /**
+     * Determines whether the repository has a shallow Git history.
+     *
+     * Shallow repositories may lack the commit history required for
+     * reproducible subtree extraction and ancestry verification.
+     *
+     * @throws RuntimeException When Git cannot determine the repository
+     *                          status or returns an unexpected value.
+     */
+    public function isShallowRepository(): bool
+    {
+        $result = $this->run(
+            'rev-parse',
+            '--is-shallow-repository',
+        );
+
+        return match ($result) {
+            'true' => true,
+            'false' => false,
+            default => throw new RuntimeException(
+                'Unexpected Git shallow repository status.',
+            ),
+        };
+    }
+
+    /**
+     * Extracts the committed history of a package directory.
+     *
+     * The resulting commit contains the package contents at its root.
+     * No distribution branch is created or published.
+     *
+     * @param string $prefix Repository-relative package directory.
+     *
+     * @throws InvalidArgumentException When the prefix is invalid.
+     * @throws RuntimeException When the repository is shallow,
+     *                          the package is missing or extraction fails.
+     */
+    public function splitSubtree(string $prefix): string
+    {
+        $this->validateSubtreePrefix($prefix);
+
+        if ($this->isShallowRepository()) {
+            throw new RuntimeException(
+                'Cannot split a subtree from a shallow Git repository.',
+            );
+        }
+
+        $head = $this->resolveCommit('HEAD');
+
+        $type = $this->run(
+            'cat-file',
+            '-t',
+            $head . ':' . $prefix,
+        );
+
+        if ($type !== 'tree') {
+            throw new RuntimeException(
+                'The Git subtree prefix must reference a directory.',
+            );
+        }
+
+        $commit = $this->run(
+            'subtree',
+            'split',
+            '--prefix=' . $prefix,
+            $head,
+        );
+
+        if (preg_match('/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/D', $commit) !== 1) {
+            throw new RuntimeException(
+                'Git subtree split returned an invalid commit identifier.',
+            );
+        }
+
+        return $commit;
+    }
+
+    /**
+     * Validates a repository-relative Git subtree prefix.
+     *
+     * Prefixes must use forward slashes and canonical path segments.
+     * Absolute paths, traversal segments and option-like prefixes
+     * are rejected before executing Git.
+     *
+     * @throws InvalidArgumentException When the prefix is invalid.
+     */
+    private function validateSubtreePrefix(string $prefix): void
+    {
+        if (
+            $prefix === ''
+            || trim($prefix) !== $prefix
+            || str_starts_with($prefix, '/')
+            || str_starts_with($prefix, '-')
+            || str_contains($prefix, '\\')
+            || preg_match('/^[a-zA-Z]:/', $prefix) === 1
+            || preg_match('/[\x00-\x1F\x7F]/', $prefix) === 1
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid Git subtree prefix.',
+            );
+        }
+
+        foreach (explode('/', $prefix) as $segment) {
+            if (
+                $segment === ''
+                || $segment === '.'
+                || $segment === '..'
+            ) {
+                throw new InvalidArgumentException(
+                    'Invalid Git subtree prefix.',
+                );
+            }
+        }
+    }
+
+    /**
      * Validates a Git reference before executing a Git command.
      *
      * Reference resolution and existence checks are delegated to Git.
