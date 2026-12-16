@@ -3,18 +3,6 @@
     "description": "Isolated NomadRelay consumer smoke test",
     "type": "project",
     "license": "proprietary",
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../core",
-            "options": {
-                "symlink": false,
-                "versions": {
-                    "lakamark/nomad-relay-core": "dev-lab"
-                }
-            }
-        }
-    ],
     "require": {
         "php": "^8.4.1",
         "lakamark/nomad-relay-core": "dev-lab"

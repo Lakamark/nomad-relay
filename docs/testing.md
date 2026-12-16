@@ -124,8 +124,9 @@ rerun analysis. Keep the runtime guard for fixed offsets.
 
 Run the [PowerShell lab](../scripts/README.md) after committing Core changes.
 It runs five scenarios with production dependencies. The HTTP 500 in the
-logger scenario is intentional. The lab exports a selected set of paths,
-so a separate full archive check is useful when changing `.gitattributes`.
+logger scenario is intentional. The lab checks the full Git archive layout,
+installs the ZIP through Composer, audits runtime dependencies and compares
+installed files with the archive. To inspect the archive manually, run
 
 ```powershell
 $archive = Join-Path $env:TEMP ("nomadrelay-" + [guid]::NewGuid() + ".zip")

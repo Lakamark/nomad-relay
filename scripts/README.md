@@ -28,13 +28,13 @@ It stops on the first failed command or assertion. A successful run prints
 | Parameter | Default | Purpose |
 | --- | --- | --- |
 | `-CorePath` | Parent of the scripts directory | Select a local Core Git repository. |
-| `-Ref` | `HEAD` | Select a local Git revision that includes ContainerFactory. |
+| `-Ref` | `HEAD` | Select a local Git revision with the current distribution layout. |
 | `-LabRoot` | `$env:TEMP` | Choose the parent directory for a new lab. |
 
 To test a specific revision and keep the lab outside the temporary directory, run
 
 ```powershell
-.\scripts\New-NomadRelayLab.ps1 -Ref c653791 -LabRoot 'C:\Labs'
+.\scripts\New-NomadRelayLab.ps1 -Ref 46d2342 -LabRoot 'C:\Labs'
 ```
 
 ## What the tests verify
@@ -53,15 +53,17 @@ database is required. The HTTP, logger and console scripts each load
 
 ## Which files are tested
 
-The script exports `composer.json`, `src/` and `templates/` from the selected
-Core commit into `core/`. It records the Git hash in `commit.txt` at the lab
+The script exports the full selected commit to `core.zip` using Git export
+rules and extracts a reference copy into `core/`. It records the Git hash in `commit.txt` at the lab
 root. Use that file to identify the revision under test.
 
 The consumer uses the current files in `scripts/lab/` beside the running
 script, including uncommitted edits. Changing `-Ref` only changes the Core
 export. Commit Core changes before testing them with the default settings.
 
-Composer copies the exported package through a local path repository.
+The script adds a local ZIP repository definition to the generated manifest.
+Composer installs the archive and audits the locked runtime dependencies.
+The lab compares each installed Core file with its extracted counterpart.
 Each new consumer resolves dependencies and creates its own `composer.lock`.
 Versions can vary between runs. Keep the generated lock file when reporting
 a failure.
@@ -96,8 +98,7 @@ Edit the source fixture and rerun the script from the repository root.
 | [Logger](lab/bin/test-logger.php) | Intentional failure and logger identity checks |
 | [Console](lab/bin/console.php) | Command registration. The script checks the greeting and process exit code. |
 
-The lab explicitly selects files for export. Check the [full distribution archive](../docs/testing.md#test-the-package-as-a-consumer)
-separately after changing Git export attributes.
+See the [expected archive layout](../docs/testing.md#test-the-package-as-a-consumer).
 
 ## Cleanup
 
