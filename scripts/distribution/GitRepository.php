@@ -44,6 +44,49 @@ final readonly class GitRepository
      */
     public function resolveTree(string $reference): string
     {
+        $this->validateReference($reference);
+
+        return $this->run(
+            'rev-parse',
+            '--verify',
+            '--end-of-options',
+            $reference . '^{tree}',
+        );
+    }
+
+    /**
+     * Resolves a Git reference to its full commit identifier.
+     *
+     * The reference must resolve to a commit object.
+     *
+     * @param string $reference Git reference to resolve.
+     *
+     * @throws InvalidArgumentException When the reference is empty,
+     *                                  blank or contains null bytes.
+     * @throws RuntimeException When Git cannot resolve the commit.
+     */
+    public function resolveCommit(string $reference): string
+    {
+        $this->validateReference($reference);
+
+        return $this->run(
+            'rev-parse',
+            '--verify',
+            '--end-of-options',
+            $reference . '^{commit}',
+        );
+    }
+
+    /**
+     * Validates a Git reference before executing a Git command.
+     *
+     * Reference resolution and existence checks are delegated to Git.
+     *
+     * @throws InvalidArgumentException When the reference is empty,
+     *                                  blank or contains null bytes.
+     */
+    private function validateReference(string $reference): void
+    {
         if (str_contains($reference, "\0")) {
             throw new InvalidArgumentException(
                 'The Git reference must not contain null bytes.',
@@ -55,13 +98,6 @@ final readonly class GitRepository
                 'The Git reference must not be empty.',
             );
         }
-
-        return $this->run(
-            'rev-parse',
-            '--verify',
-            '--end-of-options',
-            $reference . '^{tree}',
-        );
     }
 
     /**

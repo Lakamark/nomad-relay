@@ -203,6 +203,95 @@ final class GitRepositoryTest extends TestCase
         }
     }
 
+    public function testResolveCommitReturnsTheCommitIdentifier(): void
+    {
+        file_put_contents(
+            $this->directory . DIRECTORY_SEPARATOR . 'README.md',
+            "# Example package\n",
+        );
+
+        $this->runGit('add', 'README.md');
+        $this->runGit('commit', '-m', 'Initial test commit');
+
+        $expectedCommit = $this->runGit('rev-parse', 'HEAD');
+
+        $repository = new GitRepository($this->directory);
+
+        $this->assertSame(
+            $expectedCommit,
+            $repository->resolveCommit('HEAD'),
+        );
+    }
+
+    public function testResolveCommitRejectsAnUnknownReference(): void
+    {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->resolveCommit('refs/heads/missing-branch');
+    }
+
+    public function testResolveCommitRejectsATreeObject(): void
+    {
+        file_put_contents(
+            $this->directory . DIRECTORY_SEPARATOR . 'README.md',
+            "# Example package\n",
+        );
+
+        $this->runGit('add', 'README.md');
+
+        $tree = $this->runGit('write-tree');
+
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->resolveCommit($tree);
+    }
+
+    #[DataProvider('optionLikeReferenceProvider')]
+    public function testResolveCommitRejectsUnknownOptionLikeReferences(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->resolveCommit($reference);
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testResolveCommitRejectsAnEmptyReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not be empty.',
+        );
+
+        $repository->resolveCommit($reference);
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testResolveCommitRejectsReferencesContainingNullBytes(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not contain null bytes.',
+        );
+
+        $repository->resolveCommit($reference);
+    }
+
     #[DataProvider('emptyReferenceProvider')]
     public function testResolveTreeRejectsAnEmptyReference(
         string $reference,
