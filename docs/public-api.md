@@ -1,0 +1,73 @@
+# Public API and extension points
+
+Core is under active development. This guide identifies the entry points
+to use in application code and the integration details to leave to Core.
+It makes no version-to-version compatibility guarantee for pre-release builds.
+
+## Extend Core
+
+| Goal | Contract | What your code supplies |
+| --- | --- | --- |
+| Initialize a module | [ModuleInterface](../src/Contracts/Module/ModuleInterface.php) | A public `load(): void` method |
+| Provide routes explicitly | [RoutesProviderInterface](../src/Contracts/Routing/RoutesProviderInterface.php) | A repeatable `routes(): iterable` producing `RouteDefinition` objects |
+| Discover routes from attributes | [AbstractHttpModule](../src/Modules/AbstractHttpModule.php) and [Route](../src/Attribute/Routing/Route.php) | Public handlers with the [required signature](architecture/routing.md) |
+| Add middleware | PSR-15 `MiddlewareInterface` | A community [middleware definition](architecture/http.md) |
+| Replace a default service | PSR-3 logger or one of the four [PSR-17 factory bindings](architecture/container.md) | A compatible instance or PHP-DI definition |
+| Register a command | Symfony Console `Command` or `CommandLoaderInterface` | A named command or loader with declared names and aliases |
+
+A route provider that participates in the module lifecycle also implements
+`ModuleInterface`. Extending `AbstractHttpModule` satisfies both contracts.
+
+## Assemble an application
+
+Names below are relative to the `NomadRelay` namespace. Use these types at
+the application boundary and inject the services each module needs.
+
+| Area | Entry points |
+| --- | --- |
+| [Container](architecture/container.md) | `Container\ContainerFactory` returns a PSR-11 container |
+| [Application](architecture/application.md) | `Application\ApplicationFactory`, `Application\Application`, `Kernel`, `Kernel\KernelState` |
+| [Modules](architecture/modules.md) | `Modules\ModuleRegistry`, `ModuleDefinition`, `ModuleOrigin`, `ModuleLoaderFactory` and `ModuleLoader` in the same namespace |
+| [Routing](architecture/routing.md) | `Routing\Router`, `Routing\RouteDefinition`, `Routing\AttributeRouteReader` |
+| [HTTP](architecture/http.md) | `Http\HttpPipeline`, `Http\RouterRequestHandler`, `Http\Middleware\MiddlewareDefinition` and `Http\Middleware\MiddlewareOrigin` |
+| [Console](architecture/console.md) | `Console\ConsoleFactory` and the commands under `Console\Command\BuiltIn` |
+| [File generation](architecture/generator.md) | `Generator\FileGenerator` and `Generator\ModuleGenerator` |
+| [Strict parsing](architecture/datetime.md) | `DateTime\StrictDateTimeParser` |
+
+Prefer the default application factory when its middleware order suits the
+host. Manual pipelines can compose `ErrorMiddleware`, `RequestIdMiddleware`
+and `KernelBootMiddleware` from `NomadRelay\Http\Middleware`.
+
+## Keep implementation details out of application code
+
+An `@internal` annotation signals an implementation detail. PHP visibility
+still permits calls from other classes. Check the source of the revision
+you install for the exact annotations.
+
+| Implementation detail | Application-facing alternative |
+| --- | --- |
+| `CoreServiceDefinitions` | Pass overrides to `ContainerFactory::create()` |
+| `ValidatingCommandLoader` | Pass a Symfony loader to `ConsoleFactory::create()` |
+| `DefinitionValidator` | Construct a `ModuleDefinition` |
+| `RouteDefinitionValidator`, `RouteCollectionAdapter` | Use `Router::routes()`, `handle()` or `generateUri()` |
+| `MiddlewareRequestHandler`, `SingleUseRequestHandler` | Pass middleware to `HttpPipeline` or `ApplicationFactory` |
+
+The application owns its bootstrap. Files under `tests/` and `scripts/`
+are development examples and are excluded from distribution archives.
+
+## Review an upgrade
+
+- Check method signatures including parameter names. For example, callers
+  using `create(registry: $registry, applicationRoutes: $routes)` depend
+  on both names even when the argument order stays the same.
+- Review interface methods, enum cases, public properties and defaults
+  used by your application. A new required interface method affects
+  existing implementations.
+- Handle failures by exception type under `NomadRelay\Exception`. Treat
+  diagnostic text as human-readable. For a module boot failure, inspect
+  the previous exception on `ModuleLoadException`.
+- Run the application's tests against the candidate release. Check module
+  activation, HTTP status and headers, command names and exit codes.
+  Maintainers can also run the [consumer lab](../scripts/README.md).
+
+[Documentation index](README.md) · [Architecture map](architecture/README.md)

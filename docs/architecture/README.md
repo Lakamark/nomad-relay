@@ -20,6 +20,9 @@ flowchart TD
     Commands --> Console[Console factory]
 ```
 
+See [public API and extension points](../public-api.md) to choose a contract
+for application code and review compatibility before upgrading.
+
 ## Follow a request
 
 1. The [container](container.md) combines Core defaults and application definitions.

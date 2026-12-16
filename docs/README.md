@@ -11,6 +11,7 @@ and how the planned Toolkit and Skeleton would fit into a deployment.
 
 | Question | Guide |
 | --- | --- |
+| Which contracts can my application use? | [Public API and extension points](public-api.md) |
 | How do I configure PHP-DI or supply my own services? | [Container](architecture/container.md) |
 | How do I register, enable and initialize a module? | [Modules](architecture/modules.md) |
 | When does the kernel boot? | [Application lifecycle](architecture/application.md) |
