@@ -24,6 +24,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * This protection does not prevent infinite loops within
  * middleware implementations or independent pipeline reentry.
+ *
+ * @internal
  */
 final class SingleUseRequestHandler implements RequestHandlerInterface
 {

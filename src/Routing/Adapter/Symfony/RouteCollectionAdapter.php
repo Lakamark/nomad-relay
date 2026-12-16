@@ -13,6 +13,8 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * Preserves route names, paths, HTTP methods, handlers
  * and their original registration order.
+ *
+ * @internal
  */
 final class RouteCollectionAdapter
 {

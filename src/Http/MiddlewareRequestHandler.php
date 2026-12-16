@@ -27,6 +27,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * The adapter does not manage middleware ordering, error handling,
  * or application lifecycle.
+ *
+ * @internal
  */
 final readonly class MiddlewareRequestHandler implements RequestHandlerInterface
 {
