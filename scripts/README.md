@@ -5,6 +5,11 @@ revision of NomadRelay Core and use its public services without development
 dependencies. The fixtures belong to the lab. Applications can choose their
 own directory layout and bootstrap conventions.
 
+[PowerShell script](New-NomadRelayLab.ps1) · [Consumer manifest](lab/composer.json) · [Shared bootstrap](lab/bootstrap/container.php)
+
+For the developer tutorial, see [one service, two entry points](../docs/getting-started.md).
+For the repository test suite, see [testing Core](../docs/testing.md).
+
 ## Run the lab
 
 Use Windows PowerShell 5.1 with Git, Composer and PHP on your PATH.
@@ -78,6 +83,21 @@ try {
 
 Edits in the generated consumer stay in that copy. To keep a fixture change,
 apply it under `scripts/lab/` and run the lab again.
+
+## Change a scenario
+
+Edit the source fixture and rerun the script from the repository root.
+
+| Entry point | What to change |
+| --- | --- |
+| [Container](lab/bin/test-container.php) | Service resolution checks |
+| [Service](lab/bin/test-service.php) | Application-specific definitions |
+| [HTTP](lab/bin/test-http.php) | Module registration and response assertions |
+| [Logger](lab/bin/test-logger.php) | Intentional failure and logger identity checks |
+| [Console](lab/bin/console.php) | Command registration. The script checks the greeting and process exit code. |
+
+The lab explicitly selects files for export. Check the [full distribution archive](../docs/testing.md#test-the-package-as-a-consumer)
+separately after changing Git export attributes.
 
 ## Cleanup
 

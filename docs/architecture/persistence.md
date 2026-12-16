@@ -1,34 +1,50 @@
-# Persistence architecture
+# Application-owned persistence
 
-Status: provisional internal design reference. Public developer documentation will be rewritten once implementation stabilizes.
+A dashboard that displays the current time can run with no database.
+A dashboard that saves preferences can use the same module registry,
+container and HTTP pipeline. The difference lives in the application
+services that the module receives.
 
-## Principles
+## Decide where each responsibility belongs
 
-Hydration is optional and performed only when needed. Prefer explicit SQL, composition, strong types and small components. Do not impose an ORM, a database engine or a universal repository abstraction.
+| Decision | Owner |
+| --- | --- |
+| Resolve enabled module classes through PSR-11 | Core |
+| Choose a database driver and install packages | Application |
+| Read credentials and configure connections | Application bootstrap |
+| Define queries, row mapping and domain validation | Application or feature module |
+| Discover migrations, select modules and schedule upgrades | Application deployment process |
+| Define transactions and consistency requirements | Service coordinating the operation |
 
-## Responsibilities
+## Add storage to a feature
 
-- Core: reusable contracts and independent utilities where justified by concrete use cases.
-- Skeleton: default SQLite configuration, DBAL connection assembly and optional hydration integration through PHP-DI.
-- Application modules: concrete repositories, rows, queries, transactions and domain validation.
+1. Define the operation the feature needs, such as loading the preferences
+   for one dashboard. Keep storage-specific details in the service that
+   performs it.
+2. Install the chosen client in the consuming project. Register its
+   configuration and service bindings in the [container](container.md).
+3. Inject the service into the module. Keep credentials out of route
+   definitions and avoid database work in constructors when you need
+   deferred connections.
+4. Test the feature with the driver you intend to deploy. If data must
+   survive reconnection, close the writer and verify the result through
+   an independent reader.
 
-Use DBAL directly for scalar and associative results. Prefer native construction for simple typed rows and optional Symfony Serializer for complex mappings. Use individual hydration rather than ArrayDenormalizer by default when generic type inference matters.
+Core provides no shared repository superclass, ORM, migration runner or
+hydration interface. A module may ship migration files. The host selects
+their locations and decides when to run them. Registering a module does
+not make Core execute migrations.
 
-Use fetchAssociative for single rows, bounded fetchAllAssociative for small collections and iterateAssociative for progressive consumption. Select only required columns. Verify driver buffering and cursor lifetime. Do not accumulate streamed results unless required.
+For simple rows, explicit construction keeps conversions visible. When
+mapping dates, choose the representation and timezone at the application
+boundary. [StrictDateTimeParser](datetime.md) can reject invalid input
+independently of the storage library.
 
-Readonly rows may be constructed after insertion using a generated identifier and a subsequent read. The tested SQLite lastInsertId strategy is not a universal database contract. Transactions and generated identifier semantics remain repository responsibilities.
+## Dependency changes
 
-## Candidate contracts
+Applications that used Doctrine DBAL, Doctrine Migrations, Symfony Clock,
+Symfony Dotenv or Symfony Validator through earlier Core revisions should
+declare the packages they use directly. Review the application's Composer
+manifest before upgrading.
 
-A minimal generic HydratorInterface may accept an associative array and a class-string<T>, returning T. Introduce it only when the implementation demonstrates a useful substitution boundary. Do not require repositories or rows to implement marker interfaces. Do not introduce a base repository, custom query builder, identity map or unit of work without evidence.
-
-Symfony integration should remain optional; dependency packaging is unresolved. Existing Core dependencies must be audited before changing Composer configuration.
-
-## Implementation sequence
-
-1. Strict native date parser and regression tests.
-2. Minimal hydration contract and optional Symfony adapter, if justified.
-3. DBAL integration and Skeleton configuration.
-4. Validate with a real UserProfile module.
-
-See ../experiments/hydration.md for measured evidence and datetime.md for conversion policy.
+[Architecture map](README.md) · [Module lifecycle](modules.md)

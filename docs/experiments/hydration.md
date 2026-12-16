@@ -1,6 +1,9 @@
 # Hydration and persistence experiments
 
-Status: internal engineering reference, not a public API specification.
+Archived experiment · [lab/hydration-poc](https://github.com/Lakamark/nomad-relay-core/tree/c028c1ba471d366731572daceb50b4abcf2d0541)
+
+These measurements describe the archived code and workload. For current
+guidance, see [application-owned persistence](../architecture/persistence.md).
 
 The experimental-hydrator branch explored Symfony Serializer 8.2.1, Doctrine DBAL 4.6 and PHP 8.4/8.5 on Linux. The final run passed 44 tests and 76 assertions on both versions, with PHPStan at maximum level.
 
@@ -9,7 +12,7 @@ The experimental-hydrator branch explored Symfony Serializer 8.2.1, Doctrine DBA
 - Constructor hydration supports readonly rows, enums, name conversion and dates.
 - Unknown fields are ignored by default; strict mode requires metadata configuration.
 - Missing required constructor arguments and incompatible values are rejected in the tested cases.
-- Native date parsing can silently normalize invalid dates. See the DateTime architecture notes.
+- Native date parsing can silently normalize invalid dates. See [strict parsing](../architecture/datetime.md).
 - SQLite generated identifiers can be read after insertion and used to construct immutable rows.
 - ArrayDenormalizer works at runtime but its collection return type required explicit checks for PHPStan. Individual hydration preserved generic type inference.
 
@@ -46,4 +49,5 @@ Progressive consumption reduced incremental PHP peak memory by approximately 99.
 
 These are simple rows, warmed metadata, CI runners and an in-memory SQLite database. PHP memory measurements exclude some native allocations and database preparation. Other drivers may buffer results. Do not infer Raspberry Pi performance or PHP version superiority. The full Core suite was not part of these experimental runs.
 
-The experimental source is preserved by commit c028c1ba471d366731572daceb50b4abcf2d0541. Do not merge the laboratory code into main. Rebuild selected components with TDD.
+
+[Related persistence experiment](persistence.md) · [Documentation index](../README.md)

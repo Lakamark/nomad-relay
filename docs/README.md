@@ -1,49 +1,33 @@
-# NomadRelay Core Documentation
+# NomadRelay Core documentation
 
-Welcome to the NomadRelay Core documentation.
+Start with [one HTTP route](../README.md#try-a-route) or
+[build a standalone application](getting-started.md) that shares a service
+between HTTP and CLI entry points.
 
-NomadRelay Core provides reusable PHP infrastructure for building lightweight, modular applications. It can be used
-independently of the official NomadRelay Skeleton.
+## Developer guides
 
-## Documentation overview
+| Question | Guide |
+| --- | --- |
+| How do I configure PHP-DI or supply my own services? | [Container](architecture/container.md) |
+| How do I register, enable and initialize a module? | [Modules](architecture/modules.md) |
+| When does the kernel boot? | [Application lifecycle](architecture/application.md) |
+| How do I handle a dynamic URL or a 405? | [Routing](architecture/routing.md) |
+| Where do I add PSR-15 middleware or inspect a request ID? | [HTTP](architecture/http.md) |
+| How do I list routes or load a command on demand? | [Console](architecture/console.md) |
+| How do I generate a module in my own namespace? | [Generator](architecture/generator.md) |
+| What happens during a daylight saving transition? | [Strict date parsing](architecture/datetime.md) |
+| Where should database configuration and migrations live? | [Persistence boundaries](architecture/persistence.md) |
 
-```mermaid
-flowchart TD
-    Docs[Documentation] --> Architecture[Architecture]
-    Docs --> Testing[Testing]
-    Architecture --> Application[Application]
-    Architecture --> HTTP[HTTP infrastructure]
-    Architecture --> Routing[Routing]
-    Architecture --> Console[Console]
-    Architecture --> Generator[Generation infrastructure]
-```
+## Maintainers
 
-## Architecture
+Use the [architecture map](architecture/README.md) to trace dependencies.
+Read [contribution guidelines](../CONTRIBUTING.md) and [testing](testing.md)
+before changing behavior. The [consumer lab](../scripts/README.md) exercises
+a committed Core revision from a separate Composer project.
 
-Explore the internal design, responsibilities, execution boundaries, and extension mechanisms of NomadRelay Core.
+## Historical research
 
-| Document | Description |
-|---|---|
-| [Architecture overview](architecture/README.md) | Overview of the Core architecture. |
-| [Application architecture](architecture/application.md) | Application assembly, dependency consistency, and lifecycle management. |
-| [HTTP infrastructure](architecture/http.md) | PSR-15 middleware, request processing, delegation, and error handling. |
-| [Routing](architecture/routing.md) | Route collection, validation, and request dispatching. |
-| [Console architecture](architecture/console.md) | Console assembly, lazy loading, and validation boundaries. |
-| [Generator architecture](architecture/generator.md) | File generation, module scaffolding, templates, and filesystem boundaries. |
-
-## Development and testing
-
-| Document | Description |
-|---|---|
-| [Testing infrastructure](testing.md) | Shared test tools, fixtures, assertions, and development conventions. |
-
-## Documentation status
-
-NomadRelay Core is under active development. Its architecture and public contracts may evolve as new capabilities are
-introduced.
-
-The documentation describes implemented functionality and explicitly identifies planned features where applicable.
-
----
-
-[Back to project overview](../README.md)
+[Hydration measurements](experiments/hydration.md) and the
+[persistence experiment](experiments/persistence.md) document earlier
+investigations. Their packages and test fixtures belong to those experiments.
+The guides above describe the current Core.
