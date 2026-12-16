@@ -3,6 +3,8 @@
 *Give existing devices a second life.*
 
 [![Core CI on main](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
+[![Latest Packagist version including pre-releases](https://img.shields.io/packagist/vpre/lakamark/nomad-relay-core.svg)](https://packagist.org/packages/lakamark/nomad-relay-core)
+[![Total downloads on Packagist](https://img.shields.io/packagist/dt/lakamark/nomad-relay-core.svg)](https://packagist.org/packages/lakamark/nomad-relay-core)
 ![PHP 8.4.1 or later in 8.x](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Alpha](https://img.shields.io/badge/status-alpha-orange)
@@ -22,16 +24,20 @@ and storage. You can start with a single PHP file and no database.
 
 [Installation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/installation.md) · [Public API](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md) · [Troubleshooting](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/troubleshooting.md)
 
-## Try a route
+## Install with Composer
 
-With PHP `^8.4.1`, Composer and Git, clone the repository and install its
-runtime dependencies. Use a fresh checkout for this example.
+Use PHP `^8.4.1` and Composer. From your application directory, install
+[NomadRelay Core on Packagist](https://packagist.org/packages/lakamark/nomad-relay-core).
 
 ```sh
-git clone https://github.com/Lakamark/nomad-relay-core.git
-cd nomad-relay-core
-composer install --no-dev
+composer require lakamark/nomad-relay-core:0.1.0-alpha.1
 ```
+
+The exact version selects the first alpha without changing your project's
+minimum stability. Commit your application's `composer.lock` to reproduce
+the installation.
+
+## Try a route
 
 Save this as `hello.php` beside `composer.json`. It sends a request in the
 same PHP process, so you can inspect the response without a web server.

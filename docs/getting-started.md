@@ -4,49 +4,30 @@ Build a small dashboard application that answers `GET /api/greeting` and
 runs `app:greet`. Both entry points use the same service configuration.
 Each invocation starts a separate PHP process.
 
-## 1. Install Core in a sibling project
+## 1. Install Core from Packagist
 
-For prerequisites and other installation methods, see [installation](installation.md).
-From a directory containing a checkout
-named `nomad-relay-core`, create a sibling directory named `dashboard`.
-Use the checkout containing this guide. The example uses a local Composer
-path repository so it also works with an unpublished revision.
-
-Save `dashboard/composer.json` with the following contents.
+Create an empty directory named `dashboard`. Save this as
+`dashboard/composer.json` so Composer can load your application classes.
 
 ```json
 {
     "name": "example/dashboard",
     "type": "project",
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../nomad-relay-core",
-            "options": {
-                "symlink": false,
-                "versions": { "lakamark/nomad-relay-core": "dev-local" }
-            }
-        }
-    ],
-    "require": {
-        "php": "^8.4.1",
-        "lakamark/nomad-relay-core": "dev-local"
-    },
+    "require": { "php": "^8.4.1" },
     "autoload": { "psr-4": { "App\\": "src/" } }
 }
 ```
 
-Run these commands from `dashboard`. Create the parent directories for
-each file below. All remaining paths are relative to this directory.
+Run these commands from `dashboard`.
 
 ```sh
-composer install --no-dev
+composer require lakamark/nomad-relay-core:0.1.0-alpha.1
 composer check-platform-reqs --no-dev
 ```
 
-Composer copies the local package. To export a committed Core revision with the current local fixtures,
-use the [consumer lab](../scripts/README.md). The version label `dev-local`
-is specific to this example.
+Create the parent directories for each file below. All paths are relative
+to `dashboard`. To work against a [local checkout](installation.md#use-a-local-checkout),
+follow that installation method instead and continue with step 2.
 
 ## 2. Define the greeting
 

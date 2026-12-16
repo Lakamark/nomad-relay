@@ -6,9 +6,12 @@ response.
 
 ## Installation or service resolution
 
+- **Composer cannot find a stable release.** To try the first alpha, run
+  `composer require lakamark/nomad-relay-core:0.1.0-alpha.1`.
+  Keep your project's minimum stability unchanged.
 - **Composer cannot find the local package.** From the application
   directory, check that `../nomad-relay-core/composer.json` exists and
-  matches the [local repository configuration](getting-started.md).
+  matches the [local repository configuration](installation.md#use-a-local-checkout).
   Run `composer validate` and, after installation, `composer check-platform-reqs --no-dev`.
 - **Class missing.** Check the namespace, filename and directory case,
   especially when moving from Windows to Linux. Run `composer dump-autoload`
