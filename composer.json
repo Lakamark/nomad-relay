@@ -4,7 +4,19 @@
   "type": "project",
   "license": "MIT",
   "config": {
+    "platform": {
+      "php": "8.4.1"
+    },
     "sort-packages": true
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^13.0"
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "NomadRelay\\Monorepo\\Distribution\\": "scripts/distribution/",
+      "NomadRelay\\Monorepo\\Tests\\": "tests/"
+    }
   },
   "scripts": {
     "install:core": "@composer --working-dir=packages/core install --prefer-dist",
