@@ -4,7 +4,20 @@ Core is under active development. This guide identifies the entry points
 to use in application code and the integration details to leave to Core.
 It makes no version-to-version compatibility guarantee for pre-release builds.
 
-## Before a stable release
+## Versioning
+
+Core uses the format `MAJOR.MINOR.PATCH` with a pre-release suffix for
+evaluation builds. The planned first tag is `v0.1.0-alpha.1`. Subsequent
+alpha builds for the same target increment the suffix, for example
+`v0.1.0-alpha.2`. A branch name can move as commits land.
+
+Until the first stable release, review the [changelog](../CHANGELOG.md)
+for breaking changes even when only the alpha number changes. After
+`1.0.0`, major versions indicate incompatible changes to the public API,
+minor versions add compatible features and patch versions provide
+compatible fixes. Internal classes are outside this guarantee.
+
+### Before a stable release
 
 Treat alpha releases as evaluation builds. Public entry points can change
 between alphas. Pin the revision used for integration testing, review the

@@ -33,3 +33,9 @@ Use the [architecture map](architecture/README.md) to trace dependencies.
 Read [contribution guidelines](../CONTRIBUTING.md) and [testing](testing.md)
 before changing behavior. Check the [CI matrix](testing.md#continuous-integration) for platform coverage. The [consumer lab](../scripts/README.md) exercises
 a committed Core revision from a separate Composer project.
+
+## Updates and security
+
+Review the [versioning policy](public-api.md#versioning) and
+[changelog](../CHANGELOG.md) before upgrading. Follow the
+[security policy](../SECURITY.md) to report a suspected vulnerability.

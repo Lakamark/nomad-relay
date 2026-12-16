@@ -1,5 +1,13 @@
 # NomadRelay Core
 
+*Give existing devices a second life.*
+
+[![Core CI on main](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
+![PHP 8.4.1 or later in 8.x](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Alpha](https://img.shields.io/badge/status-alpha-orange)
+![PHPStan level max](https://img.shields.io/badge/PHPStan-level%20max-345995)
+
 > [!WARNING]
 > **NomadRelay Core is in alpha.** We do not recommend using it in production.
 > Public APIs and configuration may change without backward compatibility.
@@ -9,8 +17,8 @@ routes, use application services through constructor injection and run
 initialization code when the kernel boots. Console commands can use the
 same service definitions independently of HTTP.
 
-Your application chooses the entry points, enabled modules, configuration and storage. You can start
-with a single PHP file and no database.
+Your application chooses the entry points, enabled modules, configuration
+and storage. You can start with a single PHP file and no database.
 
 [Installation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/installation.md) · [Public API](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md) · [Troubleshooting](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/troubleshooting.md)
 
@@ -106,6 +114,8 @@ The [testing guide](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/
 [consumer lab](https://github.com/Lakamark/nomad-relay-core/blob/main/scripts/README.md).
 
 [Documentation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/README.md) · [Contributing](https://github.com/Lakamark/nomad-relay-core/blob/main/CONTRIBUTING.md) · [MIT license](LICENSE)
+
+[Versioning](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md#versioning) · [Changelog](https://github.com/Lakamark/nomad-relay-core/blob/main/CHANGELOG.md) · [Security policy](https://github.com/Lakamark/nomad-relay-core/blob/main/SECURITY.md)
 
 The documentation links above follow the main branch on GitHub. For a
 revision-specific guide, open the source tree at the commit you installed.
