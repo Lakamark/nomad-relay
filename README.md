@@ -30,10 +30,10 @@ Use PHP `^8.4.1` and Composer. From your application directory, install
 [NomadRelay Core on Packagist](https://packagist.org/packages/lakamark/nomad-relay-core).
 
 ```sh
-composer require lakamark/nomad-relay-core:0.1.0-alpha.1
+composer require lakamark/nomad-relay-core:0.1.0-alpha.2
 ```
 
-The exact version selects the first alpha without changing your project's
+The exact version selects this alpha release without changing your project's
 minimum stability. Commit your application's `composer.lock` to reproduce
 the installation.
 
