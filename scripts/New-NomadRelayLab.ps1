@@ -167,10 +167,10 @@ try {
 
     Write-Host "`n[5/5] Console command"
     $output = Invoke-LabCommand php @(
-        'bin/console.php', 'app:greet', 'Laka Mark'
+        'bin/console.php', 'app:greet', 'Alex'
     )
     $output | Write-Host
-    if ($output -cnotcontains 'Hello Laka Mark, welcome to NomadeHome!') {
+    if ($output -cnotcontains 'Hello Alex, welcome to NomadeHome!') {
         throw 'Unexpected console greeting.'
     }
 

@@ -21,7 +21,7 @@ final class GreetingModule extends AbstractHttpModule
     public function index(Request $request): Response
     {
         return new Response(
-            $this->greeting->greet('Marc-Antoine'),
+            $this->greeting->greet('Alex'),
         );
     }
 }
