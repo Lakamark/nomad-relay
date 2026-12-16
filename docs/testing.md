@@ -136,7 +136,8 @@ Expand-Archive -LiteralPath $archive -DestinationPath $destination
 Get-ChildItem -LiteralPath $destination -Force
 ```
 
-Expect `src`, `templates`, `composer.json`, `LICENSE` and `README.md`.
+Expect `src`, `templates`, `composer.json`, `LICENSE`, `README.md`,
+`CHANGELOG.md` and `SECURITY.md`.
 Inspect the extracted files before removing the temporary archive and directory.
 
 [Contributing](../CONTRIBUTING.md) · [Documentation](README.md)

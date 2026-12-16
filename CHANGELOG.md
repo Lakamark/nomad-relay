@@ -3,7 +3,7 @@
 ## Unreleased
 
 These changes are being prepared for the first alpha. See the
-[versioning policy](docs/public-api.md#versioning) before upgrading.
+[versioning policy](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md#versioning) before upgrading.
 
 ### Added
 
