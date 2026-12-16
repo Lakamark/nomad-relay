@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Support;
 
+use Exception;
 use NomadRelay\Application\Application;
 use NomadRelay\Application\ApplicationFactory;
+use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Exception\Http\InvalidMiddlewareDefinitionException;
 use NomadRelay\Http\Middleware\MiddlewareDefinition;
 use NomadRelay\Http\Middleware\MiddlewareOrigin;
@@ -14,6 +16,7 @@ use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Tests\Fixtures\Application\ApplicationFactoryFixture;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Assert;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -370,5 +373,38 @@ final readonly class TestTools
     public function twig(): TwigTools
     {
         return $this->twigTools;
+    }
+
+    /**
+     * Creates an independent container using the default Core services
+     * and optional application-specific definitions.
+     *
+     * @param array<string, mixed> $definitions Application service definitions.
+     *
+     * @throws Exception
+     */
+    public function createContainer(array $definitions = []): ContainerInterface
+    {
+        return new ContainerFactory()->create($definitions);
+    }
+
+    /**
+     * Resolves a service and verifies that it matches the requested type.
+     *
+     * @template T of object
+     *
+     * @param class-string<T> $serviceClass
+     *
+     * @return T
+     */
+    public function resolve(
+        ContainerInterface $container,
+        string $serviceClass,
+    ): object {
+        $service = $container->get($serviceClass);
+
+        Assert::assertInstanceOf($serviceClass, $service);
+
+        return $service;
     }
 }
