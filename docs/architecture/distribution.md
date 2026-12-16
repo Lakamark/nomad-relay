@@ -235,7 +235,7 @@ The initial Core migration used the following published release.
 | Original commit | `56dc14fbdccce1fc0a57f62de7213693b494ad78` |
 | Original tree | `b6c0cf64d90e5d35cc49e779ef5eac381f4ea51b` |
 | Original reachable commits | 98 |
-| Monorepo import commit | `1cc8ad8ae7ae7637f4a8e7b7eab7c61faf26b9ad` |
+| Monorepo import commit | `b34f3b571cfa2aab516d413e6052075d4e220b01` |
 
 The migration laboratory verified that the published Core package
 and the experimental distribution contained 64 files with matching
