@@ -1,131 +1,55 @@
-# NomadRelay Core Architecture
+# Architecture map
 
-[Documentation overview](../README.md) · [Project overview](../../README.md)
-
-## Overview
-
-NomadRelay Core provides the foundations required to build modular PHP applications without imposing a specific project
-structure, frontend, or dependency injection container implementation.
-
-The planned official NomadRelay Skeleton is intended to be one consumer of the Core. Developers may also build their own
-applications using its
-public PHP API.
-
-## Architectural overview
+The application owns its entry points. Core connects module instances,
+request handlers and console commands through explicit factories. The
+[walkthrough](../getting-started.md) shows the smallest shared bootstrap.
 
 ```mermaid
 flowchart TD
-    Official[Official NomadRelay Skeleton - planned] --> Factory
-    Custom[Custom application] --> Factory
-    Official --> ConsoleFactory
-    Custom --> ConsoleFactory
-    Official --> ModuleGenerator
-    Custom --> ModuleGenerator
-
-    subgraph Core[NomadRelay Core]
-        ConsoleFactory --> Console[Symfony Console Application]
-        Console --> Validator[ValidatingCommandLoader - optional]
-        Console --> MakeModule[MakeModuleCommand - optional]
-        MakeModule --> ModuleGenerator
-        ModuleGenerator --> FileGenerator
-        Template[Module.php.twig]
-        Factory[ApplicationFactory] --> Application
-        Factory --> Loader[ModuleLoader]
-        Factory --> Router
-        Factory --> Pipeline[HttpPipeline]
-        Application --> Kernel
-        Application --> Pipeline
-        Kernel --> Loader
-        Loader --> Modules[Module instances]
-        Router --> Modules
-        Pipeline --> Handler[RouterRequestHandler]
-        Handler --> Router
-    end
-    ModuleGenerator --> Twig[Twig Environment]
-    Twig --> Template
-    FileGenerator --> Filesystem[Local filesystem]
+    Host[Application bootstrap] --> Container[PSR-11 container]
+    Host --> Registry[Module registry]
+    Container --> Factory[Application factory]
+    Registry --> Factory
+    Factory --> Loader[Resolved modules]
+    Loader --> Kernel[Kernel]
+    Loader --> Router[Router]
+    Factory --> Pipeline[HTTP pipeline]
+    Pipeline --> Kernel
+    Pipeline --> Router
+    Container --> Commands[Application commands]
+    Commands --> Console[Console factory]
 ```
 
-## Architecture documents
+See [public API and extension points](../public-api.md) to choose a contract
+for application code and review compatibility before upgrading.
 
-### Application
+## Follow a request
 
-[Read the application architecture documentation](application.md)
+1. The [container](container.md) combines Core defaults and application definitions.
+2. The [registry](modules.md) selects enabled definitions in registration order.
+3. The [application factory](application.md) resolves module objects and assembles the kernel and HTTP pipeline.
+4. [Middleware](http.md) assigns a request ID and boots the kernel before application middleware runs.
+5. The [router](routing.md) matches the request and calls a Symfony HttpFoundation handler. The HTTP bridge returns a PSR-7 response.
 
-Covers application assembly, kernel lifecycle, dependency consistency, public entry points, and the relationship between
-the Core and consuming applications.
+## Independent tools
 
-### HTTP infrastructure
+[Console assembly](console.md) accepts commands directly or through a
+loader. [Module generation](generator.md) also works outside the console.
+[Strict date parsing](datetime.md) needs only a value, format and timezone.
 
-[Read the HTTP infrastructure documentation](http.md)
+## Ownership
 
-Covers PSR-7 and PSR-15 interoperability, middleware execution, single-use delegation, request correlation, error
-boundaries, and standard pipeline composition.
+| Core supplies | Application decides |
+| --- | --- |
+| Default PHP-DI assembly and PSR-11 integration | Service definitions, configuration sources and overrides |
+| Module contracts, validation and lifecycle | Module classes, registration order and activation |
+| PSR-15 pipeline and routing | HTTP entry point, request creation, response emission and routes |
+| Console factory and generator | Executable scripts, commands, namespaces and destination paths |
+| Constructor injection for application services | [Storage, migrations and mapping](persistence.md) |
 
-### Routing
+The planned Skeleton would supply defaults for the application column and
+register selected Toolkit commands. Core has no dependency on either project.
+The [ecosystem guide](../ecosystem.md) describes the proposed production setup.
 
-[Read the routing documentation](routing.md)
-
-Covers route collection, route definitions, conflict detection, and request dispatching.
-
-### Console
-
-[Read the console architecture documentation](console.md)
-
-Covers console assembly, direct commands, lazy loading, PSR-11 interoperability, built-in commands, and validation
-boundaries.
-
-### Generation infrastructure
-
-[Read the generator architecture documentation](generator.md)
-
-Covers exclusive file creation, Community module scaffolding, argument validation, Twig template configuration,
-exception handling, and filesystem boundaries.
-
-The generation infrastructure can be used independently of the console and HTTP application infrastructure.
-
-## Architectural principles
-
-- Independence from the official Skeleton.
-- Explicit dependency injection.
-- Clear component responsibilities.
-- Composition over unnecessary inheritance.
-- Interoperability through established PHP standards.
-- Controlled extension mechanisms.
-- Minimal abstractions.
-- Testable and predictable behavior.
-
-## Implemented infrastructure
-
-| Component                    | Status      |
-|------------------------------|-------------|
-| Application                  | Implemented |
-| ApplicationFactory           | Implemented |
-| Kernel                       | Implemented |
-| Module system                | Implemented |
-| Routing                      | Implemented |
-| HTTP message bridge          | Implemented |
-| HTTP middleware pipeline     | Implemented |
-| Request correlation          | Implemented |
-| HTTP error boundaries        | Implemented |
-| ConsoleFactory               | Implemented |
-| ValidatingCommandLoader      | Implemented |
-| ModuleListCommand            | Implemented |
-| RouteListCommand             | Implemented |
-| MakeModuleCommand            | Implemented |
-| FileGenerator                | Implemented |
-| ModuleGenerator              | Implemented |
-| Community module scaffolding | Implemented |
-
-## Future infrastructure
-
-Additional built-in console commands, database persistence, database migration infrastructure, and module-specific
-migrations are planned areas of development.
-
-Their public APIs, extension contracts, and integration mechanisms will be documented as their implementations evolve.
-
-## Related documentation
-
-- [Testing infrastructure](../testing.md)
-- [Documentation overview](../README.md)
-- [Project overview](../../README.md)
+See the [documentation index](../README.md)
+for developer guides and contributor resources.

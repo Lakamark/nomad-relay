@@ -1,148 +1,91 @@
-# Routing Architecture
+# Define and match routes
 
-## Performance and Future Optimizations
+Use `RouteDefinition` for application-level routes. For module-owned routes,
+extend `AbstractHttpModule` and annotate public handlers. Both approaches
+receive a Symfony HttpFoundation `Request` and return a `Response`.
+The [HTTP bridge](http.md) converts messages at the PSR-15 boundary.
 
-The Router currently collects and validates route definitions on every call to `routes()`, `handle()`, or
-`generateUri()`.
+## Read a path parameter
 
-The Symfony route collection is rebuilt whenever request matching or URI generation is required.
-
-This behavior is intentional during the initial development of NomadRelay Core.
-
-### Current Decision
-
-- Keep the Router immutable (`final readonly`).
-- Avoid premature caching and optimization.
-- Preserve a predictable module route collection process.
-- Prioritize correctness, maintainability, and simplicity.
-
-### Future Performance Testing
-
-Before introducing any optimization, establish a reproducible performance baseline.
-
-- [ ] Benchmark route collection and validation.
-- [ ] Benchmark Symfony route collection construction.
-- [ ] Benchmark HTTP request matching.
-- [ ] Benchmark URI generation.
-- [ ] Measure repeated calls within the same application lifecycle.
-- [ ] Measure execution time and memory consumption.
-- [ ] Evaluate performance with 10, 100, 1,000, and 10,000 routes.
-- [ ] Compare the current implementation against a cached route collection.
-- [ ] Evaluate the impact of caching on the module lifecycle.
-- [ ] Verify that optimizations preserve existing routing behavior.
-
-### Optimization Criteria
-
-Caching or other optimizations should only be introduced when measurements demonstrate a meaningful performance
-improvement.
-
-Any optimization must preserve route ordering, validation rules, HTTP behavior, and URI generation.
-
-**Status:** Deferred until the application lifecycle is established and representative performance measurements are
-available.
-
-## Attribute-based routing
-
-NomadRelay supports HTTP route discovery through the `#[Route]` method attribute.
-
-The `AttributeRouteReader` discovers annotated methods, validates their signatures, and converts them into
-`RouteDefinition` instances. Each handler is bound to the supplied object instance.
-
-### Route declaration
+Add this method to the [greeting module](../getting-started.md). The
+existing imports cover the attribute and HTTP types.
 
 ```php
-#[Route('example.status', '/api/status', ['GET'])]
-public function status(Request $request): Response
+#[Route('app.greeting.show', '/api/greeting/{name}', ['GET'])]
+public function show(Request $request): Response
 {
-    return new JsonResponse(['status' => 'ok']);
+    $name = $request->attributes->getString('name');
+
+    return new Response(
+        $this->greeting->greet($name),
+        200,
+        ['Content-Type' => 'text/plain; charset=UTF-8'],
+    );
 }
 ```
 
-### Handler requirements
+A GET request to `/api/greeting/Lily` now reaches `show()`. Matched path
+parameters live in the request attributes. Read query parameters from
+`$request->query`. Validate input according to your application rules.
 
-An attributed route handler must:
-
-- Be a public, non-static method.
-- Declare exactly one parameter of type `Request`.
-- Accept a non-nullable request parameter.
-- Not accept the request by reference or as a variadic parameter.
-- Declare a non-nullable return type of `Response` or one of its subclasses.
-
-Untyped parameters, untyped return values, union types, and intersection types are not supported.
-
-Invalid handler signatures result in an `InvalidRouteHandlerException` when the route definitions are consumed.
-
-### Inheritance
-
-Route discovery follows PHP's native method inheritance behavior.
-
-- Inherited public methods retain their route attributes.
-- Overridden methods without a route attribute are not registered as routes.
-- Overridden methods with a new route attribute use the new declaration.
-
-Route attributes are not automatically merged with declarations from parent classes.
-
-### Discovery order
-
-Route definitions are yielded in the order returned by PHP Reflection.
-
-NomadRelay does not currently guarantee a specific discovery order for attributed routes. Developers should avoid
-overlapping route patterns that depend on a particular registration order.
-
-Explicit route priorities may be introduced in the future if a concrete requirement arises.
-
-### Validation responsibilities
-
-The `AttributeRouteReader` validates handler signatures.
-
-Route name uniqueness and HTTP method conflicts are validated separately by the routing layer.
-
-This separation keeps attribute discovery independent of route collection validation and HTTP request matching.
-
-## HTTP modules
-
-The `AbstractHttpModule` class provides a convenient foundation for modules exposing HTTP routes.
-
-It implements both `ModuleInterface` and `RoutesProviderInterface`, allowing HTTP modules to participate in the module
-lifecycle and provide route definitions to the routing system.
-
-### Example
+## Define a route outside a module
 
 ```php
-use NomadRelay\Attribute\Routing\Route;
-use NomadRelay\Modules\AbstractHttpModule;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use NomadRelay\Routing\RouteDefinition;
+use NomadRelay\Routing\Router;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
-final class StatusModule extends AbstractHttpModule
-{
-    #[Route('example.status', '/api/status', ['GET'])]
-    public function status(Request $request): JsonResponse
-    {
-        return new JsonResponse(['status' => 'ok']);
-    }
-}
+$route = new RouteDefinition(
+    name: 'app.station',
+    path: '/stations/{id}',
+    methods: ['GET'],
+    handler: static fn (Request $request): Response => new Response(
+        $request->attributes->getString('id'),
+        200,
+        ['Content-Type' => 'text/plain'],
+    ),
+);
+
+$router = new Router(modules: [], applicationRoutes: [$route]);
+$path = $router->generateUri('app.station', ['id' => 42, 'unit' => 'C']);
+// /stations/42?unit=C
 ```
 
-### Module lifecycle
+Use `$factory->create($registry, applicationRoutes: [$route])` to include
+the route in the HTTP pipeline. The standalone router above illustrates
+path generation without an active request. Missing route names or required
+parameters raise Symfony routing exceptions.
 
-The default `load()` implementation performs no initialization.
+## Handler and discovery rules
 
-Subclasses may override this method when module-specific initialization is required.
+`AttributeRouteReader` binds each handler to its module instance. Declare a
+public, non-static method with exactly one non-nullable `Request` parameter
+passed by value and a non-nullable `Response` return type or subclass.
+Variadic, reference, union and intersection signatures are unsupported.
+An invalid signature raises `InvalidRouteHandlerException` when the
+definitions are consumed.
 
-### Route discovery
+Inherited public methods retain their attributes. An override supplies its
+own attributes. An undecorated override drops the inherited route.
+Avoid depending on reflection order for overlapping patterns.
 
-The `routes()` method delegates route discovery and handler validation to `AttributeRouteReader`.
+## Matching and conflicts
 
-Handlers are bound to the current module instance, allowing access to module properties and constructor-injected
-dependencies.
+The router collects application routes first, then providers in module
+registration order. It collects and validates definitions on each call to
+`routes()`, `handle()` or `generateUri()`. Keep route providers repeatable.
 
-Modules without attributed methods provide an empty collection of route definitions.
+| Condition | Outcome |
+| --- | --- |
+| Unknown path | HTTP 404 with `{"error":"Not found"}` |
+| Known path, unsupported method | HTTP 405 with an `Allow` header |
+| Duplicate route name | `DuplicateRouteNameException` |
+| Equivalent path and overlapping methods | `ConflictingRouteException` |
 
-Invalid handler signatures propagate an `InvalidRouteHandlerException` when the route definitions are consumed.
+Methods are uppercased. An empty list matches any method. GET also covers
+HEAD. Two GET definitions for `/stations/{id}` and `/stations/{slug}` conflict
+because the validator ignores simple placeholder names. It does not prove
+that every pair of distinct patterns is disjoint.
 
-### Design considerations
-
-Extending `AbstractHttpModule` is optional. Developers may implement the module and routing contracts directly.
-
-The class does not introduce additional lifecycle management, route caching, or dependency resolution.
+[Inspect routes from the console](console.md) · [Register modules](modules.md)

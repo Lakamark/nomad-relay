@@ -16,6 +16,12 @@ Before contributing, familiarize yourself with the project architecture and deve
 - [Architecture overview](docs/architecture/README.md)
 - [Testing infrastructure](docs/testing.md)
 
+For a change to application assembly, start with the
+[consumer tutorial](docs/getting-started.md) and the
+[container contract](docs/architecture/container.md). The
+[consumer lab](scripts/README.md) exercises committed Core files from a
+separate Composer project.
+
 ## Development environment
 
 The development environment requires:
@@ -181,14 +187,18 @@ Do not introduce a dependency when existing infrastructure already provides an a
 
 ## Documentation
 
-Update the documentation when a contribution changes public behavior, architectural responsibilities, extension
-contracts, or development workflows.
+Write developer documentation in English. Keep the root README runnable
+from a fresh checkout. Put application examples in the
+[walkthrough](docs/getting-started.md), component contracts in
+[architecture](docs/architecture/README.md) and contributor workflows in
+[testing](docs/testing.md). Update the [index](docs/README.md) when adding
+a page.
 
-Use Mermaid diagrams when they help explain component relationships, execution sequences, or lifecycle transitions.
+Check example imports, named arguments and expected outputs against the
+implementation. Keep planned Skeleton choices separate from current Core
+behavior. Keep abandoned prototypes out of developer guides.
 
-Documentation must distinguish implemented functionality from planned functionality.
-
-Do not document unsupported behavior as an existing guarantee.
+See [continuous integration](docs/testing.md#continuous-integration) for the automated checks on pull requests.
 
 ## Pull requests
 

@@ -1,334 +1,121 @@
 # NomadRelay Core
 
-NomadRelay Core is a lightweight, modular PHP library for building local dashboard applications.
+*Give existing devices a second life.*
 
-Its goal is to provide a flexible backend foundation for local-first applications, allowing existing devices to display
-household information and perform simple actions without relying on cloud services.
+[![Core CI on main](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
+![PHP 8.4.1 or later in 8.x](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Alpha](https://img.shields.io/badge/status-alpha-orange)
+![PHPStan level max](https://img.shields.io/badge/PHPStan-level%20max-345995)
 
-**Give existing devices a second life.**
+> [!WARNING]
+> **NomadRelay Core is in alpha.** We do not recommend using it in production.
+> Public APIs and configuration may change without backward compatibility.
 
-## Project status
+Build a modular PHP backend for a local dashboard. A module can expose HTTP
+routes, use application services through constructor injection and run
+initialization code when the kernel boots. Console commands can use the
+same service definitions independently of HTTP.
 
-NomadRelay Core is currently under active development.
+Your application chooses the entry points, enabled modules, configuration
+and storage. You can start with a single PHP file and no database.
 
-The library builds upon the original NomadRelay proof of concept. Components are being progressively integrated,
-reviewed, and tested to establish a reliable and reusable foundation.
+[Installation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/installation.md) · [Public API](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md) · [Troubleshooting](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/troubleshooting.md)
 
-Public APIs, module contracts, and internal architecture may change during development.
+## Try a route
 
-## Project vision
+With PHP `^8.4.1`, Composer and Git, clone the repository and install its
+runtime dependencies. Use a fresh checkout for this example.
 
-NomadRelay Core provides reusable PHP infrastructure without imposing a specific application structure, frontend
-technology, or dependency injection container implementation.
-
-The official NomadRelay Skeleton is intended to provide a starting point for building applications with the Core.
-Developers remain free to build their own applications using the public PHP API without relying on the official
-Skeleton.
-
-```mermaid
-flowchart TD
-    Official[Official NomadRelay Skeleton - planned] --> Core[NomadRelay Core]
-    Custom[Custom application] --> Core
-    Core --> Application[Application infrastructure]
-    Core --> Modules[Module system]
-    Core --> HTTP[HTTP infrastructure]
-    Core --> Routing[Routing]
-    Core --> Console[Console infrastructure]
-    Core --> Generator[Generation infrastructure]
+```sh
+git clone https://github.com/Lakamark/nomad-relay-core.git
+cd nomad-relay-core
+composer install --no-dev
 ```
 
-## Design principles
-
-- Lightweight and modular architecture.
-- Local-first operation.
-- Clear separation between the library and consuming applications.
-- Extensibility through community modules.
-- Independence from frontend technologies.
-- Explicit dependency injection.
-- Interoperability through established PHP standards.
-- Testability and maintainability.
-- Minimal unnecessary abstractions.
-
-## Implemented capabilities
-
-### Application infrastructure
-
-- Application kernel and module lifecycle management.
-- Built-in and community module definitions.
-- Module registration, activation, and loading.
-- PSR-11 container interoperability.
-- Public application assembly through `ApplicationFactory`.
-- Explicit and automatic kernel booting.
-
-### HTTP infrastructure
-
-- PSR-7 HTTP message interoperability.
-- PSR-15 middleware and request handlers.
-- PSR-17 HTTP message factory integration.
-- Symfony HttpFoundation message conversion.
-- Ordered middleware pipeline.
-- Single-use downstream delegation.
-- Built-in and community middleware definitions.
-- Community middleware validation.
-- Request identifier generation and correlation.
-- Independent HTTP error boundaries.
-- PSR-3 error reporting.
-
-### Routing
-
-- Application and module route collection.
-- Attribute-based HTTP module routing.
-- Route identifier and conflict validation.
-- Dynamic route parameters.
-- URI generation.
-- HTTP request dispatching.
-- HTTP 404 and 405 responses.
-
-### Console infrastructure
-
-- Public console application assembly through `ConsoleFactory`.
-- Native Symfony commands, custom commands, and aliases.
-- Lazy command loading through `CommandLoaderInterface`.
-- PSR-11 interoperability through Symfony `ContainerCommandLoader`.
-- Validation of declared names and detectable command conflicts.
-- Built-in `module:list` command for inspecting registered modules.
-- Built-in `route:list` command for inspecting validated route definitions.
-- Built-in `make:module` command for generating Community module scaffolding.
-
-### Generation infrastructure
-
-- Exclusive file creation without overwriting existing files.
-- Automatic creation of destination directories.
-- Community module scaffolding using Twig templates.
-- Module name, namespace, and destination directory validation.
-- Explicit destination and template configuration.
-- Reusable generators independent of the console infrastructure.
-
-## Planned capabilities
-
-The following capabilities are planned but are not yet provided as complete public infrastructure:
-
-- Additional built-in console commands.
-- SQLite persistence infrastructure.
-- Database migration management.
-- Module-specific database migrations.
-- Built-in modules for system information, user profiles, and date and time.
-- Official NomadRelay Skeleton.
-
-Future capabilities will be introduced progressively as their requirements and public contracts are established.
-
-## Project architecture
-
-NomadRelay Core provides the reusable PHP backend foundation.
-
-```mermaid
-flowchart TD
-    Consumer[Consuming application] --> Factory[ApplicationFactory]
-    Consumer --> ConsoleFactory
-    subgraph Core[NomadRelay Core]
-        ConsoleFactory --> Console[Symfony Console Application]
-        Console --> Validator[ValidatingCommandLoader - optional]
-        Factory --> App[Application]
-        Factory --> Loader[ModuleLoader]
-        Factory --> Router[Router]
-        Factory --> Pipeline[HttpPipeline]
-        App --> Kernel[Kernel]
-        App --> Pipeline
-        Kernel --> Loader
-        Loader --> Modules[Module instances]
-        Router --> Modules
-        Pipeline --> Handler[RouterRequestHandler]
-        Handler --> Router
-    end
-```
-
-The Core is responsible for reusable application infrastructure, component composition, lifecycle management, and
-extension contracts.
-
-Application configuration, entry points, community module selection, local data, and frontend assets belong to the
-consuming application.
-
-The Core does not require the official Skeleton.
-
-## Application assembly
-
-`ApplicationFactory` provides the standard mechanism for assembling a NomadRelay application.
-
-The following example assumes an existing PSR-11 container and uses Nyholm PSR-7 factories.
+Save this as `hello.php` beside `composer.json`. It sends a request in the
+same PHP process, so you can inspect the response without a web server.
 
 ```php
+<?php
+
+declare(strict_types=1);
+
 use NomadRelay\Application\ApplicationFactory;
-use NomadRelay\Modules\ModuleLoaderFactory;
+use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Modules\ModuleRegistry;
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Container\ContainerInterface;
+use NomadRelay\Routing\RouteDefinition;
+use Psr\Http\Message\ServerRequestFactoryInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
-/** @var ContainerInterface $container */
+require __DIR__ . '/vendor/autoload.php';
 
-$httpFactory = new Psr17Factory();
-
-$factory = new ApplicationFactory(
-    moduleLoaderFactory: new ModuleLoaderFactory($container),
-    responseFactory: $httpFactory,
-    streamFactory: $httpFactory,
-    uploadedFileFactory: $httpFactory,
-    serverRequestFactory: $httpFactory,
-);
-
-$application = $factory->create(
-    registry: new ModuleRegistry(),
-);
-```
-
-The application is assembled without booting its kernel.
-
-The kernel can be booted explicitly:
-
-```php
-$application->boot();
-```
-
-Alternatively, the standard HTTP pipeline automatically boots the kernel when required.
-
-```php
-$request = $httpFactory->createServerRequest('GET', '/');
-$response = $application->handle($request);
-```
-
-This example uses an empty module registry and does not register application routes. The request therefore produces an
-HTTP 404 response.
-
-The consuming application remains responsible for constructing its container, registering modules and routes, obtaining
-incoming HTTP requests, and emitting responses.
-
-See the [application architecture documentation](docs/architecture/application.md) for additional details.
-
-## Standard HTTP pipeline
-
-Applications assembled through `ApplicationFactory` use the following middleware composition:
-
-```mermaid
-flowchart TD
-    App[Application] --> Pipeline[HttpPipeline]
-    Pipeline --> Outer[Outer ErrorMiddleware]
-    Outer --> ID[RequestIdMiddleware]
-    ID --> Inner[Inner ErrorMiddleware]
-    Inner --> Boot[KernelBootMiddleware]
-    Boot --> Community[Community middleware - optional]
-    Community --> Handler[RouterRequestHandler]
-    Handler --> Router[Router]
-```
-
-Community middleware executes in its supplied order after the built-in middleware.
-
-Middleware validation and single-use delegation provide execution safeguards but do not constitute a security sandbox.
-
-See the [HTTP infrastructure documentation](docs/architecture/http.md) for execution guarantees and limitations.
-
-## Console assembly
-
-`ConsoleFactory` assembles a native Symfony Console application independently of the HTTP application and kernel.
-
-```php
-use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
-use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
-use NomadRelay\Console\ConsoleFactory;
-use NomadRelay\Modules\ModuleRegistry;
-
-use NomadRelay\Routing\Router;
-
-$registry = new ModuleRegistry();
-$router = new Router(modules: []);
-
-$console = (new ConsoleFactory())->create(
-    name: 'NomadRelay',
-    version: '0.1.0',
-    commands: [
-        new ModuleListCommand(registry: $registry),
-        new RouteListCommand(router: $router),
+$container = new ContainerFactory()->create();
+$application = $container->get(ApplicationFactory::class)->create(
+    registry: $container->get(ModuleRegistry::class),
+    applicationRoutes: [
+        new RouteDefinition(
+            name: 'app.status',
+            path: '/status',
+            methods: ['GET'],
+            handler: static fn (Request $request): Response => new Response('Ready'),
+        ),
     ],
 );
 
-$console->run();
+$request = $container->get(ServerRequestFactoryInterface::class)
+    ->createServerRequest('GET', '/status');
+
+$response = $application->handle($request);
+printf("%d %s\n", $response->getStatusCode(), (string) $response->getBody());
 ```
 
-The consuming project owns the console entry point and execution. Built-in commands are registered explicitly.
-The example uses an empty registry and router; `module:list` and `route:list` report that no modules or routes are
-registered, respectively. Custom commands and an optional command loader can be supplied during assembly.
-See [Console architecture](docs/architecture/console.md) for validation rules and
-limitations.
+Run `php hello.php`. Expect `200 Ready`. Change the path in the request to
+`/missing` to see a 404. In a web application, the host creates the incoming
+PSR-7 request and emits the returned response.
 
-The Core also provides `make:module` for generating Community module
-scaffolding. This command requires an explicitly configured
-`ModuleGenerator`, destination directory, base namespace, and Twig
-template environment.
+## Build an application
 
-Generated modules are not automatically registered or enabled.
-The consuming application remains responsible for PSR-4 namespace
-configuration and module registration.
+[Create a separate Composer project](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/getting-started.md) and expose one
+greeting service through a module and a console command.
 
-See [Generator architecture](docs/architecture/generator.md) for
-generation contracts, template configuration, and filesystem limitations.
+| Task | Start here |
+| --- | --- |
+| Bind an interface, configure a scalar or replace the default logger | [Container](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/container.md) |
+| Choose which modules run and in what order | [Modules](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/modules.md) |
+| Define routes, read parameters and generate paths | [Routing](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/routing.md) |
+| Add middleware and trace errors | [HTTP](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/http.md) |
+| Register commands or generate a module | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |
+| Reject ambiguous local timestamps | [Date and time](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/datetime.md) |
 
-## Requirements
+PHP-DI provides the default PSR-11 container. Applications with an existing
+container can [assemble the HTTP application directly](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/application.md).
+Core supplies no database connection, migration runner or environment loader.
+See [application responsibilities](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/persistence.md).
 
-- PHP compatible with the version constraints defined in `composer.json`.
-- Composer.
-- PHP extensions required by the installed dependencies.
+## NomadRelay ecosystem
 
-SQLite persistence is a planned capability. The PDO SQLite extension will be required when using SQLite-based
-persistence.
+Core works independently. Two companion projects are planned.
 
-## Documentation
+| Project | Status | Role |
+| --- | --- | --- |
+| Core | Implemented | Modular PHP runtime, HTTP routing and console infrastructure |
+| Toolkit | Planned | Installation, diagnostics and maintenance tools |
+| Skeleton | Planned | Starter application with a shared bootstrap and configurable defaults |
 
-Start with the [documentation overview](docs/README.md).
+See the [ecosystem guide](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/ecosystem.md) for the proposed dependencies
+and how administration tools would work in production.
 
-| Document                                                     | Description                                                                |
-|--------------------------------------------------------------|----------------------------------------------------------------------------|
-| [Architecture overview](docs/architecture/README.md)         | Core architecture and component responsibilities.                          |
-| [Application architecture](docs/architecture/application.md) | Application assembly, lifecycle, and dependency consistency.               |
-| [HTTP infrastructure](docs/architecture/http.md)             | Middleware, delegation, request correlation, and error handling.           |
-| [Routing](docs/architecture/routing.md)                      | Route collection, validation, and request dispatching.                     |
-| [Console architecture](docs/architecture/console.md)         | Console assembly, lazy loading, and validation boundaries.                 |
-| [Generator architecture](docs/architecture/generator.md)     | File generation, module scaffolding, templates, and filesystem boundaries. |
-| [Testing infrastructure](docs/testing.md)                    | Shared test tools, fixtures, assertions, and testing conventions.          |
+## Develop Core
 
-## Development
+Run `composer install` with development dependencies, then `composer check`.
+The [testing guide](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/testing.md) covers focused checks and the
+[consumer lab](https://github.com/Lakamark/nomad-relay-core/blob/main/scripts/README.md).
 
-Clone the repository and install its dependencies:
+[Documentation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/README.md) · [Contributing](https://github.com/Lakamark/nomad-relay-core/blob/main/CONTRIBUTING.md) · [MIT license](LICENSE)
 
-```sh
-composer install
-```
+[Versioning](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md#versioning) · [Changelog](https://github.com/Lakamark/nomad-relay-core/blob/main/CHANGELOG.md) · [Security policy](https://github.com/Lakamark/nomad-relay-core/blob/main/SECURITY.md)
 
-Run the complete quality checks:
-
-```sh
-composer check
-```
-
-### Development commands
-
-| Command                     | Description                                             |
-|-----------------------------|---------------------------------------------------------|
-| `composer test`             | Run the complete PHPUnit test suite.                    |
-| `composer test:unit`        | Run unit tests.                                         |
-| `composer test:integration` | Run integration tests.                                  |
-| `composer analyse`          | Run PHPStan static analysis.                            |
-| `composer lint`             | Check coding standards.                                 |
-| `composer fix`              | Automatically fix supported coding standard violations. |
-| `composer check`            | Run all quality checks.                                 |
-
-NomadRelay Core follows an incremental, test-driven development approach.
-
-## Contributing
-
-Contributions that improve reliability, maintainability, interoperability, documentation, and developer experience are
-welcome.
-
-Before contributing, read the [contribution guidelines](CONTRIBUTING.md) and familiarize yourself with the project
-architecture and testing conventions.
-
-## License
-
-NomadRelay Core is licensed under the [MIT License](LICENSE).
+The documentation links above follow the main branch on GitHub. For a
+revision-specific guide, open the source tree at the commit you installed.
