@@ -175,20 +175,28 @@ final readonly class GitRepository
     }
 
     /**
-     * Extracts the committed history of a package directory.
+     * Extracts the history of a package directory at a specific revision.
+     *
+     * The reference is resolved to a commit before extraction to ensure
+     * that all operations use the same repository snapshot.
      *
      * The resulting commit contains the package contents at its root.
      * No distribution branch is created or published.
      *
      * @param string $prefix Repository-relative package directory.
+     * @param string $reference Git reference identifying the source revision.
      *
-     * @throws InvalidArgumentException When the prefix is invalid.
+     * @throws InvalidArgumentException When the prefix or reference
+     *                                  is invalid.
      * @throws RuntimeException When the repository is shallow,
      *                          the package is missing or extraction fails.
      */
-    public function splitSubtree(string $prefix): string
-    {
+    public function splitSubtree(
+        string $prefix,
+        string $reference = 'HEAD',
+    ): string {
         $this->validateSubtreePrefix($prefix);
+        $this->validateReference($reference);
 
         if ($this->isShallowRepository()) {
             throw new RuntimeException(
@@ -196,15 +204,15 @@ final readonly class GitRepository
             );
         }
 
-        $head = $this->resolveCommit('HEAD');
+        $sourceCommit = $this->resolveCommit($reference);
 
-        $this->assertTreeObject($head . ':' . $prefix);
+        $this->assertTreeObject($sourceCommit . ':' . $prefix);
 
         $commit = $this->run(
             'subtree',
             'split',
             '--prefix=' . $prefix,
-            $head,
+            $sourceCommit,
         );
 
         if (preg_match('/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/D', $commit) !== 1) {

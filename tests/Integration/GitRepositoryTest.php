@@ -228,6 +228,64 @@ final class GitRepositoryTest extends TestCase
         );
     }
 
+    public function testSplitSubtreeSupportsHistoricalRevisions(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $reference = $repository->resolveCommit('HEAD');
+
+        $expectedTree = $repository->resolveSubtree(
+            reference: $reference,
+            prefix: 'packages/core',
+        );
+
+        $this->createFileCommit(
+            'packages/core/README.md',
+            'Updated Core package',
+        );
+
+        $commit = $repository->splitSubtree(
+            prefix: 'packages/core',
+            reference: $reference,
+        );
+
+        $this->assertSame(
+            $expectedTree,
+            $repository->resolveTree($commit),
+        );
+
+        $this->assertNotSame(
+            $repository->resolveSubtree('HEAD', 'packages/core'),
+            $repository->resolveTree($commit),
+        );
+    }
+
+    public function testSplitSubtreeDefaultsToHead(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $default = $repository->splitSubtree('packages/core');
+
+        $explicit = $repository->splitSubtree(
+            prefix: 'packages/core',
+            reference: 'HEAD',
+        );
+
+        $this->assertSame($default, $explicit);
+    }
+
+    public function testSplitSubtreeRejectsAnUnknownReference(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->splitSubtree(
+            prefix: 'packages/core',
+            reference: 'refs/heads/missing-branch',
+        );
+    }
+
     #[DataProvider('emptyReferenceProvider')]
     public function testResolveSubtreeRejectsAnEmptyReference(
         string $reference,
@@ -762,6 +820,34 @@ final class GitRepositoryTest extends TestCase
         );
 
         $repository->splitSubtree('packages/core');
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testSplitSubtreeRejectsAnEmptyReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectEmptyReference();
+
+        $repository->splitSubtree(
+            prefix: 'packages/core',
+            reference: $reference,
+        );
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testSplitSubtreeRejectsNullByteReferences(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectNullByteReference();
+
+        $repository->splitSubtree(
+            prefix: 'packages/core',
+            reference: $reference,
+        );
     }
 
     #[DataProvider('invalidSubtreePrefixProvider')]
