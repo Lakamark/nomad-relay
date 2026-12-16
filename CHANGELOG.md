@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.2 - 2026-12-16
+
+This release addresses security vulnerabilities in Symfony dependencies.
+No public API changes are introduced.
 
 ### Security
 

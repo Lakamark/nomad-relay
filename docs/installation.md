@@ -11,12 +11,12 @@
 Use PHP `^8.4.1` and Composer. In your application directory, run
 
 ```sh
-composer require lakamark/nomad-relay-core:0.1.0-alpha.1
+composer require lakamark/nomad-relay-core:0.1.0-alpha.2
 composer check-platform-reqs --no-dev
 composer show lakamark/nomad-relay-core
 ```
 
-Check that Composer lists `v0.1.0-alpha.1`. The explicit version allows this
+Check that Composer lists `v0.1.0-alpha.2`. The explicit version allows this
 alpha while keeping the default stability setting for other packages.
 Review [available versions](https://packagist.org/packages/lakamark/nomad-relay-core) and the
 [upgrade guidance](public-api.md#review-an-upgrade) before changing the constraint.
