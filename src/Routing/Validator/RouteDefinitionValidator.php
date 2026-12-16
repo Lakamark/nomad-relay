@@ -10,6 +10,8 @@ use NomadRelay\Routing\RouteDefinition;
 
 /**
  * Validates route definitions before they reach the routing engine.
+ *
+ * @internal
  */
 final class RouteDefinitionValidator
 {

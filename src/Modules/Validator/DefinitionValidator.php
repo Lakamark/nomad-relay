@@ -15,6 +15,8 @@ use ReflectionException;
  * Ensures that module identifiers follow the expected naming
  * convention and that their implementation classes satisfy
  * the module contract without requiring instantiation.
+ *
+ * @internal
  */
 final class DefinitionValidator
 {
