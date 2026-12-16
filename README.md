@@ -1,0 +1,117 @@
+# NomadRelay
+
+**Give existing devices a second life.**
+
+NomadRelay is a lightweight, modular PHP ecosystem for building
+local-first dashboards and self-hosted applications.
+
+The project aims to extend the useful life of existing devices by
+moving application logic to a local server and providing interfaces
+that can be accessed from a web browser.
+
+## Motivation
+
+Older tablets, computers and other connected devices can remain
+useful long after their original software stops receiving updates.
+
+NomadRelay explores how these devices can continue serving a purpose
+through locally hosted applications, including household dashboards,
+information displays and shared interfaces.
+
+## Design principles
+
+- Local-first operation without mandatory cloud services.
+- Modular architecture with explicit dependencies.
+- Compatibility with resource-constrained servers.
+- Independent and reusable Composer packages.
+- Application-owned configuration and infrastructure.
+- Predictable behavior through automated testing.
+- Simplicity and long-term maintainability.
+
+## Ecosystem
+
+| Project  | Responsibility                                     | Status  |
+|----------|----------------------------------------------------|---------|
+| Core     | Application foundations and modular infrastructure | Alpha   |
+| Toolkit  | Development, diagnostics and administration tools  | Planned |
+| Skeleton | Starter project with application conventions       | Planned |
+
+### Core
+
+NomadRelay Core provides the reusable foundations of the ecosystem.
+
+- Application kernel and module lifecycle.
+- Dependency injection and service configuration.
+- HTTP routing and middleware.
+- PSR-compatible HTTP infrastructure.
+- Console integration.
+- File and module generation.
+
+Core remains independent of database engines, persistence strategies
+and application-specific environment configuration.
+
+[Core repository](https://github.com/Lakamark/nomad-relay-core)
+· [Packagist](https://packagist.org/packages/lakamark/nomad-relay-core)
+
+### Toolkit
+
+NomadRelay Toolkit is planned as a collection of reusable tools for
+developers and application administrators.
+
+Its intended responsibilities include project initialization,
+configuration assistance, diagnostics, code generation and maintenance.
+
+Applications will select the tools and commands they need.
+
+### Skeleton
+
+NomadRelay Skeleton is planned as a starting point for applications
+built with Core and Toolkit.
+
+It will provide application conventions, configuration examples,
+bootstrap files and entry points that developers can customize.
+
+## Project status
+
+NomadRelay is under active development.
+
+Core is available as an alpha release for evaluation. Public APIs,
+package boundaries and application conventions may change before
+the first stable release.
+
+This monorepo is being established as the central development
+repository for the NomadRelay ecosystem. The migration of existing
+packages is in progress.
+
+## Getting started
+
+NomadRelay Core can already be installed independently using Composer.
+
+Requirements:
+
+- PHP 8.4.1 or later within the PHP 8.x series.
+- Composer 2.
+
+```sh
+composer require lakamark/nomad-relay-core:0.1.0-alpha.2
+```
+
+Read the [Core documentation](https://github.com/Lakamark/nomad-relay-core/tree/v0.1.0-alpha.2/docs)
+for installation instructions and working examples.
+
+## Development
+
+The monorepo is intended to support coordinated development across
+packages while preserving independent distribution and versioning.
+
+Each package is responsible for declaring its own dependencies and
+maintaining its public API.
+
+Development instructions and contribution guidelines will be added
+as the repository structure evolves.
+
+## License
+
+NomadRelay is distributed under the [MIT License](LICENSE).
+
+Copyright (c) 2026 LakaMark
