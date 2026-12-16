@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.1 - 2026-12-15
 
-These changes are being prepared for the first alpha. See the
+This first alpha is intended for evaluation. Public APIs may change.
+Review the
 [versioning policy](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/public-api.md#versioning) before upgrading.
 
 ### Added
