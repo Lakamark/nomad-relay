@@ -33,12 +33,6 @@ final class GitRepositoryTest extends TestCase
         }
 
         $this->directory = $directory;
-
-        $this->runGit('init', '--initial-branch=main');
-
-        $this->runGit('config', 'user.name', 'NomadRelay Tests');
-        $this->runGit('config', 'user.email', 'tests@example.com');
-        $this->runGit('config', 'commit.gpgSign', 'false');
     }
 
     protected function tearDown(): void
@@ -76,6 +70,7 @@ final class GitRepositoryTest extends TestCase
 
     public function testResolveTreeReturnsTheTreeOfAnExistingCommit(): void
     {
+        $this->initializeRepository();
         file_put_contents(
             $this->directory . DIRECTORY_SEPARATOR . 'README.md',
             "# Example package\n",
@@ -85,7 +80,7 @@ final class GitRepositoryTest extends TestCase
 
         $expectedTree = $this->runGit('write-tree');
 
-        $this->runGit('commit', '-m', 'Initial test commit');
+        $this->createCommit('Initial test commit');
 
         $repository = new GitRepository($this->directory);
 
@@ -133,6 +128,7 @@ final class GitRepositoryTest extends TestCase
 
     public function testResolveTreeRejectsAnUnknownReference(): void
     {
+        $this->initializeRepository();
         $repository = new GitRepository($this->directory);
 
         $this->expectException(RuntimeException::class);
@@ -205,13 +201,14 @@ final class GitRepositoryTest extends TestCase
 
     public function testResolveCommitReturnsTheCommitIdentifier(): void
     {
+        $this->initializeRepository();
         file_put_contents(
             $this->directory . DIRECTORY_SEPARATOR . 'README.md',
             "# Example package\n",
         );
 
         $this->runGit('add', 'README.md');
-        $this->runGit('commit', '-m', 'Initial test commit');
+        $this->createCommit('Initial test commit');
 
         $expectedCommit = $this->runGit('rev-parse', 'HEAD');
 
@@ -225,6 +222,7 @@ final class GitRepositoryTest extends TestCase
 
     public function testResolveCommitRejectsAnUnknownReference(): void
     {
+        $this->initializeRepository();
         $repository = new GitRepository($this->directory);
 
         $this->expectException(RuntimeException::class);
@@ -235,6 +233,8 @@ final class GitRepositoryTest extends TestCase
 
     public function testResolveCommitRejectsATreeObject(): void
     {
+        $this->initializeRepository();
+
         file_put_contents(
             $this->directory . DIRECTORY_SEPARATOR . 'README.md',
             "# Example package\n",
@@ -256,6 +256,8 @@ final class GitRepositoryTest extends TestCase
     public function testResolveCommitRejectsUnknownOptionLikeReferences(
         string $reference,
     ): void {
+        $this->initializeRepository();
+
         $repository = new GitRepository($this->directory);
 
         $this->expectException(RuntimeException::class);
@@ -324,6 +326,8 @@ final class GitRepositoryTest extends TestCase
     public function testResolveTreeRejectsUnknownOptionLikeReferences(
         string $reference,
     ): void {
+        $this->initializeRepository();
+
         $repository = new GitRepository($this->directory);
 
         $this->expectException(RuntimeException::class);
@@ -368,5 +372,34 @@ final class GitRepositoryTest extends TestCase
         yield 'line feed' => ["\n"];
         yield 'carriage return' => ["\r"];
         yield 'mixed whitespace' => [" \t\r\n "];
+    }
+
+    /**
+     * Initializes an isolated Git repository for tests that require
+     * an existing repository.
+     */
+    private function initializeRepository(): void
+    {
+        $this->runGit('init', '--initial-branch=main');
+    }
+
+    /**
+     * Creates a commit from staged files using a temporary test identity.
+     *
+     * The configuration applies only to the current Git command.
+     */
+    private function createCommit(string $message): void
+    {
+        $this->runGit(
+            '-c',
+            'user.name=NomadRelay Tests',
+            '-c',
+            'user.email=tests@example.com',
+            '-c',
+            'commit.gpgSign=false',
+            'commit',
+            '-m',
+            $message,
+        );
     }
 }
