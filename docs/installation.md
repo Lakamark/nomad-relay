@@ -6,21 +6,29 @@
 > If you deploy it, commit your application’s `composer.lock`, test updates in
 > staging and keep the previous deployment available for rollback.
 
-Use PHP `^8.4.1`, Composer and Git. Run `php -v` and `composer --version`
-in the terminal that will run your application. Composer checks extensions
-against the dependencies selected for your project.
+## Install from Packagist
 
-## Choose a starting point
+Use PHP `^8.4.1` and Composer. In your application directory, run
 
-| Goal | Where to run Composer | Next step |
-| --- | --- | --- |
-| Try one HTTP route | A fresh Core checkout | [Run the single-file example](../README.md#try-a-route) |
-| Build your own application | Your application directory | [Install the local library](getting-started.md#1-install-core-in-a-sibling-project) |
-| Contribute to Core | The Core repository | [Run the development checks](#contribute-to-core) |
+```sh
+composer require lakamark/nomad-relay-core:0.1.0-alpha.1
+composer check-platform-reqs --no-dev
+composer show lakamark/nomad-relay-core
+```
+
+Check that Composer lists `v0.1.0-alpha.1`. The explicit version allows this
+alpha while keeping the default stability setting for other packages.
+Review [available versions](https://packagist.org/packages/lakamark/nomad-relay-core) and the
+[upgrade guidance](public-api.md#review-an-upgrade) before changing the constraint.
+
+Try [one HTTP route](../README.md#try-a-route) in the same directory.
+For a new project with its own services, follow the
+[HTTP and console walkthrough](getting-started.md).
 
 ## Use a local checkout
 
-From the parent directory where you want to work, run the following once.
+To test local Core changes, start from the parent directory for both projects.
+This alternative requires Git.
 
 ```sh
 git clone https://github.com/Lakamark/nomad-relay-core.git
@@ -28,9 +36,30 @@ mkdir dashboard
 cd dashboard
 ```
 
-Create the [walkthrough manifest](getting-started.md#1-install-core-in-a-sibling-project)
-in this empty directory. It maps the sibling checkout to a local Composer
-package. Then install the runtime dependencies.
+Save this as `composer.json` inside `dashboard`. The `dev-local` version
+exists only in this path repository.
+
+```json
+{
+    "name": "example/dashboard",
+    "type": "project",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../nomad-relay-core",
+            "options": {
+                "symlink": false,
+                "versions": { "lakamark/nomad-relay-core": "dev-local" }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.4.1",
+        "lakamark/nomad-relay-core": "dev-local"
+    },
+    "autoload": { "psr-4": { "App\\": "src/" } }
+}
+```
 
 ```sh
 composer install --no-dev
@@ -41,15 +70,6 @@ The example copies Core into the application's vendor directory.
 If you edit the sibling checkout, run `composer reinstall lakamark/nomad-relay-core`
 from the application to refresh that copy. Review dependency changes
 separately if the package requirements changed.
-
-## After a release is available on Packagist
-
-For a new application, select a published version compatible with your PHP
-runtime. Require `lakamark/nomad-relay-core` with an explicit version
-constraint in the application manifest and keep its `App\\` PSR-4 mapping.
-The walkthrough's `dev-local` label and path repository belong only to the
-local setup. Follow the [pre-release guidance](public-api.md#before-a-stable-release)
-when evaluating an alpha.
 
 ## Contribute to Core
 
