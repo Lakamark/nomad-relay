@@ -55,6 +55,41 @@ final readonly class GitRepository
     }
 
     /**
+     * Resolves the Git tree of a directory at a specific revision.
+     *
+     * The reference is resolved to a commit before inspecting the
+     * directory to ensure a consistent repository snapshot.
+     *
+     * @param string $reference Git reference identifying the revision.
+     * @param string $prefix Repository-relative directory path.
+     *
+     * @throws InvalidArgumentException When the reference or prefix
+     *                                  is invalid.
+     * @throws RuntimeException When Git cannot resolve the revision,
+     *                          the directory is missing or the resolved
+     *                          object is not a tree.
+     */
+    public function resolveSubtree(
+        string $reference,
+        string $prefix,
+    ): string {
+        $this->validateSubtreePrefix($prefix);
+
+        $commit = $this->resolveCommit($reference);
+
+        $object = $this->run(
+            'rev-parse',
+            '--verify',
+            '--end-of-options',
+            $commit . ':' . $prefix,
+        );
+
+        $this->assertTreeObject($object);
+
+        return $object;
+    }
+
+    /**
      * Resolves a Git reference to its full commit identifier.
      *
      * The reference must resolve to a commit object.
@@ -163,17 +198,7 @@ final readonly class GitRepository
 
         $head = $this->resolveCommit('HEAD');
 
-        $type = $this->run(
-            'cat-file',
-            '-t',
-            $head . ':' . $prefix,
-        );
-
-        if ($type !== 'tree') {
-            throw new RuntimeException(
-                'The Git subtree prefix must reference a directory.',
-            );
-        }
+        $this->assertTreeObject($head . ':' . $prefix);
 
         $commit = $this->run(
             'subtree',
@@ -269,6 +294,29 @@ final readonly class GitRepository
         }
 
         return $result['output'];
+    }
+
+    /**
+     * Verifies that a Git object resolves to a directory tree.
+     *
+     * @param string $object Git object identifier or revision expression.
+     *
+     * @throws RuntimeException When the object cannot be resolved
+     *                          or does not represent a tree.
+     */
+    private function assertTreeObject(string $object): void
+    {
+        $type = $this->run(
+            'cat-file',
+            '-t',
+            $object,
+        );
+
+        if ($type !== 'tree') {
+            throw new RuntimeException(
+                'The Git subtree prefix must reference a directory.',
+            );
+        }
     }
 
     /**

@@ -134,6 +134,145 @@ final class GitRepositoryTest extends TestCase
         });
     }
 
+    public function testResolveSubtreeReturnsThePackageTree(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository($this->directory);
+
+        $commit = $repository->resolveCommit('HEAD');
+
+        $expectedTree = $this->runGit(
+            'rev-parse',
+            $commit . ':packages/core',
+        );
+
+        $this->assertSame(
+            $expectedTree,
+            $repository->resolveSubtree(
+                reference: $commit,
+                prefix: 'packages/core',
+            ),
+        );
+    }
+
+    public function testResolveSubtreePreservesHistoricalContents(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $commit = $repository->resolveCommit('HEAD');
+
+        $expectedTree = $this->runGit(
+            'rev-parse',
+            $commit . ':packages/core',
+        );
+
+        $this->createFileCommit(
+            'packages/core/README.md',
+            'Updated Core package',
+        );
+
+        $this->assertSame(
+            $expectedTree,
+            $repository->resolveSubtree(
+                reference: $commit,
+                prefix: 'packages/core',
+            ),
+        );
+
+        $this->assertNotSame(
+            $expectedTree,
+            $repository->resolveSubtree(
+                reference: 'HEAD',
+                prefix: 'packages/core',
+            ),
+        );
+    }
+
+    public function testResolveSubtreeRejectsAMissingPackage(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->resolveSubtree(
+            reference: 'HEAD',
+            prefix: 'packages/missing',
+        );
+    }
+
+    public function testResolveSubtreeRejectsAFile(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIs(
+            'The Git subtree prefix must reference a directory.',
+        );
+
+        $repository->resolveSubtree(
+            reference: 'HEAD',
+            prefix: 'packages/core/README.md',
+        );
+    }
+
+    public function testResolveSubtreeRejectsAnUnknownReference(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->resolveSubtree(
+            reference: 'refs/heads/missing-branch',
+            prefix: 'packages/core',
+        );
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testResolveSubtreeRejectsAnEmptyReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectEmptyReference();
+
+        $repository->resolveSubtree(
+            reference: $reference,
+            prefix: 'packages/core',
+        );
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testResolveSubtreeRejectsNullByteReferences(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectNullByteReference();
+
+        $repository->resolveSubtree(
+            reference: $reference,
+            prefix: 'packages/core',
+        );
+    }
+
+    #[DataProvider('invalidSubtreePrefixProvider')]
+    public function testResolveSubtreeRejectsInvalidPrefixes(
+        string $prefix,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'Invalid Git subtree prefix.',
+        );
+
+        $repository->resolveSubtree(
+            reference: 'HEAD',
+            prefix: $prefix,
+        );
+    }
+
     #[DataProvider('emptyReferenceProvider')]
     public function testResolveTreeRejectsAnEmptyReference(
         string $reference,
