@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+namespace NomadRelay\Monorepo\Tests\Integration;
+
+use InvalidArgumentException;
+use NomadRelay\Monorepo\Distribution\GitRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use FilesystemIterator;
+
+final class GitRepositoryTest extends TestCase
+{
+    private string $directory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $directory = sys_get_temp_dir()
+            . DIRECTORY_SEPARATOR
+            . 'nomadrelay-git-'
+            . bin2hex(random_bytes(16));
+
+        if (!mkdir($directory, 0700)) {
+            throw new RuntimeException(
+                'Unable to create the temporary Git repository directory.',
+            );
+        }
+
+        $this->directory = $directory;
+
+        $this->runGit('init', '--initial-branch=main');
+
+        $this->runGit('config', 'user.name', 'NomadRelay Tests');
+        $this->runGit('config', 'user.email', 'tests@example.com');
+        $this->runGit('config', 'commit.gpgSign', 'false');
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->directory) && is_dir($this->directory)) {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator(
+                    $this->directory,
+                    FilesystemIterator::SKIP_DOTS,
+                ),
+                RecursiveIteratorIterator::CHILD_FIRST,
+            );
+
+            foreach ($iterator as $item) {
+                $path = $item->getPathname();
+
+                if ($item->isDir() && !$item->isLink()) {
+                    rmdir($path);
+
+                    continue;
+                }
+
+                if (PHP_OS_FAMILY === 'Windows' && !$item->isLink()) {
+                    chmod($path, 0666);
+                }
+
+                unlink($path);
+            }
+
+            rmdir($this->directory);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testResolveTreeReturnsTheTreeOfAnExistingCommit(): void
+    {
+        file_put_contents(
+            $this->directory . DIRECTORY_SEPARATOR . 'README.md',
+            "# Example package\n",
+        );
+
+        $this->runGit('add', 'README.md');
+
+        $expectedTree = $this->runGit('write-tree');
+
+        $this->runGit('commit', '-m', 'Initial test commit');
+
+        $repository = new GitRepository($this->directory);
+
+        self::assertSame(
+            $expectedTree,
+            $repository->resolveTree('HEAD'),
+        );
+    }
+
+    private function runGit(string ...$arguments): string
+    {
+        $process = proc_open(
+            ['git', ...$arguments],
+            [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ],
+            $pipes,
+            $this->directory,
+        );
+
+        if (!is_resource($process)) {
+            throw new RuntimeException('Unable to start Git.');
+        }
+
+        fclose($pipes[0]);
+
+        $output = stream_get_contents($pipes[1]);
+        $error = stream_get_contents($pipes[2]);
+
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $exitCode = proc_close($process);
+
+        if ($exitCode !== 0 || $output === false) {
+            throw new RuntimeException(
+                'Git command failed: ' . trim((string) $error),
+            );
+        }
+
+        return trim($output);
+    }
+
+    public function testResolveTreeRejectsAnUnknownReference(): void
+    {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->resolveTree('refs/heads/missing-branch');
+    }
+
+    public function testRejectsANonExistingDirectory(): void
+    {
+        $directory = $this->directory
+            . DIRECTORY_SEPARATOR
+            . 'missing-directory';
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git repository directory does not exist.',
+        );
+
+        new GitRepository($directory);
+    }
+
+    public function testRejectsAFileInsteadOfADirectory(): void
+    {
+        $file = $this->directory . DIRECTORY_SEPARATOR . 'example.txt';
+
+        file_put_contents($file, 'Example content');
+
+        self::assertFileExists($file);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        new GitRepository($file);
+    }
+
+    public function testResolveTreeRejectsADirectoryOutsideAGitRepository(): void
+    {
+        $directory = sys_get_temp_dir()
+            . DIRECTORY_SEPARATOR
+            . 'nomadrelay-no-git-'
+            . bin2hex(random_bytes(16));
+
+        if (!mkdir($directory, 0700)) {
+            throw new RuntimeException(
+                'Unable to create the temporary directory.',
+            );
+        }
+
+        $previousCeiling = getenv('GIT_CEILING_DIRECTORIES');
+
+        try {
+            putenv('GIT_CEILING_DIRECTORIES=' . dirname($directory));
+
+            $repository = new GitRepository($directory);
+
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+            $repository->resolveTree('HEAD');
+        } finally {
+            if ($previousCeiling === false) {
+                putenv('GIT_CEILING_DIRECTORIES');
+            } else {
+                putenv('GIT_CEILING_DIRECTORIES=' . $previousCeiling);
+            }
+
+            rmdir($directory);
+        }
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testResolveTreeRejectsAnEmptyReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not be empty.',
+        );
+
+        $repository->resolveTree($reference);
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testResolveTreeRejectsReferencesContainingNullBytes(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'The Git reference must not contain null bytes.',
+        );
+
+        $repository->resolveTree($reference);
+    }
+
+    #[DataProvider('optionLikeReferenceProvider')]
+    public function testResolveTreeRejectsUnknownOptionLikeReferences(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+        $repository->resolveTree($reference);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function optionLikeReferenceProvider(): iterable
+    {
+        yield 'help option' => ['--help'];
+        yield 'version option' => ['--version'];
+        yield 'verify option' => ['--verify'];
+        yield 'quiet option' => ['--quiet'];
+        yield 'short option' => ['-h'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function nullByteReferenceProvider(): iterable
+    {
+        yield 'null byte only' => ["\0"];
+        yield 'leading null byte' => ["\0HEAD"];
+        yield 'embedded null byte' => ["HE\0AD"];
+        yield 'trailing null byte' => ["HEAD\0"];
+        yield 'multiple null bytes' => ["HE\0AD\0"];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function emptyReferenceProvider(): iterable
+    {
+        yield 'empty string' => [''];
+        yield 'single space' => [' '];
+        yield 'multiple spaces' => ['   '];
+        yield 'tab' => ["\t"];
+        yield 'line feed' => ["\n"];
+        yield 'carriage return' => ["\r"];
+        yield 'mixed whitespace' => [" \t\r\n "];
+    }
+}
