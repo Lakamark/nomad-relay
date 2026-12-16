@@ -20,13 +20,13 @@ deprecations as failures. Inspect skips separately with
 
 The [Core CI workflow](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
 runs on pull requests targeting `main`, pushes to `main`, `ci/**`,
-`refactor/**` and `feat/**`, and manual dispatch. A push to a `doc/`
-branch alone does not trigger it. Opening or updating its pull request
+`refactor/**`, `feat/**` and `release/**`, and manual dispatch.
+A push to a `doc/` branch alone does not trigger it. Opening or updating its pull request
 against `main` does.
 
 | Runner | PHP | Checks |
 | --- | --- | --- |
-| Ubuntu | 8.4 and 8.5 | Validate Composer metadata, install locked dependencies, check platform requirements, then run PHPUnit, PHPStan and PHP_CodeSniffer through `composer check` |
+| Ubuntu | 8.4 and 8.5 | Validate Composer metadata, install locked dependencies, run `composer audit --locked` including development packages, check platform requirements, then run PHPUnit, PHPStan and PHP_CodeSniffer through `composer check` |
 | Windows PowerShell 5.1 | 8.5 | Run the [five consumer smoke tests](../scripts/README.md) with development dependencies excluded |
 
 The Linux jobs run independently. Inspect both jobs when a test fails.
@@ -124,8 +124,9 @@ rerun analysis. Keep the runtime guard for fixed offsets.
 
 Run the [PowerShell lab](../scripts/README.md) after committing Core changes.
 It runs five scenarios with production dependencies. The HTTP 500 in the
-logger scenario is intentional. The lab exports a selected set of paths,
-so a separate full archive check is useful when changing `.gitattributes`.
+logger scenario is intentional. The lab checks the full Git archive layout,
+installs the ZIP through Composer, audits runtime dependencies and compares
+installed files with the archive. To inspect the archive manually, run
 
 ```powershell
 $archive = Join-Path $env:TEMP ("nomadrelay-" + [guid]::NewGuid() + ".zip")
@@ -136,7 +137,8 @@ Expand-Archive -LiteralPath $archive -DestinationPath $destination
 Get-ChildItem -LiteralPath $destination -Force
 ```
 
-Expect `src`, `templates`, `composer.json`, `LICENSE` and `README.md`.
+Expect `src`, `templates`, `composer.json`, `LICENSE`, `README.md`,
+`CHANGELOG.md` and `SECURITY.md`.
 Inspect the extracted files before removing the temporary archive and directory.
 
 [Contributing](../CONTRIBUTING.md) · [Documentation](README.md)

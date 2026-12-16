@@ -4,8 +4,8 @@
 .SYNOPSIS
     Creates and tests an isolated NomadRelay Core consumer application.
 .DESCRIPTION
-    Exports committed Core files and installs the package through a local
-    Composer path repository without development dependencies.
+    Installs the full Git archive as a Composer ZIP distribution without
+    development dependencies. Checks the archive layout and installed files.
     The five smoke tests use fixtures from the lab directory next to this
     script, including local fixture changes. The lab is kept for inspection.
 .PARAMETER CorePath
@@ -17,9 +17,9 @@
 .EXAMPLE
     .\scripts\New-NomadRelayLab.ps1
 .EXAMPLE
-    .\scripts\New-NomadRelayLab.ps1 -Ref feat/container
+    .\scripts\New-NomadRelayLab.ps1 -Ref main
 .EXAMPLE
-    .\scripts\New-NomadRelayLab.ps1 -Ref c653791 -LabRoot 'C:\Labs'
+    .\scripts\New-NomadRelayLab.ps1 -Ref 46d2342 -LabRoot 'C:\Labs'
 .NOTES
     Requires Git, PHP and Composer in PATH. Each run creates a new lab.
     Composer resolves dependencies afresh, so versions may vary.
@@ -74,11 +74,10 @@ Write-Host "Core commit: $commit"
 Write-Host "Consumer: $app"
 [System.IO.Directory]::CreateDirectory($app) | Out-Null
 
-# Export only the package files required by the consumer.
+# Let Git apply the export rules from the selected commit.
 Invoke-LabCommand git @(
     '-C', $CorePath, 'archive', '--format=zip',
-    ('--output=' + $zip), $commit, '--',
-    'composer.json', 'src', 'templates'
+    ('--output=' + $zip), $commit
 )
 
 Expand-Archive -LiteralPath $zip -DestinationPath $source
@@ -94,7 +93,32 @@ if (!(Test-Path -LiteralPath $factory -PathType Leaf)) {
 )
 
 # Copy the consumer fixtures before Composer builds its autoloader.
-Copy-Item -LiteralPath (Join-Path $fixtures 'composer.json') -Destination $app
+$expected = @('src', 'templates', 'composer.json', 'LICENSE', 'README.md', 'SECURITY.md', 'CHANGELOG.md')
+$actual = Get-ChildItem -LiteralPath $source -Force -Name
+$diff = Compare-Object -ReferenceObject $expected -DifferenceObject $actual -CaseSensitive
+if ($diff) {
+    throw "Unexpected distribution layout: $($diff | Out-String)"
+}
+
+# Supply version and dist metadata to Composer without modifying the ZIP.
+$package = Get-Content -LiteralPath (Join-Path $source 'composer.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$package | Add-Member -NotePropertyName version -NotePropertyValue 'dev-lab' -Force
+$package | Add-Member -NotePropertyName dist -NotePropertyValue @{
+    type = 'zip'
+    url = ([System.Uri]$zip).AbsoluteUri
+    reference = $commit
+    shasum = (Get-FileHash -LiteralPath $zip -Algorithm SHA1).Hash.ToLowerInvariant()
+} -Force
+$manifest = Get-Content -LiteralPath (Join-Path $fixtures 'composer.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$manifest | Add-Member -NotePropertyName repositories -NotePropertyValue @(
+    @{ type = 'package'; package = $package }
+)
+[System.IO.File]::WriteAllText(
+    (Join-Path $app 'composer.json'),
+    (ConvertTo-Json -InputObject $manifest -Depth 30),
+    [System.Text.UTF8Encoding]::new($false)
+)
+
 foreach ($directory in 'src', 'bin', 'bootstrap') {
     $path = Join-Path $fixtures $directory
     if (!(Test-Path -LiteralPath $path -PathType Container)) {
@@ -113,6 +137,19 @@ try {
     )
     Invoke-LabCommand composer @('check-platform-reqs', '--no-dev')
     Invoke-LabCommand composer @('show', '--direct')
+    Invoke-LabCommand composer @('audit', '--locked', '--no-dev')
+
+    $installed = Join-Path $app 'vendor\lakamark\nomad-relay-core'
+    # Use the same expanded root for enumeration and relative paths on Windows.
+    $root = Get-Item -LiteralPath $source
+    foreach ($file in $root.EnumerateFiles('*', [System.IO.SearchOption]::AllDirectories)) {
+        $relative = $file.FullName.Substring($root.FullName.Length + 1)
+        $target = Join-Path $installed $relative
+        if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
+            throw "Installed file differs from the archive: $relative"
+        }
+    }
+    Write-Host 'Distribution layout and installed files verified.'
 
     Write-Host "`nRunning consumer smoke tests..." -ForegroundColor Cyan
 

@@ -2,7 +2,7 @@ name: Core CI
 
 on:
   push:
-    branches: [main, 'ci/**', 'refactor/**', 'feat/**']
+    branches: [main, 'ci/**', 'refactor/**', 'feat/**', 'release/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,6 +30,7 @@ jobs:
           coverage: none
       - run: composer validate --strict
       - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer audit --locked
       - run: composer check-platform-reqs
       - run: composer check
 
