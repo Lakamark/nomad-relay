@@ -1,0 +1,39 @@
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+
+# Dependencies
+node_modules/
+vendor/
+
+# Environment
+.env
+.env.*
+!.env.example
+!.env.dist
+
+# Certificates and private keys
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Logs
+*.log
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Testing
+.phpunit.cache/
+
+# Static analysis
+.phpstan.cache/
+
+# Database files
+/var/data/
+/packages/*/var/data/
