@@ -140,8 +140,10 @@ try {
     Invoke-LabCommand composer @('audit', '--locked', '--no-dev')
 
     $installed = Join-Path $app 'vendor\lakamark\nomad-relay-core'
-    foreach ($file in Get-ChildItem -LiteralPath $source -File -Recurse -Force) {
-        $relative = $file.FullName.Substring($source.Length + 1)
+    # Use the same expanded root for enumeration and relative paths on Windows.
+    $root = Get-Item -LiteralPath $source
+    foreach ($file in $root.EnumerateFiles('*', [System.IO.SearchOption]::AllDirectories)) {
+        $relative = $file.FullName.Substring($root.FullName.Length + 1)
         $target = Join-Path $installed $relative
         if ((Get-FileHash -LiteralPath $file.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
             throw "Installed file differs from the archive: $relative"
