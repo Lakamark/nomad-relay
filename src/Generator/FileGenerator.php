@@ -15,6 +15,7 @@ use Symfony\Component\Filesystem\Filesystem;
  * Accepts trusted local filesystem paths and creates missing
  * parent directories when necessary.
  *
+ * Rejects symbolic links at the destination, including dangling links.
  * Existing symbolic links and junctions in parent directories
  * are permitted.
  *
@@ -69,6 +70,13 @@ final readonly class FileGenerator
         }
 
         $this->ensureDirectory(dirname($path));
+
+        if (is_link($path)) {
+            throw new FileGenerationException(sprintf(
+                'Cannot generate a file at symbolic link "%s".',
+                $path,
+            ));
+        }
 
         $handle = @fopen($path, 'xb');
 

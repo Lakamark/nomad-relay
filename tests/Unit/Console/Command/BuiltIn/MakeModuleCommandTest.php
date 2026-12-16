@@ -27,6 +27,8 @@ final class MakeModuleCommandTest extends TestBase
             ->filesystem()
             ->createTemporaryDirectory();
 
+        // Exercise wrapping even at SymfonyStyle's maximum line length.
+        $directory = Path::join($directory, str_repeat('dashboard-', 6));
         $command = $this->createCommand($directory);
 
         $tester = $this->tools
@@ -60,10 +62,7 @@ final class MakeModuleCommandTest extends TestBase
             $result->getOutput(),
         );
 
-        $this->assertStringContainsString(
-            $expectedPath,
-            $result->getOutput(),
-        );
+        $this->assertOutputContainsPath($expectedPath, $result->getOutput());
     }
 
     public function testConfiguresRequiredModuleNameArgument(): void
@@ -160,10 +159,7 @@ final class MakeModuleCommandTest extends TestBase
                 $result->statusCode,
             );
 
-            $this->assertStringContainsString(
-                'WeatherModule.php',
-                $result->getOutput(),
-            );
+            $this->assertOutputContainsPath($path, $result->getOutput());
         } finally {
             $this->assertFileExists($path);
 
@@ -208,6 +204,17 @@ final class MakeModuleCommandTest extends TestBase
                 Path::join($directory, 'Weather'),
             );
         }
+    }
+
+    private function assertOutputContainsPath(string $path, string $output): void
+    {
+        // SymfonyStyle wraps long paths and pads each line to the terminal width.
+        $spacing = [" ", "\r", "\n"];
+
+        $this->assertStringContainsString(
+            str_replace($spacing, '', $path),
+            str_replace($spacing, '', $output),
+        );
     }
 
     /**
