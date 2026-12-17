@@ -908,6 +908,658 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         $repository->hasCommonAncestor('HEAD', $reference);
     }
 
+    public function testFetchBranchReturnsTheRemoteCommitIdentifier(): void
+    {
+        $this->initializePackageRepository();
+
+        $expectedCommit = $this->runGit('rev-parse', 'HEAD');
+
+        $destination = $this->directory
+            . DIRECTORY_SEPARATOR
+            . 'destination';
+
+        $this->runGit(
+            'init',
+            '--initial-branch=main',
+            $destination,
+        );
+
+        $repository = new GitRepository($destination);
+
+        $commit = $repository->fetchBranch(
+            remote: $this->directory,
+            branch: 'main',
+        );
+
+        $this->assertSame($expectedCommit, $commit);
+        $this->assertSame(
+            $expectedCommit,
+            $repository->resolveCommit($commit),
+        );
+    }
+
+    public function testFetchBranchSupportsNestedBranchNames(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit('switch', '-c', 'release/core');
+
+        $expected = $this->createFileCommit(
+            'README.md',
+            'Release content',
+        );
+
+        $commit = $repository->fetchBranch(
+            remote: $this->directory,
+            branch: 'release/core',
+        );
+
+        $this->assertSame($expected, $commit);
+    }
+
+    public function testFetchBranchPreservesTheCurrentBranch(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $originalCommit = $repository->resolveCommit('HEAD');
+
+        $this->createFileCommit('README.md', 'Remote changes');
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            'main',
+            $this->runGit('-C', $destination, 'branch', '--show-current'),
+        );
+
+        $this->assertSame(
+            $originalCommit,
+            $repository->resolveCommit('HEAD'),
+        );
+    }
+
+    public function testFetchBranchPreservesLocalChanges(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $file = $destination . DIRECTORY_SEPARATOR . 'README.md';
+
+        file_put_contents($file, 'Local modifications');
+
+        $this->createFileCommit('README.md', 'Remote modifications');
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            'Local modifications',
+            file_get_contents($file),
+        );
+    }
+
+    public function testFetchBranchDoesNotImportRemoteTags(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->createFileCommit('README.md', 'Tagged release');
+        $this->runGit('tag', 'v1.0.0');
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            '',
+            $this->runGit('-C', $destination, 'tag', '--list'),
+        );
+    }
+
+    public function testFetchBranchPreservesExistingLocalTags(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit('-C', $destination, 'tag', 'v1.0.0');
+
+        $original = $repository->resolveCommit('v1.0.0');
+
+        $this->createFileCommit('README.md', 'New release');
+        $this->runGit('tag', 'v1.0.0');
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            $original,
+            $repository->resolveCommit('v1.0.0'),
+        );
+    }
+
+    public function testFetchBranchDoesNotConfigureAPermanentRemote(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            '',
+            $this->runGit('-C', $destination, 'remote'),
+        );
+    }
+
+    public function testFetchBranchSupportsSuccessiveUpdates(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $first = $repository->fetchBranch($this->directory, 'main');
+
+        $expected = $this->createFileCommit(
+            'README.md',
+            'Second revision',
+        );
+
+        $second = $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertNotSame($first, $second);
+        $this->assertSame($expected, $second);
+    }
+
+    public function testFetchBranchRejectsAMissingRemoteBranch(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository(
+            $this->createFetchDestination(),
+        );
+
+        $this->expectGitFailure();
+
+        $repository->fetchBranch(
+            remote: $this->directory,
+            branch: 'missing-branch',
+        );
+    }
+
+    public function testFetchBranchRejectsAMissingRemoteRepository(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $remote = $this->directory
+            . DIRECTORY_SEPARATOR
+            . 'missing-repository';
+
+        $this->expectGitFailure();
+
+        $repository->fetchBranch($remote, 'main');
+    }
+
+    public function testFetchBranchDoesNotReturnAStaleCommitAfterFailure(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository(
+            $this->createFetchDestination(),
+        );
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->expectGitFailure();
+
+        $repository->fetchBranch(
+            $this->directory,
+            'missing-branch',
+        );
+    }
+
+    public function testFetchBranchRejectsUnsupportedRewrittenTransports(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->runGit(
+            'config',
+            '--local',
+            'url.nomadrelaytest://fixture/.insteadOf',
+            'https://example.invalid/',
+        );
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches(
+            "/transport 'nomadrelaytest' not allowed/",
+        );
+
+        $repository->fetchBranch(
+            remote: 'https://example.invalid/repository.git',
+            branch: 'main',
+        );
+    }
+
+    public function testFetchBranchRespectsExistingProtocolRestrictions(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository(
+            $this->createFetchDestination(),
+        );
+
+        $previous = getenv('GIT_ALLOW_PROTOCOL');
+
+        try {
+            putenv('GIT_ALLOW_PROTOCOL=https');
+
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessageMatches(
+                "/transport 'file' not allowed/",
+            );
+
+            $repository->fetchBranch($this->directory, 'main');
+        } finally {
+            $this->restoreEnvironmentVariable(
+                'GIT_ALLOW_PROTOCOL',
+                $previous,
+            );
+        }
+    }
+
+    public function testFetchBranchPreservesTheParentEnvironment(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository(
+            $this->createFetchDestination(),
+        );
+
+        $previousProtocols = getenv('GIT_ALLOW_PROTOCOL');
+        $previousLocale = getenv('LC_ALL');
+
+        try {
+            putenv('GIT_ALLOW_PROTOCOL=file');
+
+            $repository->fetchBranch($this->directory, 'main');
+
+            $this->assertSame('file', getenv('GIT_ALLOW_PROTOCOL'));
+            $this->assertSame($previousLocale, getenv('LC_ALL'));
+        } finally {
+            $this->restoreEnvironmentVariable(
+                'GIT_ALLOW_PROTOCOL',
+                $previousProtocols,
+            );
+
+            $this->restoreEnvironmentVariable(
+                'LC_ALL',
+                $previousLocale,
+            );
+        }
+    }
+
+    public function testFetchBranchPreservesTheParentEnvironmentAfterFailure(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository(
+            $this->createFetchDestination(),
+        );
+
+        $previousProtocols = getenv('GIT_ALLOW_PROTOCOL');
+        $previousLocale = getenv('LC_ALL');
+
+        try {
+            putenv('GIT_ALLOW_PROTOCOL=file');
+
+            try {
+                $repository->fetchBranch(
+                    $this->directory,
+                    'missing-branch',
+                );
+
+                $this->fail('Expected the Git fetch operation to fail.');
+            } catch (RuntimeException $exception) {
+                $this->assertStringStartsWith(
+                    'Git command failed:',
+                    $exception->getMessage(),
+                );
+            }
+
+            $this->assertSame('file', getenv('GIT_ALLOW_PROTOCOL'));
+            $this->assertSame($previousLocale, getenv('LC_ALL'));
+        } finally {
+            $this->restoreEnvironmentVariable(
+                'GIT_ALLOW_PROTOCOL',
+                $previousProtocols,
+            );
+
+            $this->restoreEnvironmentVariable(
+                'LC_ALL',
+                $previousLocale,
+            );
+        }
+    }
+
+    public function testFetchBranchRespectsRepositoryProtocolRestrictions(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'config',
+            '--local',
+            'protocol.file.allow',
+            'never',
+        );
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches(
+            "/transport 'file' not allowed/",
+        );
+
+        $repository->fetchBranch(
+            remote: $this->directory,
+            branch: 'main',
+        );
+    }
+
+    public function testFetchBranchRespectsDefaultProtocolRestrictions(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'config',
+            '--local',
+            'protocol.allow',
+            'never',
+        );
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches(
+            "/transport 'file' not allowed/",
+        );
+
+        $repository->fetchBranch($this->directory, 'main');
+    }
+
+    public function testFetchBranchRespectsExplicitProtocolPermission(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'config',
+            '--local',
+            'protocol.allow',
+            'never',
+        );
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'config',
+            '--local',
+            'protocol.file.allow',
+            'always',
+        );
+
+        $expected = $this->runGit('rev-parse', 'HEAD');
+
+        $commit = $repository->fetchBranch(
+            $this->directory,
+            'main',
+        );
+
+        $this->assertSame($expected, $commit);
+    }
+
+    public function testFetchBranchRespectsRestrictedUserProtocols(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'config',
+            '--local',
+            'protocol.file.allow',
+            'user',
+        );
+
+        $previous = getenv('GIT_PROTOCOL_FROM_USER');
+
+        try {
+            putenv('GIT_PROTOCOL_FROM_USER=0');
+
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessageMatches(
+                "/transport 'file' not allowed/",
+            );
+
+            $repository->fetchBranch($this->directory, 'main');
+        } finally {
+            $this->restoreEnvironmentVariable(
+                'GIT_PROTOCOL_FROM_USER',
+                $previous,
+            );
+        }
+    }
+
+    public function testFetchBranchRejectsUnknownProtocolPolicies(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'config',
+            '--local',
+            'protocol.file.allow',
+            'unknown',
+        );
+
+        $this->expectException(RuntimeException::class);
+
+        $repository->fetchBranch($this->directory, 'main');
+    }
+
+    public function testFetchBranchPreservesExistingFetchHead(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'fetch',
+            '--no-tags',
+            $this->directory,
+            'refs/heads/main',
+        );
+
+        $originalFetchHead = $repository->resolveCommit('FETCH_HEAD');
+
+        $expectedCommit = $this->createFileCommit(
+            'README.md',
+            'New remote revision',
+        );
+
+        $commit = $repository->fetchBranch(
+            remote: $this->directory,
+            branch: 'main',
+        );
+
+        $this->assertSame($expectedCommit, $commit);
+
+        $this->assertNotSame($originalFetchHead, $commit);
+
+        $this->assertSame(
+            $originalFetchHead,
+            $repository->resolveCommit('FETCH_HEAD'),
+        );
+    }
+
+    public function testFetchBranchRemovesTemporaryReferencesAfterSuccess(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            '',
+            $this->runGit(
+                '-C',
+                $destination,
+                'for-each-ref',
+                '--format=%(refname)',
+                'refs/nomadrelay/fetch/',
+            ),
+        );
+    }
+
+    public function testFetchBranchLeavesNoTemporaryReferencesAfterFailure(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        try {
+            $repository->fetchBranch(
+                $this->directory,
+                'missing-branch',
+            );
+
+            $this->fail('Expected the Git fetch operation to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringStartsWith(
+                'Git command failed:',
+                $exception->getMessage(),
+            );
+        }
+
+        $this->assertSame(
+            '',
+            $this->runGit(
+                '-C',
+                $destination,
+                'for-each-ref',
+                '--format=%(refname)',
+                'refs/nomadrelay/fetch/',
+            ),
+        );
+    }
+
+    public function testFetchBranchPreservesUnrelatedTemporaryReferences(): void
+    {
+        $this->initializePackageRepository();
+
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $existingReference = 'refs/nomadrelay/fetch/existing-operation';
+        $originalCommit = $repository->resolveCommit('HEAD');
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'update-ref',
+            $existingReference,
+            $originalCommit,
+        );
+
+        $this->createFileCommit(
+            'README.md',
+            'New remote revision',
+        );
+
+        $repository->fetchBranch($this->directory, 'main');
+
+        $this->assertSame(
+            $originalCommit,
+            $repository->resolveCommit($existingReference),
+        );
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testFetchBranchRejectsAnEmptyRemote(
+        string $remote,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $repository->fetchBranch($remote, 'main');
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testFetchBranchRejectsAnEmptyBranch(
+        string $branch,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $repository->fetchBranch($this->directory, $branch);
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testFetchBranchRejectsNullBytesInRemote(
+        string $remote,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $repository->fetchBranch($remote, 'main');
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testFetchBranchRejectsNullBytesInBranch(
+        string $branch,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $repository->fetchBranch($this->directory, $branch);
+    }
+
+
     #[DataProvider('optionLikeReferenceProvider')]
     public function testHasCommonAncestorRejectsAnOptionLikeFirstReference(
         string $reference,
@@ -970,6 +1622,71 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         );
 
         $repository->splitSubtree($prefix);
+    }
+
+    #[DataProvider('invalidBranchNameProvider')]
+    public function testFetchBranchRejectsInvalidBranchNames(
+        string $branch,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('Invalid Git branch name.');
+
+        $repository->fetchBranch($this->directory, $branch);
+    }
+
+    #[DataProvider('optionLikeReferenceProvider')]
+    public function testFetchBranchRejectsOptionLikeRemotes(
+        string $remote,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('Invalid Git remote.');
+
+        $repository->fetchBranch($remote, 'main');
+    }
+
+    #[DataProvider('invalidRemoteProvider')]
+    public function testFetchBranchRejectsInvalidRemotes(
+        string $remote,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('Invalid Git remote.');
+
+        $repository->fetchBranch($remote, 'main');
+    }
+
+    #[DataProvider('unsupportedRemoteProtocolProvider')]
+    public function testFetchBranchRejectsUnsupportedRemoteProtocols(
+        string $remote,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs(
+            'Unsupported Git remote protocol.',
+        );
+
+        $repository->fetchBranch($remote, 'main');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidRemoteProvider(): iterable
+    {
+        yield 'leading space' => [' repository'];
+        yield 'trailing space' => ['repository '];
+        yield 'leading tab' => ["\trepository"];
+        yield 'trailing tab' => ["repository\t"];
+        yield 'embedded tab' => ["repo\tsitory"];
+        yield 'line feed' => ["repo\nsitory"];
+        yield 'carriage return' => ["repo\rsitory"];
+        yield 'mixed line endings' => ["repo\r\nsitory"];
     }
 
     /**
@@ -1038,6 +1755,47 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         yield 'option-like prefix' => ['--help'];
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidBranchNameProvider(): iterable
+    {
+        yield 'single dot' => ['.'];
+        yield 'double dot' => ['..'];
+        yield 'parent traversal' => ['../main'];
+        yield 'embedded double dot' => ['release..core'];
+        yield 'leading slash' => ['/main'];
+        yield 'trailing slash' => ['main/'];
+        yield 'consecutive slashes' => ['release//core'];
+        yield 'space' => ['release core'];
+        yield 'colon' => ['main:other'];
+        yield 'asterisk' => ['release/*'];
+        yield 'question mark' => ['release?'];
+        yield 'opening bracket' => ['release[1]'];
+        yield 'backslash' => ['release\\core'];
+        yield 'tilde' => ['main~1'];
+        yield 'caret' => ['main^'];
+        yield 'reflog syntax' => ['main@{1}'];
+        yield 'lock suffix' => ['main.lock'];
+        yield 'trailing dot' => ['main.'];
+        yield 'hidden component' => ['release/.core'];
+        yield 'leading hyphen' => ['--help'];
+        yield 'fully qualified reference' => ['refs/heads/main'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsupportedRemoteProtocolProvider(): iterable
+    {
+        yield 'HTTP' => ['http://example.invalid/repository.git'];
+        yield 'Git' => ['git://example.invalid/repository.git'];
+        yield 'FTP' => ['ftp://example.invalid/repository.git'];
+        yield 'FTPS' => ['ftps://example.invalid/repository.git'];
+        yield 'unknown protocol' => ['custom://example.invalid/repository.git'];
+        yield 'uppercase HTTP' => ['HTTP://example.invalid/repository.git'];
+    }
+
     private function expectGitFailure(): void
     {
         $this->expectException(RuntimeException::class);
@@ -1058,5 +1816,50 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         $this->expectExceptionMessageIs(
             'The Git reference must not contain null bytes.',
         );
+    }
+
+    /**
+     * Creates an independent local clone without a configured remote.
+     */
+    private function createFetchDestination(): string
+    {
+        $destination = $this->directory
+            . DIRECTORY_SEPARATOR
+            . 'destination';
+
+        $this->runGit(
+            'clone',
+            '--no-local',
+            '--no-tags',
+            '--quiet',
+            $this->directory,
+            $destination,
+        );
+
+        $this->runGit(
+            '-C',
+            $destination,
+            'remote',
+            'remove',
+            'origin',
+        );
+
+        return $destination;
+    }
+
+    /**
+     * Restores an environment variable to its previous value.
+     */
+    private function restoreEnvironmentVariable(
+        string $name,
+        string|false $value,
+    ): void {
+        if ($value === false) {
+            putenv($name);
+
+            return;
+        }
+
+        putenv($name . '=' . $value);
     }
 }
