@@ -131,22 +131,41 @@ final readonly class GitRepository
         $this->validateReference($ancestor);
         $this->validateReference($descendant);
 
-        $result = $this->execute(
+        return $this->runPredicate(
             'merge-base',
             '--is-ancestor',
             '--end-of-options',
             $ancestor,
             $descendant,
         );
+    }
 
-        return match ($result['exitCode']) {
-            0 => true,
-            1 => false,
-            default => throw $this->commandFailed(
-                exitCode:  $result['exitCode'],
-                error: $result['error'],
-            ),
-        };
+    /**
+     * Determines whether two commits share a common ancestor.
+     *
+     * Related commits may belong to divergent branches while still
+     * sharing a common Git history.
+     *
+     * @param string $first First Git reference.
+     * @param string $second Second Git reference.
+     *
+     * @throws InvalidArgumentException When a reference is invalid.
+     * @throws RuntimeException When Git cannot determine whether
+     *                          a common ancestor exists.
+     */
+    public function hasCommonAncestor(
+        string $first,
+        string $second,
+    ): bool {
+        $this->validateReference($first);
+        $this->validateReference($second);
+
+        return $this->runPredicate(
+            'merge-base',
+            '--end-of-options',
+            $first,
+            $second,
+        );
     }
 
     /**
@@ -401,6 +420,30 @@ final readonly class GitRepository
         } finally {
             fclose($stderr);
         }
+    }
+
+    /**
+     * Executes a Git command whose exit code represents a boolean result.
+     *
+     * An exit code of zero indicates success, while an exit code of one
+     * indicates a negative result. Other exit codes represent failures.
+     *
+     * Only use this method for Git commands following this convention.
+     *
+     * @throws RuntimeException When Git cannot evaluate the predicate.
+     */
+    private function runPredicate(string ...$arguments): bool
+    {
+        $result = $this->execute(...$arguments);
+
+        return match ($result['exitCode']) {
+            0 => true,
+            1 => false,
+            default => throw $this->commandFailed(
+                exitCode: $result['exitCode'],
+                error: $result['error'],
+            ),
+        };
     }
 
     /**

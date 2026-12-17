@@ -766,6 +766,170 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         $repository->splitSubtree('packages/core');
     }
 
+    public function testHasCommonAncestorReturnsTrueForRelatedCommits(): void
+    {
+        $repository = $this->initializePackageRepository();
+        $first = $this->runGit('rev-parse', 'HEAD');
+
+        $this->createFileCommit(
+            'packages/core/README.md',
+            'Updated Core package',
+        );
+
+        $second = $this->runGit('rev-parse', 'HEAD');
+
+        $this->assertTrue(
+            $repository->hasCommonAncestor($first, $second),
+        );
+    }
+
+    public function testHasCommonAncestorReturnsFalseForUnrelatedCommits(): void
+    {
+        $repository = $this->initializePackageRepository();
+        $first = $this->runGit('rev-parse', 'HEAD');
+
+        $tree = $this->runGit('rev-parse', 'HEAD^{tree}');
+
+        $second = $this->runGit(
+            'commit-tree',
+            $tree,
+            '-m',
+            'Create an independent root commit',
+        );
+
+        $this->assertNotSame($first, $second);
+
+        $this->assertFalse(
+            $repository->hasCommonAncestor($first, $second),
+        );
+    }
+
+    public function testHasCommonAncestorReturnsTrueForTheSameCommit(): void
+    {
+        $repository = $this->initializePackageRepository();
+        $commit = $this->runGit('rev-parse', 'HEAD');
+
+        $this->assertTrue(
+            $repository->hasCommonAncestor($commit, $commit),
+        );
+    }
+
+    public function testHasCommonAncestorReturnsTrueForDivergentBranches(): void
+    {
+        $repository = $this->initializePackageRepository();
+        $initial = $this->runGit('rev-parse', 'HEAD');
+
+        $first = $this->createFileCommit(
+            'packages/core/README.md',
+            'First branch content',
+        );
+
+        $this->runGit('switch', '-c', 'distribution', $initial);
+
+        $second = $this->createFileCommit(
+            'packages/core/README.md',
+            'Second branch content',
+        );
+
+        $this->assertTrue(
+            $repository->hasCommonAncestor($first, $second),
+        );
+    }
+
+    public function testHasCommonAncestorRejectsAnUnknownFirstReference(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->hasCommonAncestor(
+            first: 'refs/heads/missing-branch',
+            second: 'HEAD',
+        );
+    }
+
+    public function testHasCommonAncestorRejectsAnUnknownSecondReference(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->hasCommonAncestor(
+            first: 'HEAD',
+            second: 'refs/heads/missing-branch',
+        );
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testHasCommonAncestorRejectsAnEmptyFirstReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The Git reference must not be empty.');
+
+        $repository->hasCommonAncestor($reference, 'HEAD');
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testHasCommonAncestorRejectsAnEmptySecondReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The Git reference must not be empty.');
+
+        $repository->hasCommonAncestor('HEAD', $reference);
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testHasCommonAncestorRejectsNullBytesInFirstReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The Git reference must not contain null bytes.');
+
+        $repository->hasCommonAncestor($reference, 'HEAD');
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testHasCommonAncestorRejectsNullBytesInSecondReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The Git reference must not contain null bytes.');
+
+        $repository->hasCommonAncestor('HEAD', $reference);
+    }
+
+    #[DataProvider('optionLikeReferenceProvider')]
+    public function testHasCommonAncestorRejectsAnOptionLikeFirstReference(
+        string $reference,
+    ): void {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->hasCommonAncestor($reference, 'HEAD');
+    }
+
+    #[DataProvider('optionLikeReferenceProvider')]
+    public function testHasCommonAncestorRejectsAnOptionLikeSecondReference(
+        string $reference,
+    ): void {
+        $repository = $this->initializePackageRepository();
+
+        $this->expectGitFailure();
+
+        $repository->hasCommonAncestor('HEAD', $reference);
+    }
+
     #[DataProvider('emptyReferenceProvider')]
     public function testSplitSubtreeRejectsAnEmptyReference(
         string $reference,
