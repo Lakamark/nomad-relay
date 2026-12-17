@@ -8,7 +8,8 @@ the [Core getting started guide](../../packages/core/docs/getting-started.md).
 
 ## Prerequisites
 
-- Git.
+- Git with `git subtree` available.
+- Access to `proc_open` from PHP CLI.
 - PHP 8.4.1 or later within the PHP 8.x series.
 - Composer 2.
 - PHP extensions required by the development dependencies.
@@ -23,6 +24,8 @@ the `packages/` directory.
 | Directory | Responsibility |
 | --- | --- |
 | `packages/core/` | NomadRelay Core |
+| `scripts/distribution/` | Local package extraction and verification |
+| `tests/` | Monorepo unit and integration tests |
 | `docs/` | Monorepo documentation |
 
 Each package maintains its own Composer configuration, dependencies,
@@ -33,19 +36,16 @@ development across packages.
 
 ## Install development dependencies
 
-Open a terminal at the repository root.
-
-Install the Core development dependencies.
+From the repository root, install both development environments.
 
 ```sh
+composer install
 composer install:core
 ```
 
-This command delegates dependency installation to the Core package
-and respects its existing `composer.lock` file.
-
-The root project currently provides development scripts without
-additional dependencies.
+Each command uses its own lock file. The root project installs PHPUnit
+for the distribution tools. Core keeps its dependencies under
+`packages/core/vendor/`.
 
 ## Validate the environment
 
@@ -53,6 +53,7 @@ Verify that the installed dependencies satisfy the platform
 requirements.
 
 ```sh
+composer check-platform-reqs
 composer --working-dir=packages/core check-platform-reqs
 ```
 
@@ -64,32 +65,35 @@ composer validate --strict
 
 ## Run quality checks
 
-Run the available package quality checks from the repository root.
+Run the monorepo and Core checks from the repository root.
 
 ```sh
 composer check
 ```
 
-The current workflow includes:
+Both projects validate their Composer configuration, check platform
+requirements, run PHPUnit and audit locked dependencies. Core also
+runs PHPStan and PHP_CodeSniffer.
 
-- Core Composer configuration validation.
-- PHPUnit tests.
-- PHPStan static analysis.
-- PHP coding standards verification.
-- Dependency security auditing.
+The integration tests create temporary local Git repositories.
+They exercise subtree extraction without publishing branches or tags.
 
 Some filesystem tests may be skipped when symbolic link support
 is unavailable.
 
 ## Run individual checks
 
-The root project exposes the following commands for Core development.
+Run these commands from the repository root.
 
 | Command | Purpose |
 | --- | --- |
-| `composer install:core` | Install development dependencies |
+| `composer test` | Run all monorepo tests |
+| `composer test:unit` | Run monorepo unit tests |
+| `composer test:integration` | Run monorepo integration tests |
+| `composer check:monorepo` | Run all root quality checks |
+| `composer install:core` | Install Core development dependencies |
 | `composer validate:core` | Validate the Core Composer configuration |
-| `composer test:core` | Run the complete test suite |
+| `composer test:core` | Run the Core test suite |
 | `composer analyse:core` | Run static analysis |
 | `composer lint:core` | Verify coding standards |
 | `composer audit:core` | Audit locked dependencies |
@@ -100,6 +104,12 @@ List the available Composer scripts at any time.
 ```sh
 composer run-script --list
 ```
+
+## Continuous integration
+
+Linux jobs run `composer check` with PHP 8.4 and 8.5. Windows runs
+`composer check:monorepo` with PHP 8.5. A separate Windows PowerShell
+5.1 job tests Core in an isolated consumer application.
 
 ## Working on an individual package
 

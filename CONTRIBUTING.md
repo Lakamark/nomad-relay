@@ -41,8 +41,9 @@ Contributors should have:
 - A PHP version compatible with the package being modified.
 - The PHP extensions required by its dependencies.
 
-Follow the development and testing instructions provided by each
-package.
+Follow the [local development guide](docs/development/getting-started.md)
+to install both development environments and run `composer check`.
+Consult each affected package for additional testing instructions.
 
 ## Test-driven development
 

@@ -178,8 +178,8 @@ Local migration experiments verified:
 - Independent Composer installation.
 - Consumer application behavior.
 
-Automated distribution workflows remain a separate implementation
-concern.
+Local extraction and integrity checks are implemented in
+`scripts/distribution/`. Remote publication remains manual.
 
 ## Related documentation
 
