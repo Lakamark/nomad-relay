@@ -4,70 +4,14 @@ declare(strict_types=1);
 
 namespace NomadRelay\Monorepo\Tests\Integration;
 
-use FilesystemIterator;
 use InvalidArgumentException;
 use NomadRelay\Monorepo\Distribution\GitRepository;
+use NomadRelay\Monorepo\Tests\Support\GitRepositoryTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use RuntimeException;
 
-final class GitRepositoryTest extends TestCase
+final class GitRepositoryTest extends GitRepositoryTestCase
 {
-    private string $directory;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $directory = sys_get_temp_dir()
-            . DIRECTORY_SEPARATOR
-            . 'nomadrelay-git-'
-            . bin2hex(random_bytes(16));
-
-        if (!mkdir($directory, 0700)) {
-            throw new RuntimeException(
-                'Unable to create the temporary Git repository directory.',
-            );
-        }
-
-        $this->directory = $directory;
-    }
-
-    protected function tearDown(): void
-    {
-        if (isset($this->directory) && is_dir($this->directory)) {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator(
-                    $this->directory,
-                    FilesystemIterator::SKIP_DOTS,
-                ),
-                RecursiveIteratorIterator::CHILD_FIRST,
-            );
-
-            foreach ($iterator as $item) {
-                $path = $item->getPathname();
-
-                if ($item->isDir() && !$item->isLink()) {
-                    rmdir($path);
-
-                    continue;
-                }
-
-                if (PHP_OS_FAMILY === 'Windows' && !$item->isLink()) {
-                    chmod($path, 0666);
-                }
-
-                unlink($path);
-            }
-
-            rmdir($this->directory);
-        }
-
-        parent::tearDown();
-    }
-
     public function testRejectsANonExistingDirectory(): void
     {
         $directory = $this->directory
@@ -930,117 +874,6 @@ final class GitRepositoryTest extends TestCase
         yield 'option-like prefix' => ['--help'];
     }
 
-    /**
-     * Initializes an isolated Git repository for tests that require
-     * an existing repository.
-     */
-    private function initializeRepository(): void
-    {
-        $this->runGit('init', '--initial-branch=main');
-    }
-
-    /**
-     * Creates a commit from staged files using a temporary test identity.
-     *
-     * The configuration applies only to the current Git command.
-     */
-    private function createCommit(string $message): void
-    {
-        $this->runGit(
-            '-c',
-            'user.name=NomadRelay Tests',
-            '-c',
-            'user.email=tests@example.com',
-            '-c',
-            'commit.gpgSign=false',
-            'commit',
-            '-m',
-            $message,
-        );
-    }
-
-    private function stageFile(string $filename, string $content): void
-    {
-        $path = $this->directory . DIRECTORY_SEPARATOR . $filename;
-
-        if (file_put_contents($path, $content) === false) {
-            throw new RuntimeException('Unable to write the Git test fixture.');
-        }
-
-        $this->runGit('add', '--', $filename);
-    }
-
-    /**
-     * Creates a committed file and returns the resulting commit identifier.
-     *
-     * The repository must already be initialized.
-     */
-    private function createFileCommit(
-        string $filename,
-        string $content,
-    ): string {
-        $this->stageFile($filename, $content);
-
-        $this->createCommit('Update ' . $filename);
-
-        return $this->runGit('rev-parse', 'HEAD');
-    }
-
-    /**
-     * Prevents Git from discovering repositories above the temporary
-     * test directory and restores the original environment afterwards.
-     *
-     * @param callable(): void $callback
-     */
-    private function withoutParentRepository(callable $callback): void
-    {
-        $previousCeiling = getenv('GIT_CEILING_DIRECTORIES');
-
-        try {
-            putenv(
-                'GIT_CEILING_DIRECTORIES=' . dirname($this->directory),
-            );
-
-            $callback();
-        } finally {
-            if ($previousCeiling === false) {
-                putenv('GIT_CEILING_DIRECTORIES');
-            } else {
-                putenv('GIT_CEILING_DIRECTORIES=' . $previousCeiling);
-            }
-        }
-    }
-
-    /**
-     * Creates a temporary monorepo containing a committed Core package.
-     */
-    private function initializePackageRepository(): GitRepository
-    {
-        $this->initializeRepository();
-
-        $package = $this->directory
-            . DIRECTORY_SEPARATOR . 'packages'
-            . DIRECTORY_SEPARATOR . 'core';
-
-        if (!mkdir($package, 0700, true)) {
-            throw new RuntimeException(
-                'Unable to create the package directory.',
-            );
-        }
-
-        $this->createFileCommit(
-            'packages/core/README.md',
-            'Example Core package',
-        );
-
-        $this->createFileCommit(
-            'README.md',
-            'Monorepo documentation',
-        );
-
-        return new GitRepository($this->directory);
-    }
-
     private function expectGitFailure(): void
     {
         $this->expectException(RuntimeException::class);
@@ -1061,49 +894,5 @@ final class GitRepositoryTest extends TestCase
         $this->expectExceptionMessageIs(
             'The Git reference must not contain null bytes.',
         );
-    }
-
-    private function createShallowClone(): string
-    {
-        $clone = $this->directory . DIRECTORY_SEPARATOR . 'shallow-clone';
-        $this->runGit('clone', '--no-local', '--depth=1', '--quiet', $this->directory, $clone);
-
-        return $clone;
-    }
-
-    private function runGit(string ...$arguments): string
-    {
-        $process = proc_open(
-            ['git', ...$arguments],
-            [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['pipe', 'w'],
-            ],
-            $pipes,
-            $this->directory,
-        );
-
-        if (!is_resource($process)) {
-            throw new RuntimeException('Unable to start Git.');
-        }
-
-        fclose($pipes[0]);
-
-        $output = stream_get_contents($pipes[1]);
-        $error = stream_get_contents($pipes[2]);
-
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-
-        $exitCode = proc_close($process);
-
-        if ($exitCode !== 0 || $output === false) {
-            throw new RuntimeException(
-                'Git command failed: ' . trim((string) $error),
-            );
-        }
-
-        return trim($output);
     }
 }
