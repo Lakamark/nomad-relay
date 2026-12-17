@@ -247,13 +247,29 @@ HTTP responses for existing and missing routes.
 These results establish a historical migration reference.
 Future releases may contain different files and commit counts.
 
+## Local distribution tools
+
+The PHP classes in `scripts/distribution/` support local verification.
+
+- `GitRepository` resolves commits and trees, checks ancestry and
+  rejects shallow repositories before splitting a subtree.
+- `DistributionComparator` compares tree identifiers to detect content
+  changes and verify extraction integrity.
+- `PackageExtractor` resolves the requested revision (default `HEAD`)
+  to a commit, reads the package tree and extracts from that same
+  commit. It returns the extracted commit only if the trees match.
+
+Extraction creates local Git objects without creating a distribution
+branch, pushing changes or tagging a release. Run
+`composer test:integration` from the root to exercise these operations
+in temporary repositories.
+
 ## Automation
 
-Future distribution automation should:
+Future publication automation should:
 
 - Identify packages selected for publication.
-- Extract package-specific history.
-- Detect unchanged distributions.
+- Compare extracted contents with the distribution repository.
 - Validate package contents and dependencies.
 - Prepare distribution pull requests.
 - Preserve branch and tag protection rules.

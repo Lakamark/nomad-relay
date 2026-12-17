@@ -4,9 +4,30 @@
   "type": "project",
   "license": "MIT",
   "config": {
+    "platform": {
+      "php": "8.4.1"
+    },
     "sort-packages": true
   },
+  "require-dev": {
+    "phpunit/phpunit": "^13.0"
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "NomadRelay\\Monorepo\\Distribution\\": "scripts/distribution/",
+      "NomadRelay\\Monorepo\\Tests\\": "tests/"
+    }
+  },
   "scripts": {
+    "test": "phpunit",
+    "test:unit": "phpunit --testsuite Unit",
+    "test:integration": "phpunit --testsuite Integration",
+    "check:monorepo": [
+      "@composer validate --strict",
+      "@composer check-platform-reqs",
+      "@test",
+      "@composer audit --locked"
+    ],
     "install:core": "@composer --working-dir=packages/core install --prefer-dist",
     "validate:core": "@composer --working-dir=packages/core validate --strict",
     "test:core": "@composer --working-dir=packages/core test",
@@ -15,21 +36,27 @@
     "audit:core": "@composer --working-dir=packages/core audit --locked",
     "check:core": [
       "@validate:core",
+      "@composer --working-dir=packages/core check-platform-reqs",
       "@composer --working-dir=packages/core check",
       "@audit:core"
     ],
     "check": [
+      "@check:monorepo",
       "@check:core"
     ]
   },
   "scripts-descriptions": {
+    "test": "Run all monorepo tests.",
+    "test:unit": "Run monorepo unit tests.",
+    "test:integration": "Run monorepo integration tests.",
+    "check:monorepo": "Run all monorepo quality checks.",
     "install:core": "Install Core dependencies.",
     "validate:core": "Validate the Core Composer configuration.",
     "test:core": "Run the Core test suite.",
-    "analyse:core": "Run static analysis on the Core.",
+    "analyse:core": "Run static analysis on Core.",
     "lint:core": "Check Core coding standards.",
     "audit:core": "Audit locked Core dependencies.",
     "check:core": "Run all Core quality checks.",
-    "check": "Run quality checks across all packages."
+    "check": "Run quality checks across the monorepo and all packages."
   }
 }

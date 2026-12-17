@@ -109,9 +109,12 @@ while preserving independent distribution and versioning.
 Each package declares its own dependencies and maintains its
 own public API, tests and technical documentation.
 
-Install the Core development dependencies from the repository root.
+From the repository root, install the monorepo and Core development
+dependencies. The integration tests require Git with `git subtree`
+and PHP with `proc_open` enabled.
 
 ```sh
+composer install
 composer install:core
 ```
 
