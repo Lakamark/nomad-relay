@@ -7,6 +7,7 @@ namespace NomadRelay\Monorepo\Distribution;
 use InvalidArgumentException;
 use Random\RandomException;
 use RuntimeException;
+use Throwable;
 
 /**
  * Provides access to a local Git repository for package
@@ -16,6 +17,8 @@ use RuntimeException;
  */
 final readonly class GitRepository
 {
+    private GitTransportPolicy $transportPolicy;
+
     /**
      * @param string $directory Working directory of the Git repository.
      *
@@ -29,6 +32,8 @@ final readonly class GitRepository
                 'The Git repository directory does not exist.',
             );
         }
+
+        $this->transportPolicy = new GitTransportPolicy();
     }
 
     /**
@@ -200,6 +205,8 @@ final readonly class GitRepository
         $temporaryReference = 'refs/nomadrelay/fetch/'
             . bin2hex(random_bytes(16));
 
+        $failure = null;
+
         try {
             $this->run(
                 'fetch',
@@ -213,13 +220,23 @@ final readonly class GitRepository
             );
 
             return $this->resolveCommit($temporaryReference);
+        } catch (Throwable $exception) {
+            $failure = $exception;
+            throw $exception;
         } finally {
-            $this->run(
-                'update-ref',
-                '--no-deref',
-                '-d',
-                $temporaryReference,
-            );
+            try {
+                $this->run('update-ref', '--no-deref', '-d', $temporaryReference);
+            } catch (RuntimeException $cleanup) {
+                if ($failure === null) {
+                    throw $cleanup;
+                }
+
+                throw new RuntimeException(
+                    $failure->getMessage() . ' Cleanup also failed: ' . $cleanup->getMessage(),
+                    $failure->getCode(),
+                    $failure,
+                );
+            }
         }
     }
 
@@ -391,11 +408,7 @@ final readonly class GitRepository
                 $remote,
                 $matches,
             ) === 1
-            && !in_array(
-                strtolower($matches[1]),
-                ['https', 'ssh', 'file'],
-                true,
-            )
+            && !$this->transportPolicy->supportsScheme($matches[1])
         ) {
             throw new InvalidArgumentException(
                 'Unsupported Git remote protocol.',
@@ -451,7 +464,7 @@ final readonly class GitRepository
             );
         }
 
-        return $result['output'];
+        return trim($result['output']);
     }
 
     /**
@@ -491,72 +504,49 @@ final readonly class GitRepository
     {
         $environment = getenv();
 
-        $allowed = ['https', 'ssh', 'file'];
-
-        if (isset($environment['GIT_ALLOW_PROTOCOL'])) {
-            $allowed = array_intersect(
-                $allowed,
-                explode(':', $environment['GIT_ALLOW_PROTOCOL']),
-            );
-        }
-
-        $defaultPolicy = $this->run(
-            'config',
-            '--default',
-            '',
-            '--get',
-            'protocol.allow',
+        $environment['GIT_ALLOW_PROTOCOL'] = $this->transportPolicy->allowedProtocols(
+            $this->readTransportConfig(),
+            $environment,
         );
-
-        $allowed = array_filter(
-            $allowed,
-            fn (string $protocol): bool => $this->isProtocolAllowed(
-                $protocol,
-                $defaultPolicy,
-            ),
-        );
-
-        $environment['GIT_ALLOW_PROTOCOL'] = implode(':', $allowed);
         $environment['LC_ALL'] = 'C';
 
         return $environment;
     }
 
     /**
-     * Determines whether Git configuration permits a transport.
+     * Reads all relevant scopes in one invocation. Git emits entries in
+     * precedence order, so the last value for each key wins.
      *
-     * Protocol-specific policies take precedence over the default
-     * policy. Git's built-in defaults apply when neither is defined.
-     *
-     * Unknown policies are rejected conservatively.
+     * @return array<string, string>
      *
      * @throws RuntimeException When Git configuration cannot be read.
      */
-    private function isProtocolAllowed(
-        string $protocol,
-        string $defaultPolicy,
-    ): bool {
-        $fallback = $defaultPolicy !== ''
-            ? $defaultPolicy
-            : ($protocol === 'file' ? 'user' : 'always');
-
-        $policy = $this->run(
+    private function readTransportConfig(): array
+    {
+        $result = $this->execute(
             'config',
-            '--default',
-            $fallback,
-            '--get',
-            'protocol.' . $protocol . '.allow',
+            '--null',
+            '--get-regexp',
+            '^protocol(\.(file|https|ssh))?\.allow$',
         );
 
-        return match (strtolower($policy)) {
-            'always' => true,
-            'user' => in_array(
-                getenv('GIT_PROTOCOL_FROM_USER'),
-                [false, '1'],
-                true,
-            ),
-            default => false,
-        };
+        if ($result['exitCode'] === 1 && $result['error'] === '') {
+            return [];
+        }
+
+        if ($result['exitCode'] !== 0) {
+            throw $this->commandFailed($result['exitCode'], $result['error']);
+        }
+
+        // NUL separates entries. A newline separates a key from its value.
+        $config = [];
+
+        foreach (explode("\0", rtrim($result['output'], "\0")) as $entry) {
+            [$key, $value] = array_pad(explode("\n", $entry, 2), 2, '');
+            $config[$key] = $value;
+        }
+
+        return $config;
     }
 
     /**
@@ -571,6 +561,10 @@ final readonly class GitRepository
      */
     private function execute(string ...$arguments): array
     {
+        $environment = ($arguments[0] ?? null) === 'fetch'
+            ? $this->buildFetchEnvironment()
+            : null;
+
         $stderr = tmpfile();
 
         if ($stderr === false) {
@@ -578,10 +572,6 @@ final readonly class GitRepository
                 'Unable to create the Git error stream.',
             );
         }
-
-        $environment = ($arguments[0] ?? null) === 'fetch'
-            ? $this->buildFetchEnvironment()
-            : null;
 
         try {
             $process = proc_open(
@@ -632,7 +622,7 @@ final readonly class GitRepository
 
             return [
                 'exitCode' => $exitCode,
-                'output' => trim($output),
+                'output' => $output,
                 'error' => trim($error),
             ];
         } finally {

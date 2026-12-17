@@ -908,6 +908,44 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         $repository->hasCommonAncestor('HEAD', $reference);
     }
 
+    public function testFetchBranchPreservesTheOriginalFailureWhenCleanupFails(): void
+    {
+        $this->initializePackageRepository();
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        // A file in the reference path prevents Git from locking the temporary ref.
+        $blocker = $destination . '/.git/refs/nomadrelay';
+        $this->assertSame(0, file_put_contents($blocker, ''));
+
+        try {
+            $repository->fetchBranch($this->directory, 'missing-branch');
+            $this->fail('Expected both fetch and cleanup to fail.');
+        } catch (RuntimeException $exception) {
+            $original = $exception->getPrevious();
+            $this->assertInstanceOf(RuntimeException::class, $original);
+            $this->assertStringContainsString('missing-branch', $original->getMessage());
+            $this->assertStringStartsWith($original->getMessage(), $exception->getMessage());
+            $this->assertStringContainsString('Cleanup also failed:', $exception->getMessage());
+            $this->assertSame($original->getCode(), $exception->getCode());
+        }
+    }
+
+    public function testFetchBranchUsesTheLastConfiguredTransportPolicy(): void
+    {
+        $this->initializePackageRepository();
+        $destination = $this->createFetchDestination();
+        $repository = new GitRepository($destination);
+
+        $this->runGit('-C', $destination, 'config', '--add', 'protocol.file.allow', 'always');
+        $this->runGit('-C', $destination, 'config', '--add', 'protocol.file.allow', 'never');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches("/transport 'file' not allowed/");
+
+        $repository->fetchBranch($this->directory, 'main');
+    }
+
     public function testFetchBranchReturnsTheRemoteCommitIdentifier(): void
     {
         $this->initializePackageRepository();
