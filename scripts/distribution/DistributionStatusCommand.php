@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace NomadRelay\Monorepo\Distribution;
+
+use Closure;
+use RuntimeException;
+
+/**
+ * Reports the synchronization status of a package distribution.
+ */
+final readonly class DistributionStatusCommand
+{
+    private const int SUCCESS = 0;
+    private const int FAILURE = 1;
+    private const int INVALID_USAGE = 2;
+    private const int EXECUTION_ERROR = 3;
+
+    /**
+     * @param Closure(string): DistributionStatus $inspect Package inspector.
+     * @param (Closure(string): void)|null $stdout Standard output writer.
+     * @param (Closure(string): void)|null $stderr Standard error writer.
+     */
+    public function __construct(
+        private Closure $inspect,
+        private ?Closure $stdout = null,
+        private ?Closure $stderr = null,
+    ) {
+    }
+
+    /**
+     * Executes the distribution status command.
+     *
+     * @param list<string> $arguments Command arguments excluding the script name.
+     *
+     * @return int Process exit code.
+     */
+    public function run(array $arguments): int
+    {
+        if (count($arguments) !== 1 || $arguments[0] !== 'core') {
+            $this->stderr?->__invoke(
+                'Usage: composer distribution:status <package>' . PHP_EOL,
+            );
+
+            return self::INVALID_USAGE;
+        }
+
+        try {
+            $status = ($this->inspect)($arguments[0]);
+        } catch (RuntimeException) {
+            $this->stderr?->__invoke(
+                $arguments[0] . ': distribution inspection failed' . PHP_EOL,
+            );
+
+            return self::EXECUTION_ERROR;
+        }
+
+        $this->stdout?->__invoke(
+            $arguments[0] . ': ' . $this->statusMessage($status) . PHP_EOL,
+        );
+
+        return match ($status) {
+            DistributionStatus::UpToDate,
+            DistributionStatus::UpdateAvailable => self::SUCCESS,
+
+            DistributionStatus::DistributionAhead,
+            DistributionStatus::Diverged,
+            DistributionStatus::Unrelated => self::FAILURE,
+        };
+    }
+
+    /**
+     * Returns the human-readable message for a distribution status.
+     */
+    private function statusMessage(DistributionStatus $status): string
+    {
+        return match ($status) {
+            DistributionStatus::UpToDate => 'up to date',
+            DistributionStatus::UpdateAvailable => 'update available',
+            DistributionStatus::DistributionAhead => 'distribution ahead',
+            DistributionStatus::Diverged => 'diverged histories',
+            DistributionStatus::Unrelated => 'unrelated histories',
+        };
+    }
+}
