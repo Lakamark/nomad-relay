@@ -124,6 +124,18 @@ Run the available quality checks.
 composer check
 ```
 
+Check the synchronization status of the Core distribution.
+
+```sh
+composer distribution:status core
+```
+
+This command compares the extracted package with its remote
+distribution branch without publishing changes.
+
+See the [distribution status guide](docs/development/getting-started.md#check-package-distribution-status)
+for requirements, synchronization statuses and exit codes.
+
 ## Documentation
 
 - [Documentation overview](docs/README.md)

@@ -16,6 +16,7 @@ Choose the guide that matches your objective.
 | Set up a development environment | [Development guide](development/getting-started.md)              |
 | Contribute to NomadRelay         | [Contribution guidelines](../CONTRIBUTING.md)                    |
 | Report a security vulnerability  | [Security policy](../SECURITY.md)                                |
+| Check package distribution status | [Distribution status guide](./development/getting-started.md#check-package-distribution-status) |
 
 ## Architecture
 

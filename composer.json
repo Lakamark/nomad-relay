@@ -19,6 +19,7 @@
     }
   },
   "scripts": {
+    "distribution:status": "@php scripts/distribution/status.php",
     "test": "phpunit",
     "test:unit": "phpunit --testsuite Unit",
     "test:integration": "phpunit --testsuite Integration",
@@ -46,6 +47,7 @@
     ]
   },
   "scripts-descriptions": {
+    "distribution:status": "Report the synchronization status of a package distribution.",
     "test": "Run all monorepo tests.",
     "test:unit": "Run monorepo unit tests.",
     "test:integration": "Run monorepo integration tests.",
