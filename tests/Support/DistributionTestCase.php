@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Tests\Support;
 
 use NomadRelay\Monorepo\Distribution\GitRepository;
+use RuntimeException;
 
 /**
  * Provides shared Git fixtures for package distribution tests.
@@ -17,6 +18,26 @@ abstract class DistributionTestCase extends GitRepositoryTestCase
      */
     protected function createDistributionRepository(): GitRepository
     {
+        // Cache only the initial history. Each test owns its refs, index and files.
+        /** @var array{bundle: string, main: string, distribution: string}|null $fixture */
+        static $fixture = null;
+
+        $bundle = $this->directory . '/.git/fixture.bundle';
+
+        if ($fixture !== null) {
+            $this->initializeRepository();
+
+            if (file_put_contents($bundle, $fixture['bundle']) !== strlen($fixture['bundle'])) {
+                throw new RuntimeException('Unable to restore the distribution fixture bundle.');
+            }
+
+            $this->runGit('bundle', 'unbundle', $bundle);
+            $this->runGit('switch', '-c', 'main', $fixture['main']);
+            $this->runGit('branch', 'distribution/core', $fixture['distribution']);
+
+            return new GitRepository($this->directory);
+        }
+
         $repository = $this->initializePackageRepository();
 
         $distributionCommit = $repository->splitSubtree(
@@ -28,6 +49,20 @@ abstract class DistributionTestCase extends GitRepositoryTestCase
             'distribution/core',
             $distributionCommit,
         );
+
+        $this->runGit('bundle', 'create', $bundle, 'main', 'distribution/core');
+
+        $contents = file_get_contents($bundle);
+
+        if ($contents === false) {
+            throw new RuntimeException('Unable to read the distribution fixture bundle.');
+        }
+
+        $fixture = [
+            'bundle' => $contents,
+            'main' => $this->runGit('rev-parse', 'HEAD'),
+            'distribution' => $distributionCommit,
+        ];
 
         return $repository;
     }
