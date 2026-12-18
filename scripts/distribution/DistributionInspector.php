@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Distribution;
 
 use InvalidArgumentException;
+use Random\RandomException;
 use RuntimeException;
 
 /**
@@ -89,5 +90,29 @@ final readonly class DistributionInspector
         }
 
         return DistributionStatus::Diverged;
+    }
+
+    /**
+     * Inspects an extracted package against a remote distribution branch.
+     *
+     * @throws InvalidArgumentException When a reference, remote or branch is invalid.
+     * @throws RuntimeException When the remote branch cannot be fetched
+     *                          or the distribution cannot be inspected.
+     * @throws RandomException
+     */
+    public function inspectRemote(
+        string $extractedCommit,
+        string $remote,
+        string $branch,
+    ): DistributionStatus {
+        $distributionCommit = $this->repository->fetchBranch(
+            remote: $remote,
+            branch: $branch,
+        );
+
+        return $this->inspect(
+            extractedCommit: $extractedCommit,
+            distributionCommit: $distributionCommit,
+        );
     }
 }
