@@ -12,11 +12,6 @@ use RuntimeException;
  */
 final readonly class DistributionStatusCommand
 {
-    private const int SUCCESS = 0;
-    private const int FAILURE = 1;
-    private const int INVALID_USAGE = 2;
-    private const int EXECUTION_ERROR = 3;
-
     /**
      * @param array<string, DistributionPackage> $packages Available package definitions.
      * @param Closure(DistributionPackage): DistributionStatus $inspect Package inspector.
@@ -93,7 +88,7 @@ final readonly class DistributionStatusCommand
                 'Usage: composer distribution:status <package>' . PHP_EOL,
             );
 
-            return self::INVALID_USAGE;
+            return DistributionExitCode::INVALID_USAGE;
         }
 
         try {
@@ -103,21 +98,14 @@ final readonly class DistributionStatusCommand
                 $arguments[0] . ': distribution inspection failed' . PHP_EOL,
             );
 
-            return self::EXECUTION_ERROR;
+            return DistributionExitCode::EXECUTION_ERROR;
         }
 
         $this->stdout?->__invoke(
             $arguments[0] . ': ' . $this->statusMessage($status) . PHP_EOL,
         );
 
-        return match ($status) {
-            DistributionStatus::UpToDate,
-            DistributionStatus::UpdateAvailable => self::SUCCESS,
-
-            DistributionStatus::DistributionAhead,
-            DistributionStatus::Diverged,
-            DistributionStatus::Unrelated => self::FAILURE,
-        };
+        return DistributionExitCode::fromStatus($status);
     }
 
     /**

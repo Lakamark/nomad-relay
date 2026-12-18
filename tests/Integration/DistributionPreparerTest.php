@@ -12,10 +12,10 @@ use NomadRelay\Monorepo\Distribution\DistributionPreparer;
 use NomadRelay\Monorepo\Distribution\DistributionStatus;
 use NomadRelay\Monorepo\Distribution\GitRepository;
 use NomadRelay\Monorepo\Distribution\PackageExtractor;
-use NomadRelay\Monorepo\Tests\Support\GitRepositoryTestCase;
+use NomadRelay\Monorepo\Tests\Support\DistributionTestCase;
 use RuntimeException;
 
-final class DistributionPreparerTest extends GitRepositoryTestCase
+final class DistributionPreparerTest extends DistributionTestCase
 {
     public function testPreparesBranchWhenUpdateIsAvailable(): void
     {
@@ -306,27 +306,6 @@ final class DistributionPreparerTest extends GitRepositoryTestCase
     }
 
     /**
-     * Initializes a package repository with a synchronized
-     * distribution branch.
-     */
-    private function createDistributionRepository(): GitRepository
-    {
-        $repository = $this->initializePackageRepository();
-
-        $distributionCommit = $repository->splitSubtree(
-            prefix: 'packages/core',
-        );
-
-        $this->runGit(
-            'branch',
-            'distribution/core',
-            $distributionCommit,
-        );
-
-        return $repository;
-    }
-
-    /**
      * Creates a preparer using the isolated Git repository.
      */
     private function createPreparer(
@@ -358,49 +337,6 @@ final class DistributionPreparerTest extends GitRepositoryTestCase
             prefix: $prefix,
             remote: $this->directory,
             branch: $branch,
-        );
-    }
-
-    /**
-     * Creates a new commit in the monorepo package.
-     */
-    private function updatePackage(): void
-    {
-        $this->createFileCommit(
-            'packages/core/README.md',
-            'Updated monorepo package',
-        );
-    }
-
-    /**
-     * Creates an independent commit on the distribution branch.
-     */
-    private function updateDistribution(): void
-    {
-        $this->runGit('switch', 'distribution/core');
-
-        try {
-            $this->createFileCommit(
-                'README.md',
-                'Updated distribution package',
-            );
-        } finally {
-            $this->runGit('switch', 'main');
-        }
-    }
-
-    /**
-     * Ensures that no preparation branch was created.
-     */
-    private function assertPreparationBranchDoesNotExist(): void
-    {
-        $this->assertSame(
-            '',
-            $this->runGit(
-                'for-each-ref',
-                '--format=%(refname)',
-                'refs/heads/prepare/core',
-            ),
         );
     }
 
