@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Distribution;
 
 use InvalidArgumentException;
+use Random\RandomException;
 use RuntimeException;
+use Throwable;
 
 /**
  * Provides access to a local Git repository for package
@@ -15,6 +17,8 @@ use RuntimeException;
  */
 final readonly class GitRepository
 {
+    private GitTransportPolicy $transportPolicy;
+
     /**
      * @param string $directory Working directory of the Git repository.
      *
@@ -28,6 +32,8 @@ final readonly class GitRepository
                 'The Git repository directory does not exist.',
             );
         }
+
+        $this->transportPolicy = new GitTransportPolicy();
     }
 
     /**
@@ -131,22 +137,107 @@ final readonly class GitRepository
         $this->validateReference($ancestor);
         $this->validateReference($descendant);
 
-        $result = $this->execute(
+        return $this->runPredicate(
             'merge-base',
             '--is-ancestor',
             '--end-of-options',
             $ancestor,
             $descendant,
         );
+    }
 
-        return match ($result['exitCode']) {
-            0 => true,
-            1 => false,
-            default => throw $this->commandFailed(
-                exitCode:  $result['exitCode'],
-                error: $result['error'],
-            ),
-        };
+    /**
+     * Determines whether two commits share a common ancestor.
+     *
+     * Related commits may belong to divergent branches while still
+     * sharing a common Git history.
+     *
+     * @param string $first First Git reference.
+     * @param string $second Second Git reference.
+     *
+     * @throws InvalidArgumentException When a reference is invalid.
+     * @throws RuntimeException When Git cannot determine whether
+     *                          a common ancestor exists.
+     */
+    public function hasCommonAncestor(
+        string $first,
+        string $second,
+    ): bool {
+        $this->validateReference($first);
+        $this->validateReference($second);
+
+        return $this->runPredicate(
+            'merge-base',
+            '--end-of-options',
+            $first,
+            $second,
+        );
+    }
+
+    /**
+     * Fetches a remote branch and returns its commit identifier.
+     *
+     * Each operation uses a unique temporary reference to avoid
+     * interference between concurrent fetch operations.
+     *
+     * The existing FETCH_HEAD, local branches, tags and working
+     * directory are preserved.
+     *
+     * @param string $remote Remote repository URL or local repository path.
+     * @param string $branch Short Git branch name.
+     *
+     * @return string Full commit identifier of the fetched branch.
+     *
+     * @throws InvalidArgumentException When the remote or branch name
+     *                                  is invalid.
+     * @throws RuntimeException When Git cannot fetch, resolve or
+     *                          remove the temporary reference.
+     * @throws RandomException When a temporary reference
+     *                                 identifier cannot be generated.
+     */
+    public function fetchBranch(
+        string $remote,
+        string $branch,
+    ): string {
+        $this->validateRemote($remote);
+        $this->validateBranchName($branch);
+
+        $temporaryReference = 'refs/nomadrelay/fetch/'
+            . bin2hex(random_bytes(16));
+
+        $failure = null;
+
+        try {
+            $this->run(
+                'fetch',
+                '--no-tags',
+                '--no-recurse-submodules',
+                '--no-write-fetch-head',
+                '--refmap=',
+                '--',
+                $remote,
+                'refs/heads/' . $branch . ':' . $temporaryReference,
+            );
+
+            return $this->resolveCommit($temporaryReference);
+        } catch (Throwable $exception) {
+            $failure = $exception;
+            throw $exception;
+        } finally {
+            try {
+                $this->run('update-ref', '--no-deref', '-d', $temporaryReference);
+            } catch (RuntimeException $cleanup) {
+                if ($failure === null) {
+                    throw $cleanup;
+                }
+
+                throw new RuntimeException(
+                    $failure->getMessage() . ' Cleanup also failed: ' . $cleanup->getMessage(),
+                    $failure->getCode(),
+                    $failure,
+                );
+            }
+        }
     }
 
     /**
@@ -286,6 +377,78 @@ final readonly class GitRepository
     }
 
     /**
+     * Validates a Git remote before fetching a branch.
+     *
+     * Local repository paths and SSH-style repository addresses
+     * are supported alongside HTTPS, SSH and file URLs.
+     *
+     * Leading and trailing whitespace, control characters,
+     * option-like arguments and unsupported URL schemes are rejected.
+     *
+     * @throws InvalidArgumentException When the remote is invalid
+     *                                  or its protocol is unsupported.
+     */
+    private function validateRemote(string $remote): void
+    {
+        $this->validateReference($remote);
+
+        if (
+            str_starts_with($remote, '-')
+            || trim($remote) !== $remote
+            || preg_match('/[\x00-\x1F\x7F]/', $remote) === 1
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid Git remote.',
+            );
+        }
+
+        if (
+            preg_match(
+                '~^([a-z][a-z0-9+.-]*)://~i',
+                $remote,
+                $matches,
+            ) === 1
+            && !$this->transportPolicy->supportsScheme($matches[1])
+        ) {
+            throw new InvalidArgumentException(
+                'Unsupported Git remote protocol.',
+            );
+        }
+    }
+
+    /**
+     * Validates a short Git branch name.
+     *
+     * Fully qualified references and option-like names are rejected.
+     * Git remains responsible for validating reference syntax.
+     *
+     * @throws InvalidArgumentException When the branch name is invalid.
+     * @throws RuntimeException When Git cannot perform validation.
+     */
+    private function validateBranchName(string $branch): void
+    {
+        $this->validateReference($branch);
+
+        if (
+            str_starts_with($branch, '-')
+            || str_starts_with($branch, 'refs/')
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid Git branch name.',
+            );
+        }
+
+        if (!$this->runPredicate(
+            'check-ref-format',
+            'refs/heads/' . $branch,
+        )) {
+            throw new InvalidArgumentException(
+                'Invalid Git branch name.',
+            );
+        }
+    }
+
+    /**
      * Executes a Git command that requires a successful exit code.
      *
      * @throws RuntimeException When the command fails.
@@ -301,7 +464,7 @@ final readonly class GitRepository
             );
         }
 
-        return $result['output'];
+        return trim($result['output']);
     }
 
     /**
@@ -328,6 +491,65 @@ final readonly class GitRepository
     }
 
     /**
+     * Builds an isolated environment for Git fetch operations.
+     *
+     * Protocols must satisfy both the distribution policy and
+     * existing Git configuration and environment restrictions.
+     *
+     * @return array<string, string>
+     *
+     * @throws RuntimeException When Git configuration cannot be read.
+     */
+    private function buildFetchEnvironment(): array
+    {
+        $environment = getenv();
+
+        $environment['GIT_ALLOW_PROTOCOL'] = $this->transportPolicy->allowedProtocols(
+            $this->readTransportConfig(),
+            $environment,
+        );
+        $environment['LC_ALL'] = 'C';
+
+        return $environment;
+    }
+
+    /**
+     * Reads all relevant scopes in one invocation. Git emits entries in
+     * precedence order, so the last value for each key wins.
+     *
+     * @return array<string, string>
+     *
+     * @throws RuntimeException When Git configuration cannot be read.
+     */
+    private function readTransportConfig(): array
+    {
+        $result = $this->execute(
+            'config',
+            '--null',
+            '--get-regexp',
+            '^protocol(\.(file|https|ssh))?\.allow$',
+        );
+
+        if ($result['exitCode'] === 1 && $result['error'] === '') {
+            return [];
+        }
+
+        if ($result['exitCode'] !== 0) {
+            throw $this->commandFailed($result['exitCode'], $result['error']);
+        }
+
+        // NUL separates entries. A newline separates a key from its value.
+        $config = [];
+
+        foreach (explode("\0", rtrim($result['output'], "\0")) as $entry) {
+            [$key, $value] = array_pad(explode("\n", $entry, 2), 2, '');
+            $config[$key] = $value;
+        }
+
+        return $config;
+    }
+
+    /**
      * Executes a Git command and captures its output and exit code.
      *
      * The caller is responsible for interpreting the exit code.
@@ -339,6 +561,10 @@ final readonly class GitRepository
      */
     private function execute(string ...$arguments): array
     {
+        $environment = ($arguments[0] ?? null) === 'fetch'
+            ? $this->buildFetchEnvironment()
+            : null;
+
         $stderr = tmpfile();
 
         if ($stderr === false) {
@@ -357,6 +583,7 @@ final readonly class GitRepository
                 ],
                 $pipes,
                 $this->directory,
+                $environment,
             );
 
             if (!is_resource($process)) {
@@ -395,12 +622,36 @@ final readonly class GitRepository
 
             return [
                 'exitCode' => $exitCode,
-                'output' => trim($output),
+                'output' => $output,
                 'error' => trim($error),
             ];
         } finally {
             fclose($stderr);
         }
+    }
+
+    /**
+     * Executes a Git command whose exit code represents a boolean result.
+     *
+     * An exit code of zero indicates success, while an exit code of one
+     * indicates a negative result. Other exit codes represent failures.
+     *
+     * Only use this method for Git commands following this convention.
+     *
+     * @throws RuntimeException When Git cannot evaluate the predicate.
+     */
+    private function runPredicate(string ...$arguments): bool
+    {
+        $result = $this->execute(...$arguments);
+
+        return match ($result['exitCode']) {
+            0 => true,
+            1 => false,
+            default => throw $this->commandFailed(
+                exitCode: $result['exitCode'],
+                error: $result['error'],
+            ),
+        };
     }
 
     /**
