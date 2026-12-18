@@ -49,11 +49,35 @@ final readonly class DistributionInspector
         string $extractedCommit,
         string $distributionCommit,
     ): DistributionStatus {
-        if ($this->repository->isShallowRepository()) {
-            throw new RuntimeException(
-                'Cannot inspect a distribution from a shallow Git repository.',
-            );
-        }
+        $this->assertCompleteHistory();
+
+        return $this->compareCommits(
+            extractedCommit: $extractedCommit,
+            distributionCommit: $distributionCommit,
+        );
+    }
+
+    /**
+     * Compares package and distribution commits to determine their
+     * synchronization status.
+     *
+     * Both references are resolved to commit identifiers before
+     * comparing their trees and ancestry.
+     *
+     * The caller must ensure that the repository has a complete
+     * Git history before invoking this method.
+     *
+     * @param string $extractedCommit Git reference identifying the extracted package.
+     * @param string $distributionCommit Git reference identifying the distribution.
+     *
+     * @throws InvalidArgumentException When a reference is invalid.
+     * @throws RuntimeException When Git cannot resolve references,
+     *                          trees or commit ancestry.
+     */
+    private function compareCommits(
+        string $extractedCommit,
+        string $distributionCommit,
+    ): DistributionStatus {
 
         $extractedCommit = $this->repository->resolveCommit($extractedCommit);
         $distributionCommit = $this->repository->resolveCommit($distributionCommit);
@@ -105,14 +129,30 @@ final readonly class DistributionInspector
         string $remote,
         string $branch,
     ): DistributionStatus {
+        $this->assertCompleteHistory();
+
         $distributionCommit = $this->repository->fetchBranch(
             remote: $remote,
             branch: $branch,
         );
 
-        return $this->inspect(
+        return $this->compareCommits(
             extractedCommit: $extractedCommit,
             distributionCommit: $distributionCommit,
         );
+    }
+
+    /**
+     * Ensures that distribution inspection has a complete Git history.
+     *
+     * @throws RuntimeException When the repository is shallow.
+     */
+    private function assertCompleteHistory(): void
+    {
+        if ($this->repository->isShallowRepository()) {
+            throw new RuntimeException(
+                'Cannot inspect a distribution from a shallow Git repository.',
+            );
+        }
     }
 }

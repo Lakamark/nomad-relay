@@ -373,6 +373,28 @@ final class DistributionInspectorTest extends GitRepositoryTestCase
         );
     }
 
+    public function testRemoteInspectionRejectsShallowRepositoryBeforeFetch(): void
+    {
+        $this->initializePackageRepository();
+
+        $repository = new GitRepository(
+            $this->createShallowClone(),
+        );
+
+        $inspector = $this->createInspector($repository);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIs(
+            'Cannot inspect a distribution from a shallow Git repository.',
+        );
+
+        $inspector->inspectRemote(
+            extractedCommit: 'HEAD',
+            remote: $this->directory,
+            branch: 'missing-branch',
+        );
+    }
+
     #[DataProvider('invalidReferenceProvider')]
     public function testInspectRejectsAnInvalidExtractedReference(
         string $reference,
