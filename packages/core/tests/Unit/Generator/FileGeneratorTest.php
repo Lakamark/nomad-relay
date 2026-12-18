@@ -341,6 +341,11 @@ final class FileGeneratorTest extends TestBase
             );
         }
 
+        $originalDestination = readlink($link);
+
+        $this->assertNotFalse($originalDestination);
+        $this->assertSame(realpath($target), realpath($link));
+
         $generator = new FileGenerator();
 
         try {
@@ -353,10 +358,12 @@ final class FileGeneratorTest extends TestBase
                 contents: 'Replacement contents',
             );
         } finally {
+            clearstatcache(true);
+
             $this->assertTrue(is_link($link));
 
             $this->assertSame(
-                $target,
+                $originalDestination,
                 readlink($link),
             );
 
