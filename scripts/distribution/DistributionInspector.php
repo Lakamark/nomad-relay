@@ -9,10 +9,14 @@ use Random\RandomException;
 use RuntimeException;
 
 /**
- * Determines the synchronization status of a package distribution.
+ * Determines the synchronization status of local and remote
+ * package distributions.
  *
- * Inspection operates on locally available Git objects without
- * modifying branches or publishing changes.
+ * Local inspection operates on existing Git objects. Remote
+ * inspection fetches the requested branch using an isolated
+ * temporary reference.
+ *
+ * Neither operation modifies local branches or publishes changes.
  */
 final readonly class DistributionInspector
 {
@@ -50,6 +54,32 @@ final readonly class DistributionInspector
         string $distributionCommit,
     ): DistributionStatus {
         $this->assertCompleteHistory();
+
+        return $this->compareCommits(
+            extractedCommit: $extractedCommit,
+            distributionCommit: $distributionCommit,
+        );
+    }
+
+    /**
+     * Inspects an extracted package against a remote distribution branch.
+     *
+     * @throws InvalidArgumentException When a reference, remote or branch is invalid.
+     * @throws RuntimeException When the remote branch cannot be fetched
+     *                          or the distribution cannot be inspected.
+     * @throws RandomException
+     */
+    public function inspectRemote(
+        string $extractedCommit,
+        string $remote,
+        string $branch,
+    ): DistributionStatus {
+        $this->assertCompleteHistory();
+
+        $distributionCommit = $this->repository->fetchBranch(
+            remote: $remote,
+            branch: $branch,
+        );
 
         return $this->compareCommits(
             extractedCommit: $extractedCommit,
@@ -114,32 +144,6 @@ final readonly class DistributionInspector
         }
 
         return DistributionStatus::Diverged;
-    }
-
-    /**
-     * Inspects an extracted package against a remote distribution branch.
-     *
-     * @throws InvalidArgumentException When a reference, remote or branch is invalid.
-     * @throws RuntimeException When the remote branch cannot be fetched
-     *                          or the distribution cannot be inspected.
-     * @throws RandomException
-     */
-    public function inspectRemote(
-        string $extractedCommit,
-        string $remote,
-        string $branch,
-    ): DistributionStatus {
-        $this->assertCompleteHistory();
-
-        $distributionCommit = $this->repository->fetchBranch(
-            remote: $remote,
-            branch: $branch,
-        );
-
-        return $this->compareCommits(
-            extractedCommit: $extractedCommit,
-            distributionCommit: $distributionCommit,
-        );
     }
 
     /**
