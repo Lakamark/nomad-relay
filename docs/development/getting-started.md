@@ -24,7 +24,7 @@ the `packages/` directory.
 | Directory | Responsibility |
 | --- | --- |
 | `packages/core/` | NomadRelay Core |
-| `scripts/distribution/` | Local package extraction and verification |
+| `scripts/distribution/` | Package extraction, verification and distribution inspection |
 | `tests/` | Monorepo unit and integration tests |
 | `docs/` | Monorepo documentation |
 
@@ -104,6 +104,90 @@ List the available Composer scripts at any time.
 ```sh
 composer run-script --list
 ```
+## Check package distribution status
+
+The distribution status command compares a package extracted from
+the current monorepo commit with its configured distribution branch.
+
+Run the following command from the monorepo root:
+
+```sh
+composer distribution:status core
+```
+
+Alternatively, invoke the PHP entry point directly:
+
+```sh
+php scripts/distribution/status.php core
+```
+
+### Requirements
+
+- A complete Git history.
+- Git with `git subtree` available.
+- Access to the configured distribution repository.
+- Installed monorepo development dependencies.
+
+The command inspects committed contents at `HEAD`.
+Uncommitted working tree changes are excluded from the comparison.
+
+### Package configuration
+
+Available packages are defined in
+`scripts/distribution/config/packages.php`.
+
+Each package definition specifies:
+
+- The repository-relative package directory.
+- The remote distribution repository.
+- The target distribution branch.
+
+### Synchronization status
+
+A successful inspection reports one of the following statuses.
+
+| Status | Description | Exit code |
+|---|---|---:|
+| `up to date` | Both trees are identical and share a common history. | 0 |
+| `update available` | The extracted package contains newer changes. | 0 |
+| `distribution ahead` | The distribution contains newer changes. | 1 |
+| `diverged histories` | Both histories have evolved independently with different contents. | 1 |
+| `unrelated histories` | The histories have no common ancestor. | 1 |
+
+Example output:
+
+```text
+core: up to date
+```
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Synchronized or an update is available. |
+| `1` | Manual review is required. |
+| `2` | Invalid arguments or unknown package. |
+| `3` | Package extraction or distribution inspection failed with a runtime error. |
+
+Synchronization results are written to standard output.
+Usage information and execution errors are written to standard error.
+
+### Publication safety
+
+The command performs inspection only.
+
+It may create local Git objects and temporary references while
+extracting package contents and fetching the distribution branch.
+
+It does not:
+
+- Publish package changes.
+- Push commits or tags.
+- Create distribution branches.
+- Modify the working tree.
+- Merge distribution histories.
+
+Temporary fetch references are removed after inspection.
 
 ## Continuous integration
 

@@ -249,20 +249,163 @@ Future releases may contain different files and commit counts.
 
 ## Local distribution tools
 
-The PHP classes in `scripts/distribution/` support local verification.
+The distribution tools under `scripts/distribution/` provide package
+extraction, integrity verification and synchronization inspection
+from the development monorepo.
 
-- `GitRepository` resolves commits and trees, checks ancestry and
-  rejects shallow repositories before splitting a subtree.
-- `DistributionComparator` compares tree identifiers to detect content
-  changes and verify extraction integrity.
-- `PackageExtractor` resolves the requested revision (default `HEAD`)
-  to a commit, reads the package tree and extracts from that same
-  commit. It returns the extracted commit only if the trees match.
+These tools operate independently of the distributed packages and
+are not part of their public APIs.
 
-Extraction creates local Git objects without creating a distribution
-branch, pushing changes or tagging a release. Run
-`composer test:integration` from the root to exercise these operations
-in temporary repositories.
+### Components
+
+| Component | Responsibility |
+|---|---|
+| `DistributionPackage` | Immutable package distribution configuration. |
+| `GitRepository` | Git operations, reference resolution and repository inspection. |
+| `GitTransportPolicy` | Restriction of permitted Git fetch transports. |
+| `PackageExtractor` | Subtree extraction and integrity verification. |
+| `DistributionComparator` | Comparison of Git tree identifiers. |
+| `DistributionInspector` | Local and remote synchronization inspection. |
+| `DistributionStatus` | Enumeration of synchronization outcomes. |
+| `DistributionStatusCommand` | Argument validation, inspection coordination and command output. |
+
+### Package configuration
+
+Package definitions are declared in
+`scripts/distribution/config/packages.php`.
+
+Each configuration entry associates a package identifier with an
+immutable `DistributionPackage` instance containing:
+
+- The repository-relative subtree prefix.
+- The remote distribution repository.
+- The target distribution branch.
+
+Package identifiers are resolved from the injected configuration.
+
+Adding a package does not require modifying the command's
+argument validation or inspection logic.
+
+### Extraction integrity
+
+`PackageExtractor` resolves the requested source revision to a
+commit identifier before extraction.
+
+The extraction process:
+
+1. Resolves the source commit.
+2. Resolves the package subtree.
+3. Extracts the subtree using Git.
+4. Resolves the extracted commit tree.
+5. Compares both tree identifiers.
+
+The extracted commit is returned only when the trees match.
+
+Extraction requires a complete Git history and creates local Git
+objects without creating a distribution branch.
+
+### Synchronization inspection
+
+`DistributionInspector` supports local and remote inspection.
+
+Both inspection paths require a complete Git history.
+Remote inspection validates this requirement before fetching the
+distribution branch.
+
+Synchronization is determined in the following order:
+
+1. Resolve both commit identifiers.
+2. Determine whether both commits share a common ancestor.
+3. Compare their Git tree identifiers.
+4. Determine commit ancestry when the trees differ.
+5. Return the corresponding distribution status.
+
+| Condition | Status |
+|---|---|
+| No common ancestor | `Unrelated` |
+| Shared history and identical trees | `UpToDate` |
+| Distribution is an ancestor of the extracted commit and trees differ | `UpdateAvailable` |
+| Extracted commit is an ancestor of the distribution and trees differ | `DistributionAhead` |
+| Shared history, different trees and neither commit is an ancestor of the other | `Diverged` |
+
+Identical tree identifiers are sufficient for synchronization only
+when both commits share a common ancestor.
+
+This accommodates independent merge commits introduced by protected
+distribution branches while preventing unrelated histories from
+being silently accepted.
+
+### Remote reference isolation
+
+Remote branch inspection fetches the requested branch into a unique
+temporary reference under `refs/nomadrelay/fetch/`.
+
+The fetch operation:
+
+- Does not import tags automatically.
+- Does not recurse into submodules.
+- Does not update `FETCH_HEAD`.
+- Ignores configured fetch refspec mappings.
+- Does not create a permanent remote.
+
+Temporary reference cleanup is attempted after both successful and
+failed operations.
+
+When fetching and cleanup both fail, the original failure is
+preserved as the previous exception.
+
+### Git transport policy
+
+`GitTransportPolicy` determines the permitted transports for
+distribution fetch operations.
+
+The supported transports are HTTPS, SSH and local file access,
+subject to applicable restrictions.
+
+The effective policy considers:
+
+- Supported project transports.
+- Git protocol-specific configuration.
+- The global Git protocol policy.
+- Inherited `GIT_ALLOW_PROTOCOL` restrictions.
+- The `GIT_PROTOCOL_FROM_USER` environment variable.
+
+Unknown policy values are rejected.
+
+The resulting transport restrictions are applied to the child Git
+process without modifying the parent process environment.
+
+### Command execution
+
+The PHP entry point is located at
+`scripts/distribution/status.php`.
+
+`DistributionStatusCommand::forRepository()` assembles the
+extraction and inspection components using a shared repository
+and comparator.
+
+The command validates the requested package before invoking the
+inspection callback.
+
+Standard output and standard error are independently injectable,
+allowing command behavior to be tested without external processes.
+
+The command exposes synchronization status without publishing
+changes, pushing commits or creating release tags.
+
+See the [development guide](../development/getting-started.md#check-package-distribution-status)
+for command usage and exit codes.
+
+### Testing
+
+Run `composer test:unit` to verify isolated component behavior.
+
+Run `composer test:integration` to exercise Git operations against
+temporary repositories and validate CLI argument handling using
+independent PHP processes.
+
+The integration tests do not require access to production
+distribution repositories.
 
 ## Automation
 
