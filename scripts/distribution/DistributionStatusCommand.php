@@ -18,11 +18,13 @@ final readonly class DistributionStatusCommand
     private const int EXECUTION_ERROR = 3;
 
     /**
-     * @param Closure(string): DistributionStatus $inspect Package inspector.
+     * @param array<string, DistributionPackage> $packages Available package definitions.
+     * @param Closure(DistributionPackage): DistributionStatus $inspect Package inspector.
      * @param (Closure(string): void)|null $stdout Standard output writer.
      * @param (Closure(string): void)|null $stderr Standard error writer.
      */
     public function __construct(
+        private array $packages,
         private Closure $inspect,
         private ?Closure $stdout = null,
         private ?Closure $stderr = null,
@@ -38,7 +40,7 @@ final readonly class DistributionStatusCommand
      */
     public function run(array $arguments): int
     {
-        if (count($arguments) !== 1 || $arguments[0] !== 'core') {
+        if (count($arguments) !== 1 || !isset($this->packages[$arguments[0]])) {
             $this->stderr?->__invoke(
                 'Usage: composer distribution:status <package>' . PHP_EOL,
             );
@@ -47,7 +49,7 @@ final readonly class DistributionStatusCommand
         }
 
         try {
-            $status = ($this->inspect)($arguments[0]);
+            $status = ($this->inspect)($this->packages[$arguments[0]]);
         } catch (RuntimeException) {
             $this->stderr?->__invoke(
                 $arguments[0] . ': distribution inspection failed' . PHP_EOL,
