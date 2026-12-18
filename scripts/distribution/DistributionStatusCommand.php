@@ -32,6 +32,54 @@ final readonly class DistributionStatusCommand
     }
 
     /**
+     * Creates a distribution status command backed by a Git repository.
+     *
+     * Package extraction and remote inspection are performed only
+     * when a valid package is requested.
+     *
+     * @param array<string, DistributionPackage> $packages Available package definitions.
+     * @param (Closure(string): void)|null $stdout Standard output writer.
+     * @param (Closure(string): void)|null $stderr Standard error writer.
+     */
+    public static function forRepository(
+        GitRepository $repository,
+        array $packages,
+        ?Closure $stdout = null,
+        ?Closure $stderr = null,
+    ): self {
+        $comparator = new DistributionComparator();
+
+        $extractor = new PackageExtractor(
+            repository: $repository,
+            comparator: $comparator,
+        );
+
+        $inspector = new DistributionInspector(
+            repository: $repository,
+            comparator: $comparator,
+        );
+
+        return new self(
+            packages: $packages,
+            inspect: static function (
+                DistributionPackage $package,
+            ) use ($extractor, $inspector): DistributionStatus {
+                $extractedCommit = $extractor->extract(
+                    prefix: $package->prefix,
+                );
+
+                return $inspector->inspectRemote(
+                    extractedCommit: $extractedCommit,
+                    remote: $package->remote,
+                    branch: $package->branch,
+                );
+            },
+            stdout: $stdout,
+            stderr: $stderr,
+        );
+    }
+
+    /**
      * Executes the distribution status command.
      *
      * @param list<string> $arguments Command arguments excluding the script name.
