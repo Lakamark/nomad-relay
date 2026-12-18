@@ -72,28 +72,23 @@ abstract class GitRepositoryTestCase extends TestCase
     }
 
     /**
-     * Initializes an isolated Git repository for tests that require
-     * an existing repository.
+     * Initializes an isolated Git repository with a local test identity.
      */
     protected function initializeRepository(): void
     {
         $this->runGit('init', '--initial-branch=main');
+
+        $this->runGit('config', '--local', 'user.name', 'NomadRelay Tests');
+        $this->runGit('config', '--local', 'user.email', 'tests@example.com');
+        $this->runGit('config', '--local', 'commit.gpgSign', 'false');
     }
 
     /**
-     * Creates a commit from staged files using a temporary test identity.
-     *
-     * The configuration applies only to the current Git command.
+     * Creates a commit from staged files using the repository test identity.
      */
     protected function createCommit(string $message): void
     {
         $this->runGit(
-            '-c',
-            'user.name=NomadRelay Tests',
-            '-c',
-            'user.email=tests@example.com',
-            '-c',
-            'commit.gpgSign=false',
             'commit',
             '-m',
             $message,
