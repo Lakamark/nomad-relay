@@ -72,7 +72,7 @@ abstract class DistributionTestCase extends GitRepositoryTestCase
      */
     protected function updatePackage(): void
     {
-        $this->createFileCommit(
+        $this->updateTrackedFile(
             'packages/core/README.md',
             'Updated monorepo package',
         );
@@ -86,13 +86,28 @@ abstract class DistributionTestCase extends GitRepositoryTestCase
         $this->runGit('switch', 'distribution/core');
 
         try {
-            $this->createFileCommit(
+            $this->updateTrackedFile(
                 'README.md',
                 'Updated distribution package',
             );
         } finally {
             $this->runGit('switch', 'main');
         }
+    }
+
+    /**
+     * Commits only the tracked fixture file without staging it separately
+     * or resolving a commit identifier that the caller does not use.
+     */
+    private function updateTrackedFile(string $filename, string $contents): void
+    {
+        $path = $this->directory . DIRECTORY_SEPARATOR . $filename;
+
+        if (file_put_contents($path, $contents) !== strlen($contents)) {
+            throw new RuntimeException('Unable to update the Git test fixture.');
+        }
+
+        $this->runGit('commit', '-m', 'Update ' . $filename, '--', $filename);
     }
 
     /**
