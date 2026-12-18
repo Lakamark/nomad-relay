@@ -44,7 +44,7 @@ composer install:core
 ```
 
 Each command uses its own lock file. The root project installs PHPUnit
-for the distribution tools. Core keeps its dependencies under
+and ParaTest for the distribution tools. Core keeps its dependencies under
 `packages/core/vendor/`.
 
 ## Validate the environment
@@ -81,6 +81,40 @@ They exercise subtree extraction without publishing branches or tags.
 Some filesystem tests may be skipped when symbolic link support
 is unavailable.
 
+### Run tests in parallel
+
+Use `composer check` for a sequential run or to reproduce a failure
+without concurrent workers. To run the same checks with parallel
+monorepo tests, use Composer 2.8 or later and run:
+
+```sh
+composer check:parallel -- --processes=8
+```
+
+Only the root test suite runs in parallel. Core still runs its own
+checks sequentially. The check scripts use `@no_additional_args`
+to keep ParaTest options out of validation, platform checks, audits
+and Core commands.
+
+Omit `-- --processes=8` to let ParaTest choose the worker count.
+Eight is an example. Try fewer workers if concurrent Git processes
+slow down the machine.
+
+For a focused run, select both the suite and the test name:
+
+```sh
+composer test:parallel -- --processes=4 --testsuite Integration --filter DistributionPrepare
+```
+
+Without `--testsuite Integration`, the filter also matches unit tests.
+Use filters for focused runs and omit them for a full check.
+
+ParaTest distributes individual tests across workers with `--functional`.
+Each Git integration test owns a temporary directory. Distribution
+preparation tests cache the initial Git history in memory once per
+worker and restore it into separate repositories. Changes to branches,
+the index and working files stay local to each test.
+
 ## Run individual checks
 
 Run these commands from the repository root.
@@ -88,9 +122,12 @@ Run these commands from the repository root.
 | Command | Purpose |
 | --- | --- |
 | `composer test` | Run all monorepo tests |
+| `composer test:parallel` | Run monorepo tests in parallel |
 | `composer test:unit` | Run monorepo unit tests |
 | `composer test:integration` | Run monorepo integration tests |
 | `composer check:monorepo` | Run all root quality checks |
+| `composer check:monorepo:parallel` | Run root checks with parallel tests |
+| `composer check:parallel` | Run root checks with parallel tests, then Core checks |
 | `composer install:core` | Install Core development dependencies |
 | `composer validate:core` | Validate the Core Composer configuration |
 | `composer test:core` | Run the Core test suite |
