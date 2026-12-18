@@ -335,11 +335,7 @@ final class FileGeneratorTest extends TestBase
             file_put_contents($target, $originalContents),
         );
 
-        if (!@symlink($target, $link)) {
-            $this->markTestSkipped(
-                'Symbolic link creation is not available.',
-            );
-        }
+        $this->createSymbolicLink($target, $link);
 
         $originalDestination = readlink($link);
 
@@ -388,15 +384,25 @@ final class FileGeneratorTest extends TestBase
             . DIRECTORY_SEPARATOR
             . 'ExampleModule.php';
 
-        $this->assertFileDoesNotExist($target);
+        $this->assertTrue(touch($target));
 
         $destination = $relative ? basename($target) : $target;
 
-        if (!@symlink($destination, $link)) {
-            $this->markTestSkipped(
-                'Symbolic link creation is not available.',
-            );
-        }
+        $this->createSymbolicLink($destination, $link);
+
+        $this->assertTrue(is_link($link));
+        $this->assertSame(realpath($target), realpath($link));
+
+        $originalDestination = readlink($link);
+
+        $this->assertNotFalse($originalDestination);
+
+        $this->assertTrue(unlink($target));
+
+        clearstatcache(true);
+
+        $this->assertFileDoesNotExist($target);
+        $this->assertTrue(is_link($link));
 
         $generator = new FileGenerator();
 
@@ -410,16 +416,24 @@ final class FileGeneratorTest extends TestBase
                 contents: '<?php',
             );
         } finally {
-            clearstatcache();
+            clearstatcache(true);
 
             $this->assertTrue(is_link($link));
+            $this->assertFileDoesNotExist($target);
+
+            $this->assertTrue(touch($target));
+
+            clearstatcache(true);
 
             $this->assertSame(
-                $destination,
+                $originalDestination,
                 readlink($link),
             );
 
-            $this->assertFileDoesNotExist($target);
+            $this->assertSame(
+                realpath($target),
+                realpath($link),
+            );
         }
     }
 
@@ -524,5 +538,32 @@ final class FileGeneratorTest extends TestBase
         yield 'HTTP wrapper' => ['http://example.invalid/example.php'];
         yield 'Uppercase scheme' => ['PHP://memory'];
         yield 'Custom scheme' => ['custom+test://example.php'];
+    }
+
+    /**
+     * Creates a symbolic link from the temporary test directory.
+     *
+     * The original working directory is restored even when symbolic
+     * link creation fails or the test is skipped.
+     */
+    private function createSymbolicLink(
+        string $destination,
+        string $link,
+    ): void {
+        $workingDirectory = getcwd();
+
+        $this->assertNotFalse($workingDirectory);
+
+        try {
+            $this->assertTrue(chdir($this->directory));
+
+            if (!@symlink($destination, $link)) {
+                $this->markTestSkipped(
+                    'Symbolic link creation is not available.',
+                );
+            }
+        } finally {
+            $this->assertTrue(chdir($workingDirectory));
+        }
     }
 }
