@@ -1553,6 +1553,185 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         );
     }
 
+    public function testCreateBranchPointsToSpecifiedCommit(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $commit = $repository->splitSubtree(
+            prefix: 'packages/core',
+        );
+
+        $repository->createBranch(
+            branch: 'distribution/core',
+            commit: $commit,
+        );
+
+        $this->assertSame(
+            $commit,
+            $this->runGit('rev-parse', 'refs/heads/distribution/core'),
+        );
+    }
+
+    public function testCreateBranchPreservesCurrentBranchAndHead(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $originalBranch = $this->runGit('branch', '--show-current');
+        $originalHead = $this->runGit('rev-parse', 'HEAD');
+
+        $commit = $repository->splitSubtree(
+            prefix: 'packages/core',
+        );
+
+        $repository->createBranch(
+            branch: 'distribution/core',
+            commit: $commit,
+        );
+
+        $this->assertSame(
+            $originalBranch,
+            $this->runGit('branch', '--show-current'),
+        );
+
+        $this->assertSame(
+            $originalHead,
+            $this->runGit('rev-parse', 'HEAD'),
+        );
+    }
+
+    public function testCreateBranchPreservesLocalChanges(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $commit = $repository->splitSubtree(
+            prefix: 'packages/core',
+        );
+
+        $this->stageFile('README.md', 'Staged changes');
+
+        $path = $this->directory
+            . DIRECTORY_SEPARATOR
+            . 'README.md';
+
+        $this->assertSame(
+            strlen('Unstaged changes'),
+            file_put_contents($path, 'Unstaged changes'),
+        );
+
+        $repository->createBranch(
+            branch: 'distribution/core',
+            commit: $commit,
+        );
+
+        $this->assertSame(
+            'Staged changes',
+            $this->runGit('show', ':README.md'),
+        );
+
+        $this->assertSame(
+            'Unstaged changes',
+            file_get_contents($path),
+        );
+    }
+
+    public function testCreateBranchRejectsExistingBranch(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $originalCommit = $this->runGit('rev-parse', 'HEAD');
+
+        $this->runGit(
+            'branch',
+            'distribution/core',
+            $originalCommit,
+        );
+
+        $extractedCommit = $repository->splitSubtree(
+            prefix: 'packages/core',
+        );
+
+        $this->assertNotSame($originalCommit, $extractedCommit);
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessageMatches('/^Git command failed:/');
+
+            $repository->createBranch(
+                branch: 'distribution/core',
+                commit: $extractedCommit,
+            );
+        } finally {
+            $this->assertSame(
+                $originalCommit,
+                $this->runGit('rev-parse', 'refs/heads/distribution/core'),
+            );
+        }
+    }
+
+    public function testCreateBranchRejectsUnknownCommit(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        try {
+            $this->expectGitFailure();
+
+            $repository->createBranch(
+                branch: 'distribution/core',
+                commit: 'unknown-commit',
+            );
+        } finally {
+            $this->assertSame(
+                '',
+                $this->runGit(
+                    'for-each-ref',
+                    '--format=%(refname)',
+                    'refs/heads/distribution/core',
+                ),
+            );
+        }
+    }
+
+    public function testCreateBranchDoesNotConfigureUpstream(): void
+    {
+        $repository = $this->initializePackageRepository();
+
+        $this->runGit(
+            'config',
+            '--local',
+            'branch.autoSetupMerge',
+            'always',
+        );
+
+        $repository->createBranch(
+            branch: 'distribution/core',
+            commit: 'main',
+        );
+
+        $this->assertSame(
+            '',
+            $this->runGit(
+                'for-each-ref',
+                '--format=%(upstream)',
+                'refs/heads/distribution/core',
+            ),
+        );
+    }
+
+    #[DataProvider('invalidBranchNameProvider')]
+    public function testCreateBranchRejectsInvalidBranchNames(
+        string $branch,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('Invalid Git branch name.');
+
+        $repository->createBranch(
+            branch: $branch,
+            commit: 'HEAD',
+        );
+    }
+
     #[DataProvider('emptyReferenceProvider')]
     public function testFetchBranchRejectsAnEmptyRemote(
         string $remote,
@@ -1710,6 +1889,62 @@ final class GitRepositoryTest extends GitRepositoryTestCase
         );
 
         $repository->fetchBranch($remote, 'main');
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testCreateBranchRejectsAnEmptyCommitReference(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectEmptyReference();
+
+        $repository->createBranch(
+            branch: 'distribution/core',
+            commit: $reference,
+        );
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testCreateBranchRejectsCommitReferencesContainingNullBytes(
+        string $reference,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectNullByteReference();
+
+        $repository->createBranch(
+            branch: 'distribution/core',
+            commit: $reference,
+        );
+    }
+
+    #[DataProvider('emptyReferenceProvider')]
+    public function testCreateBranchRejectsAnEmptyBranchName(
+        string $branch,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectEmptyReference();
+
+        $repository->createBranch(
+            branch: $branch,
+            commit: 'HEAD',
+        );
+    }
+
+    #[DataProvider('nullByteReferenceProvider')]
+    public function testCreateBranchRejectsBranchNamesContainingNullBytes(
+        string $branch,
+    ): void {
+        $repository = new GitRepository($this->directory);
+
+        $this->expectNullByteReference();
+
+        $repository->createBranch(
+            branch: $branch,
+            commit: 'HEAD',
+        );
     }
 
     /**

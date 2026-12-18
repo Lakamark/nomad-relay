@@ -316,6 +316,36 @@ final readonly class GitRepository
     }
 
     /**
+     * Creates a local branch pointing to an existing commit.
+     *
+     * The current branch and working tree remain unchanged.
+     * Existing branches are never overwritten.
+     *
+     * @param string $branch Local branch name.
+     * @param string $commit Git reference identifying the source commit.
+     *
+     * @throws InvalidArgumentException When the branch name or reference is invalid.
+     * @throws RuntimeException When the commit cannot be resolved
+     *                          or the branch cannot be created.
+     */
+    public function createBranch(
+        string $branch,
+        string $commit,
+    ): void {
+        $this->validateBranchName($branch);
+
+        $resolvedCommit = $this->resolveCommit($commit);
+
+        $this->run(
+            'branch',
+            '--no-track',
+            '--',
+            $branch,
+            $resolvedCommit,
+        );
+    }
+
+    /**
      * Validates a repository-relative Git subtree prefix.
      *
      * Prefixes must use forward slashes and canonical path segments.
