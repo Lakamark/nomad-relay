@@ -10,6 +10,7 @@
     "sort-packages": true
   },
   "require-dev": {
+    "brianium/paratest": "7.31.0",
     "phpunit/phpunit": "^13.0"
   },
   "autoload-dev": {
@@ -21,6 +22,7 @@
   "scripts": {
     "distribution:status": "@php scripts/distribution/status.php",
     "test": "phpunit",
+    "test:parallel": "paratest --functional",
     "test:unit": "phpunit --testsuite Unit",
     "test:integration": "phpunit --testsuite Integration",
     "check:monorepo": [
@@ -28,6 +30,12 @@
       "@composer check-platform-reqs",
       "@test",
       "@composer audit --locked"
+    ],
+    "check:monorepo:parallel": [
+      "@composer validate --strict @no_additional_args",
+      "@composer check-platform-reqs @no_additional_args",
+      "@test:parallel",
+      "@composer audit --locked @no_additional_args"
     ],
     "install:core": "@composer --working-dir=packages/core install --prefer-dist",
     "validate:core": "@composer --working-dir=packages/core validate --strict",
@@ -44,6 +52,10 @@
     "check": [
       "@check:monorepo",
       "@check:core"
+    ],
+    "check:parallel": [
+      "@check:monorepo:parallel",
+      "@check:core @no_additional_args"
     ]
   },
   "scripts-descriptions": {
@@ -51,6 +63,9 @@
     "test": "Run all monorepo tests.",
     "test:unit": "Run monorepo unit tests.",
     "test:integration": "Run monorepo integration tests.",
+    "test:parallel": "Run monorepo tests in parallel using ParaTest.",
+    "check:monorepo:parallel": "Run monorepo quality checks with parallel test execution.",
+    "check:parallel": "Run all quality checks with parallel monorepo test execution.",
     "check:monorepo": "Run all monorepo quality checks.",
     "install:core": "Install Core dependencies.",
     "validate:core": "Validate the Core Composer configuration.",
