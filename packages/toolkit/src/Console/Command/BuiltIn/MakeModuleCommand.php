@@ -11,6 +11,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Twig\Error\Error;
@@ -49,10 +50,17 @@ final class MakeModuleCommand extends Command
             InputArgument::REQUIRED,
             'The module name.',
         );
+
+        $this->addOption(
+            'dry-run',
+            null,
+            InputOption::VALUE_NONE,
+            'Validate and render the template without writing files or checking write permissions.',
+        );
     }
 
     /**
-     * Generates the requested Community module.*
+     * Generates the requested Community module.
      */
     protected function execute(
         InputInterface $input,
@@ -66,11 +74,14 @@ final class MakeModuleCommand extends Command
             return Command::INVALID;
         }
 
+        $dryRun = $input->getOption('dry-run') === true;
+
         try {
             $path = $this->generator->generate(
                 name: $name,
                 baseDirectory: $this->baseDirectory,
                 baseNamespace: $this->baseNamespace,
+                dryRun: $dryRun,
             );
         } catch (InvalidGenerationArgumentException $exception) {
             $io->error($exception->getMessage());
@@ -83,7 +94,7 @@ final class MakeModuleCommand extends Command
         }
 
         $io->success(sprintf(
-            'Module generated successfully: %s',
+            $dryRun ? 'Would generate: %s' : 'Module generated successfully: %s',
             $path,
         ));
 

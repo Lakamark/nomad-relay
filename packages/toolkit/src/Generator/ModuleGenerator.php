@@ -45,8 +45,9 @@ final readonly class ModuleGenerator
      * @param string $name Module name.
      * @param string $baseDirectory Base destination directory.
      * @param string $baseNamespace Base module namespace.
+     * @param bool $dryRun Render without writing or checking destination availability.
      *
-     * @return string The generated file path.
+     * @return string The intended file path.
      *
      * @throws InvalidGenerationArgumentException If an argument is invalid.
      * @throws FileGenerationException If file generation fails.
@@ -56,6 +57,7 @@ final readonly class ModuleGenerator
         string $name,
         string $baseDirectory,
         string $baseNamespace,
+        bool $dryRun = false,
     ): string {
         $this->validateName($name);
         $this->validateNamespace($baseNamespace);
@@ -77,6 +79,10 @@ final readonly class ModuleGenerator
                 'className' => $className,
             ],
         );
+
+        if ($dryRun) {
+            return $path;
+        }
 
         $this->fileGenerator->generate(
             path: $path,

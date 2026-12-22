@@ -63,6 +63,44 @@ final class MakeModuleCommandTest extends TestBase
         $this->assertOutputContainsPath($expectedPath, $result->getOutput());
     }
 
+    public function testDryRunShowsDestinationWithoutCreatingDirectories(): void
+    {
+        $directory = Path::join($this->filesystem->createTemporaryDirectory(), 'Modules');
+        $tester = $this->console->createCommandTester($this->createCommand($directory));
+
+        $result = $tester->run(['name' => 'Weather', '--dry-run' => true]);
+
+        $this->assertDirectoryDoesNotExist($directory);
+        $this->assertSame(Command::SUCCESS, $result->statusCode);
+        $this->assertStringContainsString('Would generate:', $result->getOutput());
+        $this->assertOutputContainsPath(
+            Path::join($directory, 'Weather', 'WeatherModule.php'),
+            $result->getOutput(),
+        );
+    }
+
+    public function testDryRunRejectsInvalidNames(): void
+    {
+        $directory = Path::join($this->filesystem->createTemporaryDirectory(), 'Modules');
+        $tester = $this->console->createCommandTester($this->createCommand($directory));
+
+        $result = $tester->run(['name' => '../Weather', '--dry-run' => true]);
+
+        $this->assertSame(Command::INVALID, $result->statusCode);
+        $this->assertDirectoryDoesNotExist($directory);
+    }
+
+    public function testDryRunReportsMissingTemplate(): void
+    {
+        $directory = Path::join($this->filesystem->createTemporaryDirectory(), 'Modules');
+        $tester = $this->console->createCommandTester($this->createCommand($directory, []));
+
+        $result = $tester->run(['name' => 'Weather', '--dry-run' => true]);
+
+        $this->assertSame(Command::FAILURE, $result->statusCode);
+        $this->assertDirectoryDoesNotExist($directory);
+    }
+
     public function testConfiguresRequiredModuleNameArgument(): void
     {
         $command = $this->createCommand('Modules', []);
