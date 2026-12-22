@@ -27,7 +27,10 @@
   ],
   "require": {
     "php": "^8.4.1",
-    "lakamark/nomad-relay-core": "^0.1 || dev-main@dev"
+    "lakamark/nomad-relay-core": "^0.1 || dev-main@dev",
+    "symfony/console": "^8.2",
+    "symfony/filesystem": "^8.2",
+    "twig/twig": "^3.32.1"
   },
   "autoload": {
     "psr-4": {
