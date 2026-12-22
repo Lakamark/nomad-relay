@@ -25,9 +25,26 @@
       "@composer --working-dir=packages/core check",
       "@audit:core"
     ],
+    "install:toolkit": "@composer --working-dir=packages/toolkit install --prefer-dist",
+    "validate:toolkit": "@composer --working-dir=packages/toolkit validate --strict",
+    "test:toolkit": "@composer --working-dir=packages/toolkit test",
+    "analyse:toolkit": "@composer --working-dir=packages/toolkit analyse",
+    "lint:toolkit": "@composer --working-dir=packages/toolkit lint",
+    "audit:toolkit": "@composer --working-dir=packages/toolkit audit --locked",
+    "check:toolkit": [
+      "@validate:toolkit",
+      "@composer --working-dir=packages/toolkit check-platform-reqs",
+      "@composer --working-dir=packages/toolkit check",
+      "@audit:toolkit"
+    ],
+    "install:all": [
+      "@install:core",
+      "@install:toolkit"
+    ],
     "check": [
       "@check:monorepo",
-      "@check:core"
+      "@check:core",
+      "@check:toolkit"
     ]
   },
   "scripts-descriptions": {
@@ -39,6 +56,14 @@
     "lint:core": "Check Core coding standards.",
     "audit:core": "Audit locked Core dependencies.",
     "check:core": "Run all Core quality checks.",
+    "install:toolkit": "Install Toolkit dependencies.",
+    "validate:toolkit": "Validate the Toolkit Composer configuration.",
+    "test:toolkit": "Run the Toolkit test suite.",
+    "analyse:toolkit": "Run static analysis on Toolkit.",
+    "lint:toolkit": "Check Toolkit coding standards.",
+    "audit:toolkit": "Audit locked Toolkit dependencies.",
+    "check:toolkit": "Run all Toolkit quality checks.",
+    "install:all": "Install development dependencies for all packages.",
     "check": "Run quality checks across the monorepo and all packages."
   }
 }

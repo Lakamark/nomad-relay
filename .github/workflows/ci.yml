@@ -49,10 +49,10 @@ jobs:
           tools: composer:v2
           coverage: none
 
-      - name: Install Core dependencies
-        run: composer install:core
+      - name: Install package dependencies
+        run: composer install:all
 
-      - name: Run monorepo and Core quality checks
+      - name: Run monorepo and package quality checks
         run: composer check
 
   consumer:
