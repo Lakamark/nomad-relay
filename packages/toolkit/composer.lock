@@ -12,7 +12,7 @@
             "dist": {
                 "type": "path",
                 "url": "../core",
-                "reference": "8484d55ec039a9d7231e88b4044b8c5b277c1475"
+                "reference": "f43521e6c0a20a1fba165e85590427ea08a82e22"
             },
             "require": {
                 "nyholm/psr7": "^1.8",
@@ -28,8 +28,7 @@
                 "symfony/filesystem": "^8.2",
                 "symfony/http-foundation": "^8.2.2",
                 "symfony/psr-http-message-bridge": "^8.2.2",
-                "symfony/routing": "^8.2.2",
-                "twig/twig": "^3.32.1"
+                "symfony/routing": "^8.2.2"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.0",

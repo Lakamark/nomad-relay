@@ -75,4 +75,4 @@ after changing the active set.
 Module origin controls registry rules. All enabled code runs in the same
 PHP process. Only load modules you trust.
 
-[Application lifecycle](application.md) · [Route discovery](routing.md) · [Module generator](generator.md)
+[Application lifecycle](application.md) · [Route discovery](routing.md) · [File generator](generator.md)

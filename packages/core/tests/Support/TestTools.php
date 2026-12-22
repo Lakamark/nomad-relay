@@ -66,11 +66,6 @@ final readonly class TestTools
     private FilesystemTools $filesystemTools;
 
     /**
-     * Provides construction tools for Twig tests.
-     */
-    private TwigTools $twigTools;
-
-    /**
      * Initializes the shared construction tools.
      *
      * The same PSR-17 factory instance is used for HTTP message
@@ -86,7 +81,6 @@ final readonly class TestTools
 
         $this->consoleTools = new ConsoleTools();
         $this->filesystemTools = new FilesystemTools();
-        $this->twigTools = new TwigTools();
     }
 
     /**
@@ -363,16 +357,6 @@ final readonly class TestTools
     public function filesystem(): FilesystemTools
     {
         return $this->filesystemTools;
-    }
-
-    /**
-     * Returns the Twig tools associated with this instance.
-     *
-     * @return TwigTools The associated Twig testing tools.
-     */
-    public function twig(): TwigTools
-    {
-        return $this->twigTools;
     }
 
     /**

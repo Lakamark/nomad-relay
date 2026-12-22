@@ -51,10 +51,9 @@ Correct the failing module and assemble a fresh application. A failed kernel
 cannot boot again. See [lifecycle](architecture/application.md) and
 [HTTP error handling](architecture/http.md).
 
-## Module generation failed
+## File generation failed
 
-Check the configured namespace, writable parent directory and template
-location. Inspect the exact destination, including symbolic links. A
+Check that the parent directory is writable. Inspect the exact destination, including symbolic links. A
 dangling link can occupy a path even when its target is absent. Use a
 fresh destination to verify generation without disturbing existing files.
 See [generator behavior](architecture/generator.md).

@@ -89,11 +89,10 @@ for nested injection, HTTP dispatch and logger replacement.
 | [ApplicationFactoryFixture](../tests/Fixtures/Application/ApplicationFactoryFixture.php) | Assemble an application with explicit collaborators |
 | `$this->tools->console()` | Create a command tester or an application tester. Creating the latter disables auto-exit on the supplied application. |
 | `$this->tools->filesystem()` | Allocate a tracked temporary directory for file generation |
-| `$this->tools->twig()` | Create a Twig environment from a loader with strict variables and escaping disabled |
 
 For generator tests, isolate each destination, inspect the generated PHP,
-and verify an existing file survives a second generation attempt. Use the
-shipped template for integration coverage. For a dangling destination link,
+and verify an existing file survives a second generation attempt.
+For a dangling destination link,
 verify that the link survives and the target remains absent. When testing console
 output, account for line wrapping and check the generated file separately. Temporary directories belong
 to the test that created them.
@@ -137,7 +136,7 @@ Expand-Archive -LiteralPath $archive -DestinationPath $destination
 Get-ChildItem -LiteralPath $destination -Force
 ```
 
-Expect `src`, `templates`, `composer.json`, `LICENSE`, `README.md`,
+Expect `src`, `composer.json`, `LICENSE`, `README.md`,
 `CHANGELOG.md` and `SECURITY.md`.
 Inspect the extracted files before removing the temporary archive and directory.
 

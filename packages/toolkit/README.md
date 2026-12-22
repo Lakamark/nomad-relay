@@ -11,7 +11,7 @@ It builds on the public contracts and infrastructure provided by
 NomadRelay Toolkit is currently in its initial development phase.
 
 The package foundation, dependency integration and quality checks
-are available. Functional development tools are planned.
+are available. The first development command is `make:module`.
 
 Public APIs, command names and configuration formats may change
 during development.
@@ -26,14 +26,14 @@ during development.
 - Preserve application-level configuration ownership.
 - Remain independent of a specific application skeleton.
 
-## Planned capabilities
+## Capabilities
 
 | Capability | Status |
 |---|---|
 | Core dependency integration | Available |
 | Automated quality checks | Available |
-| Module generation | Planned |
-| Development commands | Planned |
+| [Module generation](docs/architecture/generator.md) | Available |
+| Development commands | `make:module` |
 | Application diagnostics | Planned |
 | Administration tools | Planned |
 

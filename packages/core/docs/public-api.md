@@ -51,7 +51,7 @@ the application boundary and inject the services each module needs.
 | [Routing](architecture/routing.md) | `Routing\Router`, `Routing\RouteDefinition`, `Routing\AttributeRouteReader` |
 | [HTTP](architecture/http.md) | `Http\HttpPipeline`, `Http\RouterRequestHandler`, `Http\Middleware\MiddlewareDefinition` and `Http\Middleware\MiddlewareOrigin` |
 | [Console](architecture/console.md) | `Console\ConsoleFactory` and the commands under `Console\Command\BuiltIn` |
-| [File generation](architecture/generator.md) | `Generator\FileGenerator` and `Generator\ModuleGenerator` |
+| [File generation](architecture/generator.md) | `Generator\FileGenerator` |
 | [Strict parsing](architecture/datetime.md) | `DateTime\StrictDateTimeParser` |
 
 Prefer the default application factory when its middleware order suits the

@@ -92,7 +92,7 @@ greeting service through a module and a console command.
 | Choose which modules run and in what order | [Modules](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/modules.md) |
 | Define routes, read parameters and generate paths | [Routing](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/routing.md) |
 | Add middleware and trace errors | [HTTP](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/http.md) |
-| Register commands or generate a module | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |
+| Register commands or create a file | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |
 | Reject ambiguous local timestamps | [Date and time](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/datetime.md) |
 
 PHP-DI provides the default PSR-11 container. Applications with an existing
@@ -102,12 +102,12 @@ See [application responsibilities](https://github.com/Lakamark/nomad-relay-core/
 
 ## NomadRelay ecosystem
 
-Core works independently. Two companion projects are planned.
+Core works independently. Companion projects extend Core.
 
 | Project | Status | Role |
 | --- | --- | --- |
 | Core | Implemented | Modular PHP runtime, HTTP routing and console infrastructure |
-| Toolkit | Planned | Installation, diagnostics and maintenance tools |
+| Toolkit | In development | Module generation and development tools |
 | Skeleton | Planned | Starter application with a shared bootstrap and configurable defaults |
 
 See the [ecosystem guide](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/ecosystem.md) for the proposed dependencies

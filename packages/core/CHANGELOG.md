@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Move module generation, the `make:module` command and its Twig template
+  to Toolkit. Core retains `FileGenerator` and no longer requires Twig.
+  See the [migration guide](docs/architecture/generator.md#migrating-module-generation).
+
 ## 0.1.0-alpha.2 - 2026-12-16
 
 This release addresses security vulnerabilities in Symfony dependencies.

@@ -93,7 +93,7 @@ if (!(Test-Path -LiteralPath $factory -PathType Leaf)) {
 )
 
 # Copy the consumer fixtures before Composer builds its autoloader.
-$expected = @('src', 'templates', 'composer.json', 'LICENSE', 'README.md', 'SECURITY.md', 'CHANGELOG.md')
+$expected = @('src', 'composer.json', 'LICENSE', 'README.md', 'SECURITY.md', 'CHANGELOG.md')
 $actual = Get-ChildItem -LiteralPath $source -Force -Name
 $diff = Compare-Object -ReferenceObject $expected -DifferenceObject $actual -CaseSensitive
 if ($diff) {
