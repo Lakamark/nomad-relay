@@ -1,0 +1,9 @@
+{
+  "packages": {
+    "core": {
+      "prefix": "packages/core",
+      "remote": "https://github.com/Lakamark/nomad-relay-core.git",
+      "branch": "main"
+    }
+  }
+}

@@ -9,25 +9,9 @@
     },
     "sort-packages": true
   },
-  "require-dev": {
-    "phpunit/phpunit": "^13.0"
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "NomadRelay\\Monorepo\\Distribution\\": "scripts/distribution/",
-      "NomadRelay\\Monorepo\\Tests\\": "tests/"
-    }
-  },
   "scripts": {
-    "distribution:status": "@php scripts/distribution/status.php",
-    "test": "phpunit",
-    "test:unit": "phpunit --testsuite Unit",
-    "test:integration": "phpunit --testsuite Integration",
     "check:monorepo": [
-      "@composer validate --strict",
-      "@composer check-platform-reqs",
-      "@test",
-      "@composer audit --locked"
+      "@composer validate --strict"
     ],
     "install:core": "@composer --working-dir=packages/core install --prefer-dist",
     "validate:core": "@composer --working-dir=packages/core validate --strict",
@@ -47,11 +31,7 @@
     ]
   },
   "scripts-descriptions": {
-    "distribution:status": "Report the synchronization status of a package distribution.",
-    "test": "Run all monorepo tests.",
-    "test:unit": "Run monorepo unit tests.",
-    "test:integration": "Run monorepo integration tests.",
-    "check:monorepo": "Run all monorepo quality checks.",
+    "check:monorepo": "Validate the monorepo Composer configuration.",
     "install:core": "Install Core dependencies.",
     "validate:core": "Validate the Core Composer configuration.",
     "test:core": "Run the Core test suite.",

@@ -8,54 +8,49 @@ the [Core getting started guide](../../packages/core/docs/getting-started.md).
 
 ## Prerequisites
 
-- Git with `git subtree` available.
-- Access to `proc_open` from PHP CLI.
+- Git.
 - PHP 8.4.1 or later within the PHP 8.x series.
 - Composer 2.
-- PHP extensions required by the development dependencies.
+- PHP extensions required by the package development dependencies.
 
 The development workflow supports Windows and Linux.
+
+Package distribution has additional requirements documented in
+[Check package distribution status](#check-package-distribution-status).
 
 ## Repository structure
 
 The monorepo contains independently distributed packages under
 the `packages/` directory.
 
-| Directory | Responsibility |
+| Path | Responsibility |
 | --- | --- |
 | `packages/core/` | NomadRelay Core |
-| `scripts/distribution/` | Package extraction, verification and distribution inspection |
-| `tests/` | Monorepo unit and integration tests |
+| `composer.json` | Development command orchestration |
+| `nomade-dist.json` | Package distribution mappings |
 | `docs/` | Monorepo documentation |
+| `.github/workflows/` | Continuous integration |
 
 Each package maintains its own Composer configuration, dependencies,
 tests and technical documentation.
 
-The root Composer configuration provides commands for coordinating
-development across packages.
+The root Composer project coordinates development commands across
+packages without introducing shared runtime dependencies.
 
 ## Install development dependencies
 
-From the repository root, install both development environments.
+From the repository root, install the Core development dependencies.
 
 ```sh
-composer install
 composer install:core
 ```
 
-Each command uses its own lock file. The root project installs PHPUnit
-for the distribution tools. Core keeps its dependencies under
-`packages/core/vendor/`.
+Core dependencies are installed under `packages/core/vendor/`
+using the package's own lock file.
+
+The root Composer project currently declares no package dependencies.
 
 ## Validate the environment
-
-Verify that the installed dependencies satisfy the platform
-requirements.
-
-```sh
-composer check-platform-reqs
-composer --working-dir=packages/core check-platform-reqs
-```
 
 Validate the root Composer configuration.
 
@@ -63,20 +58,32 @@ Validate the root Composer configuration.
 composer validate --strict
 ```
 
+Verify that the installed Core dependencies satisfy the platform
+requirements.
+
+```sh
+composer --working-dir=packages/core check-platform-reqs
+```
+
 ## Run quality checks
 
-Run the monorepo and Core checks from the repository root.
+Run all available quality checks from the repository root.
 
 ```sh
 composer check
 ```
 
-Both projects validate their Composer configuration, check platform
-requirements, run PHPUnit and audit locked dependencies. Core also
-runs PHPStan and PHP_CodeSniffer.
+The root project validates its Composer configuration and delegates
+package-specific quality checks to each supported package.
 
-The integration tests create temporary local Git repositories.
-They exercise subtree extraction without publishing branches or tags.
+Core performs the following checks.
+
+- Composer configuration validation.
+- Platform requirement verification.
+- PHPUnit tests.
+- PHPStan static analysis.
+- PHP_CodeSniffer coding standards.
+- Security audit of locked dependencies.
 
 Some filesystem tests may be skipped when symbolic link support
 is unavailable.
@@ -87,16 +94,14 @@ Run these commands from the repository root.
 
 | Command | Purpose |
 | --- | --- |
-| `composer test` | Run all monorepo tests |
-| `composer test:unit` | Run monorepo unit tests |
-| `composer test:integration` | Run monorepo integration tests |
-| `composer check:monorepo` | Run all root quality checks |
+| `composer check` | Run all available quality checks |
+| `composer check:monorepo` | Validate the root Composer configuration |
 | `composer install:core` | Install Core development dependencies |
 | `composer validate:core` | Validate the Core Composer configuration |
 | `composer test:core` | Run the Core test suite |
 | `composer analyse:core` | Run static analysis |
 | `composer lint:core` | Verify coding standards |
-| `composer audit:core` | Audit locked dependencies |
+| `composer audit:core` | Audit locked Core dependencies |
 | `composer check:core` | Run all Core quality checks |
 
 List the available Composer scripts at any time.
@@ -104,96 +109,165 @@ List the available Composer scripts at any time.
 ```sh
 composer run-script --list
 ```
+
 ## Check package distribution status
 
-The distribution status command compares a package extracted from
-the current monorepo commit with its configured distribution branch.
+NomadRelay delegates Git-based package distribution to
+[NomadeDist](https://github.com/Lakamark/nomade-dist),
+a standalone command-line application.
 
-Run the following command from the monorepo root:
-
-```sh
-composer distribution:status core
-```
-
-Alternatively, invoke the PHP entry point directly:
-
-```sh
-php scripts/distribution/status.php core
-```
+NomadeDist is required only for distribution operations.
+PHP development and package quality checks can run independently.
 
 ### Requirements
 
-- A complete Git history.
+- NomadeDist v0.1.0-alpha.2, the version validated with this workflow.
 - Git with `git subtree` available.
+- A complete Git history.
 - Access to the configured distribution repository.
-- Installed monorepo development dependencies.
 
-The command inspects committed contents at `HEAD`.
-Uncommitted working tree changes are excluded from the comparison.
+See the [NomadeDist installation guide](https://github.com/Lakamark/nomade-dist/blob/v0.1.0-alpha.2/docs/installation.md)
+for installation instructions.
 
 ### Package configuration
 
 Available packages are defined in
-`scripts/distribution/config/packages.php`.
+[`nomade-dist.json`](../../nomade-dist.json).
 
-Each package definition specifies:
+Each package definition specifies the following information.
 
 - The repository-relative package directory.
 - The remote distribution repository.
 - The target distribution branch.
 
+Review the configured destination before performing distribution
+operations.
+
+### Environment verification
+
+Run the following commands from the monorepo root.
+
+```sh
+nomade-dist --version
+nomade-dist doctor
+nomade-dist list
+```
+
+The `doctor` command checks the local distribution environment.
+Remote access is verified during inspection.
+
+### Inspect a package
+
+Inspect the Core distribution.
+
+```sh
+nomade-dist status core
+```
+
+Display additional diagnostic information.
+
+```sh
+nomade-dist status core --verbose
+```
+
+Request structured output for automation.
+
+```sh
+nomade-dist status core --json
+```
+
+Inspect all configured packages.
+
+```sh
+nomade-dist status --all
+```
+
+Inspection uses committed contents at `HEAD`.
+Uncommitted working tree changes are excluded from the comparison.
+
+NomadeDist maintains a local subtree extraction cache to reduce
+repeated extraction work.
+
 ### Synchronization status
 
-A successful inspection reports one of the following statuses.
+A successful package inspection reports one of the following statuses.
 
-| Status | Description | Exit code |
-|---|---|---:|
-| `up to date` | Both trees are identical and share a common history. | 0 |
-| `update available` | The extracted package contains newer changes. | 0 |
-| `distribution ahead` | The distribution contains newer changes. | 1 |
-| `diverged histories` | Both histories have evolved independently with different contents. | 1 |
-| `unrelated histories` | The histories have no common ancestor. | 1 |
+| Status | Description |
+| --- | --- |
+| `up to date` | The commits are identical or share history and have identical trees. |
+| `update available` | The extracted package is ahead and the trees differ. |
+| `distribution ahead` | The distribution is ahead and the trees differ. |
+| `diverged histories` | Both histories have advanced independently and the trees differ. |
+| `unrelated histories` | The histories have no common ancestor. |
 
-Example output:
+A successful inspection does not imply that publication is safe.
 
-```text
-core: up to date
-```
+For automated decisions, inspect the reported status and commit
+identifiers in the JSON output.
 
 ### Exit codes
 
 | Code | Meaning |
-|---|---|
-| `0` | Synchronized or an update is available. |
-| `1` | Manual review is required. |
-| `2` | Invalid arguments or unknown package. |
-| `3` | Package extraction or distribution inspection failed with a runtime error. |
+| --- | --- |
+| `0` | Inspection completed successfully. |
+| `1` | Configuration, package lookup, extraction, inspection, cleanup or timeout failure. |
+| `2` | Invalid command-line arguments. |
+| `130` | Recognized user interruption. |
 
-Synchronization results are written to standard output.
-Usage information and execution errors are written to standard error.
+All five synchronization statuses can produce exit code `0`.
+
+Operational diagnostics are written to standard error.
+
+### Network timeouts
+
+NomadeDist applies independent timeouts to Git network operations.
+
+| Operation | Default timeout |
+| --- | ---: |
+| Remote branch fetch | 30 seconds |
+| Git push | 120 seconds |
+| Post-publication verification fetch | 30 seconds |
+| Temporary fetch reference cleanup | 5 seconds |
+
+Local subtree extraction is outside the dedicated network timeouts.
+
+If publication times out, inspect the remote destination before
+retrying. The remote branch may already have been updated.
 
 ### Publication safety
 
-The command performs inspection only.
+The `status` command performs inspection only.
 
-It may create local Git objects and temporary references while
-extracting package contents and fetching the distribution branch.
+It may create local Git objects, persistent extraction cache
+references and temporary fetch references.
 
-It does not:
+It does not publish commits, push tags, merge distribution histories
+or modify the working tree.
 
-- Publish package changes.
-- Push commits or tags.
-- Create distribution branches.
-- Modify the working tree.
-- Merge distribution histories.
+Publication requires a separate preparation and publication workflow.
 
-Temporary fetch references are removed after inspection.
+Review the [package distribution documentation](../architecture/distribution.md)
+before publishing changes.
 
 ## Continuous integration
 
-Linux jobs run `composer check` with PHP 8.4 and 8.5. Windows runs
-`composer check:monorepo` with PHP 8.5. A separate Windows PowerShell
-5.1 job tests Core in an isolated consumer application.
+GitHub Actions runs the monorepo and Core quality checks on the
+following environments.
+
+| Operating system | PHP version |
+| --- | --- |
+| Linux | 8.4 |
+| Linux | 8.5 |
+| Windows | 8.5 |
+
+Each environment installs Core development dependencies and runs
+`composer check`.
+
+A separate Windows PowerShell 5.1 job validates Core in an isolated
+consumer application.
+
+Package publication is not performed by the quality-check workflow.
+
 
 ## Working on an individual package
 

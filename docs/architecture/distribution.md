@@ -3,10 +3,20 @@
 NomadRelay uses a central development repository and independent
 package distribution repositories.
 
-This document describes the distribution model, the Git operations
-validated during migration and the intended publication workflow.
+Development takes place in the monorepo. Each package can be
+distributed independently while preserving its own Git history,
+Composer identity and release lifecycle.
 
-Automated publication is planned and is not yet implemented.
+Git-based package distribution is delegated to
+[NomadeDist](https://github.com/Lakamark/nomade-dist),
+a standalone command-line application.
+
+NomadeDist operates independently of the PHP runtime and package
+implementation. Distribution operations are explicitly initiated
+by maintainers.
+
+This document describes the distribution architecture,
+history preservation, publication workflow and migration guarantees.
 
 ## Distribution objectives
 
@@ -101,27 +111,45 @@ and have access to the complete required Git history.
 
 ## Publication workflow
 
-The intended publication process separates development from
-package distribution.
+Package development and distribution follow separate lifecycles.
+
+A contribution is reviewed, tested and merged into the monorepo
+before maintainers select a package for publication.
 
 ```mermaid
 flowchart TD
     A["Monorepo contribution"] --> B["Quality checks"]
-    B --> C["Development branch merge"]
-    C --> D["Select package for release"]
-    D --> E["Extract package history"]
-    E --> F["Verify distribution contents"]
-    F --> G["Distribution pull request"]
-    G --> H["Review and merge"]
-    H --> I["Create release tag"]
-    I --> J["Publish release"]
-    J --> K["Verify Composer installation"]
+    B --> C["Review and merge"]
+    C --> D["Inspect package distribution"]
+    D --> E{"Update available?"}
+    E -->|No| F["Stop or review distribution state"]
+    E -->|Yes| G["Prepare package locally"]
+    G --> H["Review prepared commit"]
+    H --> I["Simulate publication"]
+    I --> J{"Publication approved?"}
+    J -->|No| K["Preserve or discard preparation"]
+    J -->|Yes| L["Push prepared commit"]
+    L --> M["Verify remote branch"]
+    M --> N{"Expected commit confirmed?"}
+    N -->|No| O["Preserve preparation and investigate"]
+    N -->|Yes| P["Clean up preparation"]
+    P --> Q["Validate independent installation"]
 ```
 
 Packages are selected for publication independently.
 
 A change to one package does not require publication of unrelated
 packages.
+
+NomadeDist publishes a prepared commit directly to the configured
+distribution branch when the destination permits the operation.
+
+Repository permissions and branch protection rules remain
+authoritative. If a destination requires pull requests, maintainers
+must use a compatible review workflow.
+
+Package versioning, release tags and release publication remain
+separate maintainer responsibilities.
 
 ## Branch protection and merge history
 
@@ -247,180 +275,200 @@ HTTP responses for existing and missing routes.
 These results establish a historical migration reference.
 Future releases may contain different files and commit counts.
 
-## Local distribution tools
+## Distribution tooling
 
-The distribution tools under `scripts/distribution/` provide package
-extraction, integrity verification and synchronization inspection
-from the development monorepo.
+NomadRelay uses NomadeDist to manage Git-based package distribution.
 
-These tools operate independently of the distributed packages and
-are not part of their public APIs.
+The distribution tool is maintained independently of the
+NomadRelay monorepo and its PHP packages.
 
-### Components
+This separation provides the following benefits.
 
-| Component | Responsibility |
-|---|---|
-| `DistributionPackage` | Immutable package distribution configuration. |
-| `GitRepository` | Git operations, reference resolution and repository inspection. |
-| `GitTransportPolicy` | Restriction of permitted Git fetch transports. |
-| `PackageExtractor` | Subtree extraction and integrity verification. |
-| `DistributionComparator` | Comparison of Git tree identifiers. |
-| `DistributionInspector` | Local and remote synchronization inspection. |
-| `DistributionStatus` | Enumeration of synchronization outcomes. |
-| `DistributionStatusCommand` | Argument validation, inspection coordination and command output. |
+- Independent development and release lifecycles.
+- No distribution-specific PHP runtime dependencies.
+- Consistent Git operations across supported platforms.
+- Reusable distribution workflows for independently maintained packages.
+- Separation between application development and repository publication.
 
 ### Package configuration
 
-Package definitions are declared in
-`scripts/distribution/config/packages.php`.
+Distribution mappings are declared in
+[`nomade-dist.json`](../../nomade-dist.json) at the monorepo root.
 
-Each configuration entry associates a package identifier with an
-immutable `DistributionPackage` instance containing:
+Each package definition contains three properties.
 
-- The repository-relative subtree prefix.
-- The remote distribution repository.
-- The target distribution branch.
+| Property | Responsibility |
+| --- | --- |
+| `prefix` | Repository-relative package directory |
+| `remote` | Destination Git repository |
+| `branch` | Destination distribution branch |
 
-Package identifiers are resolved from the injected configuration.
+The current Core mapping is shown below.
 
-Adding a package does not require modifying the command's
-argument validation or inspection logic.
+```json
+{
+  "packages": {
+    "core": {
+      "prefix": "packages/core",
+      "remote": "https://github.com/Lakamark/nomad-relay-core.git",
+      "branch": "main"
+    }
+  }
+}
+```
 
-### Extraction integrity
+Distribution configuration is versioned alongside the monorepo.
 
-`PackageExtractor` resolves the requested source revision to a
-commit identifier before extraction.
+Credentials, access tokens and machine-specific authentication
+settings must remain outside this configuration.
 
-The extraction process:
+Review destination changes before merging them.
 
-1. Resolves the source commit.
-2. Resolves the package subtree.
-3. Extracts the subtree using Git.
-4. Resolves the extracted commit tree.
-5. Compares both tree identifiers.
+### Distribution commands
 
-The extracted commit is returned only when the trees match.
+Run distribution commands from the monorepo root.
 
-Extraction requires a complete Git history and creates local Git
-objects without creating a distribution branch.
+| Command | Responsibility |
+| --- | --- |
+| `nomade-dist doctor` | Verify the local distribution environment |
+| `nomade-dist list` | List packages and local preparations |
+| `nomade-dist status core` | Inspect the Core distribution |
+| `nomade-dist status --all` | Inspect all configured distributions |
+| `nomade-dist prepare core` | Prepare an eligible update locally |
+| `nomade-dist publish core --dry-run` | Validate publication without pushing |
+| `nomade-dist publish core` | Confirm and publish a prepared update |
+| `nomade-dist discard core` | Remove a local preparation |
+
+See the [development guide](../development/getting-started.md#check-package-distribution-status)
+for environment requirements and inspection results.
+
+### Extraction and caching
+
+NomadeDist extracts package history from committed monorepo content.
+
+Uncommitted changes are excluded from extraction.
+
+A persistent local Git reference cache allows previously computed
+extractions to be reused when the source revision and extraction
+parameters match.
+
+Cache references are local implementation details.
+They must not be published as distribution branches or release tags.
 
 ### Synchronization inspection
 
-`DistributionInspector` supports local and remote inspection.
+Distribution inspection compares the extracted package with the
+configured remote branch.
 
-Both inspection paths require a complete Git history.
-Remote inspection validates this requirement before fetching the
-distribution branch.
+The comparison considers commit ancestry and Git tree identity.
 
-Synchronization is determined in the following order:
+A package may have identical contents while its commit history
+differs from the remote distribution.
 
-1. Resolve both commit identifiers.
-2. Determine whether both commits share a common ancestor.
-3. Compare their Git tree identifiers.
-4. Determine commit ancestry when the trees differ.
-5. Return the corresponding distribution status.
+An available update must satisfy the publication eligibility
+checks before it can be prepared.
 
-| Condition | Status |
-|---|---|
-| No common ancestor | `Unrelated` |
-| Shared history and identical trees | `UpToDate` |
-| Distribution is an ancestor of the extracted commit and trees differ | `UpdateAvailable` |
-| Extracted commit is an ancestor of the distribution and trees differ | `DistributionAhead` |
-| Shared history, different trees and neither commit is an ancestor of the other | `Diverged` |
+Diverged or unrelated histories require maintainer review.
 
-Identical tree identifiers are sufficient for synchronization only
-when both commits share a common ancestor.
+### Local preparation
 
-This accommodates independent merge commits introduced by protected
-distribution branches while preventing unrelated histories from
-being silently accepted.
+Preparation records the exact extracted commit and the observed
+remote destination state using local Git references.
 
-### Remote reference isolation
+```sh
+nomade-dist prepare core
+```
 
-Remote branch inspection fetches the requested branch into a unique
-temporary reference under `refs/nomadrelay/fetch/`.
+A successful preparation does not modify the remote repository.
 
-The fetch operation:
+Review the prepared commit before publication.
 
-- Does not import tags automatically.
-- Does not recurse into submodules.
-- Does not update `FETCH_HEAD`.
-- Ignores configured fetch refspec mappings.
-- Does not create a permanent remote.
+```sh
+git show --stat refs/nomadrelay/prepared/core
+```
 
-Temporary reference cleanup is attempted after both successful and
-failed operations.
+NomadeDist preserves existing preparations until they are
+successfully published or explicitly discarded.
 
-When fetching and cleanup both fail, the original failure is
-preserved as the previous exception.
+Do not manually modify preparation references or their associated
+metadata during normal operation.
 
-### Git transport policy
+### Publication verification
 
-`GitTransportPolicy` determines the permitted transports for
-distribution fetch operations.
+Simulate publication before authorizing a remote update.
 
-The supported transports are HTTPS, SSH and local file access,
-subject to applicable restrictions.
+```sh
+nomade-dist publish core --dry-run
+```
 
-The effective policy considers:
+Review the destination repository, branch and prepared commit.
 
-- Supported project transports.
-- Git protocol-specific configuration.
-- The global Git protocol policy.
-- Inherited `GIT_ALLOW_PROTOCOL` restrictions.
-- The `GIT_PROTOCOL_FROM_USER` environment variable.
+When publication is authorized, run the interactive command.
 
-Unknown policy values are rejected.
+```sh
+nomade-dist publish core
+```
 
-The resulting transport restrictions are applied to the child Git
-process without modifying the parent process environment.
+NomadeDist validates the preparation, checks the expected remote
+branch tip and verifies the resulting remote commit after pushing.
 
-### Command execution
+Successful verification allows the local preparation to be removed.
 
-The PHP entry point is located at
-`scripts/distribution/status.php`.
+Publication does not automatically create release tags or GitHub
+releases.
 
-`DistributionStatusCommand::forRepository()` assembles the
-extraction and inspection components using a shared repository
-and comparator.
+### Failure recovery
 
-The command validates the requested package before invoking the
-inspection callback.
+A failed or interrupted publication may leave the remote branch
+in an uncertain state.
 
-Standard output and standard error are independently injectable,
-allowing command behavior to be tested without external processes.
+Inspect the distribution and the prepared commit before retrying.
 
-The command exposes synchronization status without publishing
-changes, pushing commits or creating release tags.
+```sh
+nomade-dist status core --verbose
+git rev-parse --verify refs/nomadrelay/prepared/core
+```
 
-See the [development guide](../development/getting-started.md#check-package-distribution-status)
-for command usage and exit codes.
+Compare full commit identifiers when verifying publication.
 
-### Testing
+If a preparation is no longer required, remove it explicitly
+after reviewing its contents.
 
-Run `composer test:unit` to verify isolated component behavior.
+```sh
+nomade-dist discard core
+```
 
-Run `composer test:integration` to exercise Git operations against
-temporary repositories and validate CLI argument handling using
-independent PHP processes.
+Discarding a preparation removes its local references without
+modifying the remote branch.
 
-The integration tests do not require access to production
-distribution repositories.
+Never automatically retry a failed push, discard a preparation
+or overwrite published history as a recovery shortcut.
 
-## Automation
+See the [NomadeDist recovery documentation](https://github.com/Lakamark/nomade-dist/blob/v0.1.0-alpha.2/docs/publish.md#results-and-recovery)
+for detailed recovery procedures.
 
-Future publication automation should:
+## Continuous integration and automation
 
-- Identify packages selected for publication.
-- Compare extracted contents with the distribution repository.
-- Validate package contents and dependencies.
-- Prepare distribution pull requests.
-- Preserve branch and tag protection rules.
-- Use narrowly scoped repository permissions.
-- Keep publication decisions under maintainer control.
+The monorepo quality workflow validates package development,
+dependency requirements and independent consumer compatibility.
 
-Automation must not silently overwrite distribution history or
-bypass required validation.
+Distribution tooling is tested and maintained in the NomadeDist
+repository.
+
+The current monorepo CI workflow does not publish packages or
+require access to distribution repositories for publication.
+
+Future publication automation must preserve the following safeguards.
+
+- Explicit package selection.
+- Validation of the committed package contents.
+- Verification of the expected remote branch tip.
+- Repository ownership and publication permissions.
+- Branch and tag protection rules.
+- Narrowly scoped credentials.
+- Recovery procedures for interrupted or uncertain publications.
+
+Publication decisions remain under maintainer control.
 
 ## Related documentation
 

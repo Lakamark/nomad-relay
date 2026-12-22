@@ -28,9 +28,15 @@ final class FileGeneratorTest extends TestBase
     {
         parent::setUp();
 
-        $this->directory = $this->tools
+        $directory = $this->tools
             ->filesystem()
             ->createTemporaryDirectory();
+
+        $resolvedDirectory = realpath($directory);
+
+        $this->assertNotFalse($resolvedDirectory);
+
+        $this->directory = $resolvedDirectory;
     }
 
     public function testCreatesFileWithExpectedContents(): void

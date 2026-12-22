@@ -109,14 +109,19 @@ while preserving independent distribution and versioning.
 Each package declares its own dependencies and maintains its
 own public API, tests and technical documentation.
 
-From the repository root, install the monorepo and Core development
-dependencies. The integration tests require Git with `git subtree`
-and PHP with `proc_open` enabled.
+### Development dependencies
+
+From the repository root, install the Core development dependencies.
 
 ```sh
-composer install
 composer install:core
 ```
+
+The root Composer project coordinates development commands.
+Dependencies and development tools are managed independently
+by each package.
+
+### Quality checks
 
 Run the available quality checks.
 
@@ -124,17 +129,43 @@ Run the available quality checks.
 composer check
 ```
 
-Check the synchronization status of the Core distribution.
+Run individual Core checks when needed.
 
 ```sh
-composer distribution:status core
+composer test:core
+composer analyse:core
+composer lint:core
+composer audit:core
 ```
 
-This command compares the extracted package with its remote
-distribution branch without publishing changes.
+### Package distribution
+
+NomadRelay uses [NomadeDist](https://github.com/Lakamark/nomade-dist)
+as a standalone command-line tool for Git-based package distribution.
+
+NomadeDist is required only for distribution operations.
+It is not a PHP runtime dependency.
+
+Package distribution mappings are defined in
+[`nomade-dist.json`](nomade-dist.json).
+
+From the monorepo root, verify the distribution environment
+and inspect the configured packages.
+
+```sh
+nomade-dist doctor
+nomade-dist list
+nomade-dist status core
+```
+
+The status command compares the committed package history
+with its configured distribution branch without publishing changes.
 
 See the [distribution status guide](docs/development/getting-started.md#check-package-distribution-status)
 for requirements, synchronization statuses and exit codes.
+
+Review the [package distribution workflow](docs/architecture/distribution.md)
+before preparing or publishing updates.
 
 ## Documentation
 
