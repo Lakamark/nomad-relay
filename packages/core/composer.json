@@ -37,7 +37,7 @@
     "symfony/http-foundation": "^8.2.2",
     "symfony/psr-http-message-bridge": "^8.2.2",
     "symfony/routing": "^8.2.2",
-    "twig/twig": "~3.0"
+    "twig/twig": "^3.32.1"
   },
   "autoload": {
     "psr-4": {
