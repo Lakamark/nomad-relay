@@ -1,12 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.3 - 2026-12-22
 
 ### Breaking changes
 
 - Move module generation, the `make:module` command and its Twig template
   to Toolkit. Core retains `FileGenerator` and no longer requires Twig.
   See the [migration guide](docs/architecture/generator.md#migrating-module-generation).
+
+### Migration
+
+- Applications that use module generation need Toolkit. Update the command
+  and generator imports and point the Twig loader at Toolkit's template directory.
+- Applications using Twig directly should declare their own dependency on
+  `twig/twig` in Composer.
+
+### Tests
+
+- Improve Windows coverage for symbolic links and resolve temporary directory
+  paths before creating test fixtures.
 
 ## 0.1.0-alpha.2 - 2026-12-16
 

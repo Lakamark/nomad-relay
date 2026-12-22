@@ -7,7 +7,7 @@ response.
 ## Installation or service resolution
 
 - **Composer cannot find a stable release.** To try the alpha release, run
-  `composer require lakamark/nomad-relay-core:0.1.0-alpha.2`.
+  `composer require lakamark/nomad-relay-core:0.1.0-alpha.3`.
   Keep your project's minimum stability unchanged.
 - **Composer cannot find the local package.** From the application
   directory, check that `../nomad-relay-core/composer.json` exists and
