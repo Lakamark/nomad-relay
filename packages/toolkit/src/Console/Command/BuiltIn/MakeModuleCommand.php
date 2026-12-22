@@ -42,7 +42,10 @@ final class MakeModuleCommand extends Command
     }
 
     /**
-     * Generates the requested Community module.
+     * Configures module generation arguments and options.
+     *
+     * Supports standard modules, HTTP modules and optional
+     * attribute-based route discovery.
      */
     protected function configure(): void
     {
@@ -50,6 +53,20 @@ final class MakeModuleCommand extends Command
             'name',
             InputArgument::REQUIRED,
             'The module name.',
+        );
+
+        $this->addOption(
+            'http',
+            null,
+            InputOption::VALUE_NONE,
+            'Generate an HTTP-enabled module.',
+        );
+
+        $this->addOption(
+            'attributes',
+            null,
+            InputOption::VALUE_NONE,
+            'Enable attribute-based route discovery. Requires --http.',
         );
 
         $this->addOption(
@@ -61,7 +78,12 @@ final class MakeModuleCommand extends Command
     }
 
     /**
-     * Generates the requested Community module.
+     * Generates or previews the requested Community module.
+     *
+     * Option compatibility is validated by ModuleGenerationOptions.
+     * Template rendering and file creation are delegated to ModuleGenerator.
+     *
+     * @return int The Symfony Console command exit status.
      */
     protected function execute(
         InputInterface $input,
@@ -75,11 +97,13 @@ final class MakeModuleCommand extends Command
             return Command::INVALID;
         }
 
-        $options = new ModuleGenerationOptions(
-            dryRun: $input->getOption('dry-run') === true,
-        );
-
         try {
+            $options = new ModuleGenerationOptions(
+                dryRun: $input->getOption('dry-run') === true,
+                http: $input->getOption('http') === true,
+                attributes: $input->getOption('attributes') === true,
+            );
+
             $path = $this->generator->generate(
                 name: $name,
                 baseDirectory: $this->baseDirectory,
@@ -97,7 +121,9 @@ final class MakeModuleCommand extends Command
         }
 
         $io->success(sprintf(
-            $options->dryRun ? 'Would generate: %s' : 'Module generated successfully: %s',
+            $options->dryRun
+                ? 'Would generate: %s'
+                : 'Module generated successfully: %s',
             $path,
         ));
 

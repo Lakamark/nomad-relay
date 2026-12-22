@@ -236,6 +236,126 @@ final class MakeModuleCommandTest extends TestBase
         }
     }
 
+    public function testGeneratesHttpModule(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $command = $this->createCommand(
+            $directory,
+            [
+                'HttpModule.php.twig' => 'HTTP module',
+            ],
+        );
+
+        $tester = $this->console->createCommandTester($command);
+
+        $result = $tester->run([
+            'name' => 'Weather',
+            '--http' => true,
+        ]);
+
+        $path = Path::join(
+            $directory,
+            'Weather',
+            'WeatherModule.php',
+        );
+
+        $this->assertSame(Command::SUCCESS, $result->statusCode);
+        $this->assertFileExists($path);
+        $this->assertSame('HTTP module', file_get_contents($path));
+    }
+
+    public function testGeneratesAttributeBasedHttpModule(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $command = $this->createCommand(
+            $directory,
+            [
+                'AttributeHttpModule.php.twig' => 'Attribute HTTP module',
+            ],
+        );
+
+        $tester = $this->console->createCommandTester($command);
+
+        $result = $tester->run([
+            'name' => 'Weather',
+            '--http' => true,
+            '--attributes' => true,
+        ]);
+
+        $path = Path::join(
+            $directory,
+            'Weather',
+            'WeatherModule.php',
+        );
+
+        $this->assertSame(Command::SUCCESS, $result->statusCode);
+        $this->assertFileExists($path);
+
+        $this->assertSame(
+            'Attribute HTTP module',
+            file_get_contents($path),
+        );
+    }
+
+    public function testRejectsAttributesWithoutHttp(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $command = $this->createCommand($directory);
+
+        $tester = $this->console->createCommandTester($command);
+
+        $result = $tester->run([
+            'name' => 'Weather',
+            '--attributes' => true,
+        ]);
+
+        $this->assertSame(Command::INVALID, $result->statusCode);
+
+        $this->assertStringContainsString(
+            'Attribute-based routing requires HTTP module generation.',
+            $result->getOutput(),
+        );
+
+        $this->assertDirectoryDoesNotExist(
+            Path::join($directory, 'Weather'),
+        );
+    }
+
+    public function testPreviewsAttributeBasedHttpModule(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $command = $this->createCommand(
+            $directory,
+            [
+                'AttributeHttpModule.php.twig' => 'Attribute HTTP module',
+            ],
+        );
+
+        $tester = $this->console->createCommandTester($command);
+
+        $result = $tester->run([
+            'name' => 'Weather',
+            '--http' => true,
+            '--attributes' => true,
+            '--dry-run' => true,
+        ]);
+
+        $this->assertSame(Command::SUCCESS, $result->statusCode);
+
+        $this->assertStringContainsString(
+            'Would generate:',
+            $result->getOutput(),
+        );
+
+        $this->assertDirectoryDoesNotExist(
+            Path::join($directory, 'Weather'),
+        );
+    }
+
     private function assertOutputContainsPath(string $path, string $output): void
     {
         // SymfonyStyle wraps long paths and pads each line to the terminal width.
