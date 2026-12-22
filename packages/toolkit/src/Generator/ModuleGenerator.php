@@ -12,18 +12,24 @@ use Twig\Environment;
 use Twig\Error\Error;
 
 /**
- * Generates Community module scaffolding.
+ * Generates Community modules from Twig templates.
  *
- * Validates module names, base namespaces and destination
- * directories before rendering the module template.
+ * Supports standard modules, HTTP modules with explicit route
+ * registration and HTTP modules with attribute-based discovery.
  *
- * Delegates exclusive file creation to FileGenerator.
+ * Validates generation arguments before rendering the selected
+ * template and delegates file creation to FileGenerator.
  *
- * The destination directory and Twig environment must be
- * supplied by trusted application configuration.
+ * Dry-run mode performs validation and template rendering
+ * without writing the generated file to the filesystem.
  *
- * This generator does not register modules, modify Composer
- * configuration or discover PSR-4 namespace mappings.
+ * Application configuration remains responsible for destination
+ * directories, namespace mappings and template availability.
+ *
+ * Generated modules must be registered explicitly by the application.
+ *
+ * @see ModuleGenerationOptions
+ * @see FileGenerator
  */
 final readonly class ModuleGenerator
 {
@@ -40,18 +46,33 @@ final readonly class ModuleGenerator
     }
 
     /**
-     * Generates a Community module file.
+     * Generates a Community module using the supplied configuration.
      *
-     * @param string $name Module name.
-     * @param string $baseDirectory Base destination directory.
-     * @param string $baseNamespace Base module namespace.
-     * @param ModuleGenerationOptions $options Options for this call.
+     * The module name determines the destination subdirectory,
+     * generated class name and final namespace segment.
      *
-     * @return string The intended file path.
+     * The template is selected according to the generation options.
+     * When no options are supplied, a standard module is generated
+     * using the default configuration.
      *
-     * @throws InvalidGenerationArgumentException If an argument is invalid.
-     * @throws FileGenerationException If file generation fails.
-     * @throws Error If template rendering fails.
+     * In dry-run mode, the intended destination path is returned
+     * after successful template rendering. Destination availability
+     * and filesystem write permissions are not verified.
+     *
+     * @param string                  $name          Module name in PascalCase.
+     * @param string                  $baseDirectory Base filesystem directory.
+     * @param string                  $baseNamespace Base PHP namespace.
+     * @param ModuleGenerationOptions $options       Generation options for this call.
+     *
+     * @return string The intended module file path, including in dry-run mode.
+     *
+     * @throws InvalidGenerationArgumentException If a generation argument is invalid.
+     * @throws FileGenerationException If the destination cannot be created
+     *                                 or the generated file cannot be written.
+     * @throws Error If the selected Twig template cannot be loaded,
+     *               compiled or rendered.
+     *
+     * @see ModuleGenerationOptions
      */
     public function generate(
         string $name,
@@ -72,8 +93,14 @@ final readonly class ModuleGenerator
             $className . '.php',
         );
 
+        $template = match (true) {
+            $options->attributes => 'AttributeHttpModule.php.twig',
+            $options->http => 'HttpModule.php.twig',
+            default => 'Module.php.twig',
+        };
+
         $contents = $this->twig->render(
-            'Module.php.twig',
+            $template,
             [
                 'namespace' => $namespace,
                 'className' => $className,

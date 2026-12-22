@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use NomadRelay\Modules\AbstractHttpModule;
+
+/**
+ * Provides the HTTP entry point for the {{ className }} module.
+ *
+ * HTTP routes can be declared on public methods using route
+ * attributes and are discovered through AbstractHttpModule.
+ *
+ * Override load() when the module requires initialization
+ * during the application boot process.
+ */
+final class {{ className }} extends AbstractHttpModule
+{
+}

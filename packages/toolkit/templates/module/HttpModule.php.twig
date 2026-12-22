@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Contracts\Routing\RoutesProviderInterface;
+use NomadRelay\Routing\RouteDefinition;
+
+/**
+ * Provides an HTTP module with explicit route registration.
+ *
+ * Route definitions are supplied directly by the module
+ * without requiring inheritance or attribute-based discovery.
+ */
+final class {{ className }} implements
+    ModuleInterface,
+    RoutesProviderInterface
+{
+    /**
+     * Initializes the module during application boot.
+     */
+    public function load(): void
+    {
+    }
+
+    /**
+     * Provides the HTTP routes exposed by this module.
+     *
+     * @return iterable<RouteDefinition>
+*/
+public function routes(): iterable
+{
+return [];
+}
+}

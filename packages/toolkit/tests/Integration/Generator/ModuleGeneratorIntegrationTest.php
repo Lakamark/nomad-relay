@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Integration\Generator;
 
 use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Generator\FileGenerator;
+use NomadRelay\Modules\AbstractHttpModule;
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use Random\RandomException;
@@ -125,5 +128,142 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         $this->assertTrue($reflection->isInstantiable());
 
         $module->load();
+    }
+
+    /**
+     * @throws RandomException
+     * @throws Error
+     * @throws ReflectionException
+     */
+    public function testGeneratesHttpModule(): void
+    {
+        $directory = $this->filesystem
+            ->createTemporaryDirectory();
+
+        $templateDirectory = Path::join(
+            dirname(__DIR__, 3),
+            'templates',
+            'module',
+        );
+
+        $twig = $this->twig->createEnvironment(
+            new FilesystemLoader($templateDirectory),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $path = $generator->generate(
+            name: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+            ),
+        );
+
+        $this->assertFileExists($path);
+
+        require_once $path;
+
+        $className = 'NomadRelayGenerated\\Http\\Weather\\WeatherModule';
+
+        if (!class_exists($className, false)) {
+            $this->fail(sprintf(
+                'Generated module class "%s" does not exist.',
+                $className,
+            ));
+        }
+
+        $module = new $className();
+
+        $this->assertInstanceOf(
+            ModuleInterface::class,
+            $module,
+        );
+
+        $this->assertInstanceOf(
+            RoutesProviderInterface::class,
+            $module,
+        );
+
+        $this->assertNotInstanceOf(
+            AbstractHttpModule::class,
+            $module,
+        );
+
+        $reflection = new ReflectionClass($module);
+
+        $this->assertTrue($reflection->isFinal());
+        $this->assertTrue($reflection->isInstantiable());
+
+        $module->load();
+
+        $this->assertSame(
+            [],
+            [...$module->routes()],
+        );
+    }
+
+    public function testGeneratesAttributeBasedHttpModule(): void
+    {
+        $directory = $this->filesystem
+            ->createTemporaryDirectory();
+
+        $templateDirectory = Path::join(
+            dirname(__DIR__, 3),
+            'templates',
+            'module',
+        );
+
+        $twig = $this->twig->createEnvironment(
+            new FilesystemLoader($templateDirectory),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $path = $generator->generate(
+            name: 'Forecast',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+                attributes: true,
+            ),
+        );
+
+        $this->assertFileExists($path);
+
+        require_once $path;
+
+        $className = 'NomadRelayGenerated\\Http\\Forecast\\ForecastModule';
+
+        if (!class_exists($className, false)) {
+            $this->fail(sprintf(
+                'Generated module class "%s" does not exist.',
+                $className,
+            ));
+        }
+
+        $module = new $className();
+
+        $this->assertInstanceOf(
+            AbstractHttpModule::class,
+            $module,
+        );
+
+        $reflection = new ReflectionClass($module);
+
+        $this->assertTrue($reflection->isFinal());
+        $this->assertTrue($reflection->isInstantiable());
+
+        $module->load();
+
+        $this->assertSame([], [...$module->routes()]);
     }
 }
