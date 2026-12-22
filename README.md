@@ -33,7 +33,7 @@ information displays and shared interfaces.
 | Project  | Responsibility                                     | Status  |
 |----------|----------------------------------------------------|---------|
 | Core     | Application foundations and modular infrastructure | Alpha   |
-| Toolkit  | Development, diagnostics and administration tools  | Planned |
+| Toolkit  | Development, diagnostics and administration tools  | In development |
 | Skeleton | Starter project with application conventions       | Planned |
 
 ### Core
@@ -55,13 +55,9 @@ and application-specific environment configuration.
 
 ### Toolkit
 
-NomadRelay Toolkit is planned as a collection of reusable tools for
-developers and application administrators.
-
-Its intended responsibilities include project initialization,
-configuration assistance, diagnostics, code generation and maintenance.
-
-Applications will select the tools and commands they need.
+[NomadRelay Toolkit](packages/toolkit/README.md) is in development.
+Its package setup and integration test are available in the monorepo.
+Code generation, diagnostics and administration commands are planned.
 
 ### Skeleton
 
@@ -111,10 +107,10 @@ own public API, tests and technical documentation.
 
 ### Development dependencies
 
-From the repository root, install the Core development dependencies.
+From the repository root, install dependencies for both packages.
 
 ```sh
-composer install:core
+composer install:all
 ```
 
 The root Composer project coordinates development commands.
@@ -129,13 +125,11 @@ Run the available quality checks.
 composer check
 ```
 
-Run individual Core checks when needed.
+To check one package at a time, run either command below.
 
 ```sh
-composer test:core
-composer analyse:core
-composer lint:core
-composer audit:core
+composer check:core
+composer check:toolkit
 ```
 
 ### Package distribution
