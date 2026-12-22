@@ -59,7 +59,6 @@ routes to the router as its second argument.
 | --- | --- | --- |
 | `module:list` | `ModuleRegistry` | Shows registered IDs, origins and enabled state in registration order |
 | `route:list` | `Router` | Collects and validates routes, then displays names, methods and paths |
-| `make:module` | `ModuleGenerator`, destination and namespace | [Creates a module file](generator.md) |
 
 These commands require explicit registration. Empty listings succeed.
 Module status describes configuration. The listing command itself does

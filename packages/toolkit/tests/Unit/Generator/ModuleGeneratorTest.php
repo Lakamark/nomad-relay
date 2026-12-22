@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Unit\Generator;
+namespace NomadRelay\Toolkit\Tests\Unit\Generator;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Generator\ModuleGenerator;
-use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Random\RandomException;
 use Symfony\Component\Filesystem\Path;
@@ -31,11 +31,10 @@ final class ModuleGeneratorTest extends TestBase
      */
     public function testPassesModuleVariablesToTemplate(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader([
                 'Module.php.twig' => '{{ namespace }}|{{ className }}',
             ]),
@@ -64,11 +63,10 @@ final class ModuleGeneratorTest extends TestBase
      */
     public function testRejectsExistingModuleFile(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader([
                 'Module.php.twig' => 'Generated module',
             ]),
@@ -126,11 +124,10 @@ final class ModuleGeneratorTest extends TestBase
         array $templates,
         string $expectedException,
     ): void {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader($templates),
         );
 
@@ -166,11 +163,10 @@ final class ModuleGeneratorTest extends TestBase
     #[DataProvider('validModuleNameProvider')]
     public function testGeneratesModuleFile(string $name): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader([
                 'Module.php.twig' => 'Generated module',
             ]),
@@ -214,11 +210,10 @@ final class ModuleGeneratorTest extends TestBase
     public function testRejectsInvalidModuleName(
         string $name,
     ): void {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader([
                 'Module.php.twig' => 'Generated module',
             ]),
@@ -248,11 +243,10 @@ final class ModuleGeneratorTest extends TestBase
     public function testRejectsInvalidNamespace(
         string $namespace,
     ): void {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader([
                 'Module.php.twig' => 'Generated module',
             ]),
@@ -287,11 +281,10 @@ final class ModuleGeneratorTest extends TestBase
     #[DataProvider('validNamespaceProvider')]
     public function testAcceptsValidNamespace(string $namespace): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader([
                 'Module.php.twig' => 'Generated module',
             ]),

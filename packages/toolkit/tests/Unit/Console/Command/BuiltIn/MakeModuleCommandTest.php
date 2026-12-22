@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Unit\Console\Command\BuiltIn;
+namespace NomadRelay\Toolkit\Tests\Unit\Console\Command\BuiltIn;
 
-use NomadRelay\Console\Command\BuiltIn\MakeModuleCommand;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Generator\ModuleGenerator;
-use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Tests\Support\TestBase;
 use Random\RandomException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Filesystem\Path;
@@ -23,16 +23,14 @@ final class MakeModuleCommandTest extends TestBase
      */
     public function testGeneratesModuleSuccessfully(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         // Exercise wrapping even at SymfonyStyle's maximum line length.
         $directory = Path::join($directory, str_repeat('dashboard-', 6));
         $command = $this->createCommand($directory);
 
-        $tester = $this->tools
-            ->console()
+        $tester = $this->console
             ->createCommandTester($command);
 
         $result = $tester->run([
@@ -90,14 +88,12 @@ final class MakeModuleCommandTest extends TestBase
      */
     public function testRejectsInvalidModuleName(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         $command = $this->createCommand($directory);
 
-        $tester = $this->tools
-            ->console()
+        $tester = $this->console
             ->createCommandTester($command);
 
         $result = $tester->run([
@@ -124,8 +120,7 @@ final class MakeModuleCommandTest extends TestBase
      */
     public function testRejectsExistingModuleFile(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         $fileGenerator = new FileGenerator();
@@ -145,8 +140,7 @@ final class MakeModuleCommandTest extends TestBase
 
         $command = $this->createCommand($directory);
 
-        $tester = $this->tools
-            ->console()
+        $tester = $this->console
             ->createCommandTester($command);
 
         try {
@@ -175,14 +169,12 @@ final class MakeModuleCommandTest extends TestBase
      */
     public function testHandlesTemplateRenderingFailure(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         $command = $this->createCommand($directory, []);
 
-        $tester = $this->tools
-            ->console()
+        $tester = $this->console
             ->createCommandTester($command);
 
         try {
@@ -231,7 +223,7 @@ final class MakeModuleCommandTest extends TestBase
             'Module.php.twig' => 'Generated module',
         ],
     ): MakeModuleCommand {
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new ArrayLoader($templates),
         );
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Integration\Generator;
+namespace NomadRelay\Toolkit\Tests\Integration\Generator;
 
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Generator\ModuleGenerator;
-use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Tests\Support\TestBase;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
@@ -26,8 +26,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
      */
     public function testGeneratesModuleUsingBundledTemplate(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         $templateDirectory = Path::join(
@@ -36,7 +35,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
             'module',
         );
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new FilesystemLoader($templateDirectory),
         );
 
@@ -78,8 +77,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
      */
     public function testGeneratedModuleImplementsModuleInterface(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         $templateDirectory = Path::join(
@@ -88,7 +86,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
             'module',
         );
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new FilesystemLoader($templateDirectory),
         );
 

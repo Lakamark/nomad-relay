@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Integration\Console\Command\BuiltIn;
+namespace NomadRelay\Toolkit\Tests\Integration\Console\Command\BuiltIn;
 
-use NomadRelay\Console\Command\BuiltIn\MakeModuleCommand;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Generator\ModuleGenerator;
-use NomadRelay\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Tests\Support\TestBase;
 use Random\RandomException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Filesystem\Path;
@@ -24,8 +24,7 @@ final class MakeModuleCommandIntegrationTest extends TestBase
      */
     public function testGeneratesModuleThroughConsoleApplication(): void
     {
-        $directory = $this->tools
-            ->filesystem()
+        $directory = $this->filesystem
             ->createTemporaryDirectory();
 
         $templateDirectory = Path::join(
@@ -34,7 +33,7 @@ final class MakeModuleCommandIntegrationTest extends TestBase
             'module',
         );
 
-        $twig = $this->tools->twig()->createEnvironment(
+        $twig = $this->twig->createEnvironment(
             new FilesystemLoader($templateDirectory),
         );
 
@@ -55,8 +54,7 @@ final class MakeModuleCommandIntegrationTest extends TestBase
             commands: [$command],
         );
 
-        $tester = $this->tools
-            ->console()
+        $tester = $this->console
             ->createApplicationTester($application);
 
         $statusCode = $tester->run([

@@ -2,7 +2,7 @@
 
 If you are building a dashboard today, start with the
 [Core walkthrough](getting-started.md). It covers a working HTTP module and
-console command. The Toolkit and Skeleton are planned projects. The design
+console command. Toolkit is in development. Skeleton is planned. The design
 below describes their intended roles and may change.
 
 ## How the projects fit together
@@ -13,7 +13,7 @@ optional dependency for applications that use their own project layout.
 ```mermaid
 flowchart TD
     Skeleton["Skeleton project (planned)"] --> Core["NomadRelay Core"]
-    Skeleton --> Toolkit["Toolkit (planned)"]
+    Skeleton --> Toolkit["Toolkit (in development)"]
     Toolkit --> Core
     Custom["Custom PHP application"] --> Core
     Custom -. Optional .-> Toolkit
@@ -25,9 +25,11 @@ Core resolves modules, boots the kernel, routes HTTP requests and assembles
 a console. It provides a [default container](architecture/container.md)
 and supports applications with their own PSR-11 container. Applications
 can already register [built-in commands](architecture/console.md) to list
-modules, inspect routes and generate a module.
+modules and inspect routes.
 
-### Toolkit · Planned
+### Toolkit · In development
+
+Toolkit provides module generation and the `make:module` command.
 
 The Toolkit would package reusable console commands for installation,
 configuration, diagnostics, module administration and maintenance.

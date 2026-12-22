@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Generator;
+namespace NomadRelay\Toolkit\Generator;
 
+use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use Symfony\Component\Filesystem\Path;

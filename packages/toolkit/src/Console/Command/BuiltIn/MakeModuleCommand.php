@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Console\Command\BuiltIn;
+namespace NomadRelay\Toolkit\Console\Command\BuiltIn;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;

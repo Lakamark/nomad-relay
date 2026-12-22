@@ -275,4 +275,4 @@ See [troubleshooting](troubleshooting.md) for checks by symptom.
 | HTTP 500 | [Supply a logger](architecture/container.md) and inspect the exception context. |
 
 Next, [read a route parameter](architecture/routing.md) or
-[generate a new module](architecture/generator.md).
+[create a file](architecture/generator.md).

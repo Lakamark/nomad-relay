@@ -9,7 +9,7 @@
 between HTTP and CLI entry points.
 
 The [NomadRelay ecosystem](ecosystem.md) explains what Core provides today
-and how the planned Toolkit and Skeleton would fit into a deployment.
+and how Toolkit and the planned Skeleton would fit into a deployment.
 
 ## Developer guides
 
@@ -23,7 +23,7 @@ and how the planned Toolkit and Skeleton would fit into a deployment.
 | How do I handle a dynamic URL or a 405? | [Routing](architecture/routing.md) |
 | Where do I add PSR-15 middleware or inspect a request ID? | [HTTP](architecture/http.md) |
 | How do I list routes or load a command on demand? | [Console](architecture/console.md) |
-| How do I generate a module in my own namespace? | [Generator](architecture/generator.md) |
+| How do I create a file without overwriting it? | [Generator](architecture/generator.md) |
 | What happens during a daylight saving transition? | [Strict date parsing](architecture/datetime.md) |
 | Where should database configuration and migrations live? | [Persistence boundaries](architecture/persistence.md) |
 

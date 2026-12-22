@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Support;
+namespace NomadRelay\Toolkit\Tests\Support;
 
 use Twig\Environment;
 use Twig\Loader\LoaderInterface;
