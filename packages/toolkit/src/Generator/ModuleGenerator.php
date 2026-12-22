@@ -46,33 +46,26 @@ final readonly class ModuleGenerator
     }
 
     /**
-     * Generates a Community module using the supplied configuration.
+     * Generates a Community module and returns its primary file path.
      *
-     * The module name determines the destination subdirectory,
-     * generated class name and final namespace segment.
-     *
-     * The template is selected according to the generation options.
-     * When no options are supplied, a standard module is generated
-     * using the default configuration.
+     * Delegates generation to generateFiles() while preserving the
+     * existing single-file API.
      *
      * In dry-run mode, the intended destination path is returned
-     * after successful template rendering. Destination availability
-     * and filesystem write permissions are not verified.
+     * without writing the generated file.
      *
-     * @param string                  $name          Module name in PascalCase.
-     * @param string                  $baseDirectory Base filesystem directory.
-     * @param string                  $baseNamespace Base PHP namespace.
-     * @param ModuleGenerationOptions $options       Generation options for this call.
+     * @param string $name Module name.
+     * @param string $baseDirectory Base filesystem directory.
+     * @param string $baseNamespace Base PHP namespace.
+     * @param ModuleGenerationOptions $options Generation options.
      *
-     * @return string The intended module file path, including in dry-run mode.
+     * @return string The primary module file path.
      *
-     * @throws InvalidGenerationArgumentException If a generation argument is invalid.
-     * @throws FileGenerationException If the destination cannot be created
-     *                                 or the generated file cannot be written.
-     * @throws Error If the selected Twig template cannot be loaded,
-     *               compiled or rendered.
+     * @throws InvalidGenerationArgumentException If an argument is invalid.
+     * @throws FileGenerationException If file generation fails.
+     * @throws Error If template rendering fails.
      *
-     * @see ModuleGenerationOptions
+     * @see self::generateFiles()
      */
     public function generate(
         string $name,
@@ -80,6 +73,47 @@ final readonly class ModuleGenerator
         string $baseNamespace,
         ModuleGenerationOptions $options = new ModuleGenerationOptions(),
     ): string {
+        $result = $this->generateFiles(
+            name: $name,
+            baseDirectory: $baseDirectory,
+            baseNamespace: $baseNamespace,
+            options: $options,
+        );
+
+        return $result->files[0]->path;
+    }
+
+    /**
+     * Generates the files associated with a Community module.
+     *
+     * Validates generation arguments and renders the required
+     * templates before performing filesystem operations.
+     *
+     * The primary module file is always the first entry in the
+     * returned collection.
+     *
+     * Dry-run mode returns the complete generation result without
+     * writing files or verifying destination availability.
+     *
+     * File creation is delegated to FileGenerator.
+     *
+     * @param string $name Module name.
+     * @param string $baseDirectory Base filesystem directory.
+     * @param string $baseNamespace Base PHP namespace.
+     * @param ModuleGenerationOptions $options Generation options.
+     *
+     * @return ModuleGenerationResult The generated files and execution mode.
+     *
+     * @throws InvalidGenerationArgumentException If an argument is invalid.
+     * @throws FileGenerationException If file generation fails.
+     * @throws Error If template rendering fails.
+     */
+    public function generateFiles(
+        string $name,
+        string $baseDirectory,
+        string $baseNamespace,
+        ModuleGenerationOptions $options = new ModuleGenerationOptions(),
+    ): ModuleGenerationResult {
         $this->validateName($name);
         $this->validateNamespace($baseNamespace);
         $this->validateBaseDirectory($baseDirectory);
@@ -107,16 +141,30 @@ final readonly class ModuleGenerator
             ],
         );
 
-        if ($options->dryRun) {
-            return $path;
-        }
+        $files = [
+            new GeneratedFile(
+                path: $path,
+                contents: $contents,
+            ),
+        ];
 
-        $this->fileGenerator->generate(
-            path: $path,
-            contents: $contents,
+        $result = new ModuleGenerationResult(
+            files: $files,
+            dryRun: $options->dryRun,
         );
 
-        return $path;
+        if ($result->dryRun) {
+            return $result;
+        }
+
+        foreach ($result as $file) {
+            $this->fileGenerator->generate(
+                path: $file->path,
+                contents: $file->contents,
+            );
+        }
+
+        return $result;
     }
 
     /**

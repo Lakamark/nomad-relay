@@ -8,6 +8,7 @@ use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\ModuleGenerationResult;
 use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -223,6 +224,50 @@ final class ModuleGeneratorTest extends TestBase
 
         $this->assertSame(
             'Generated module',
+            file_get_contents($expectedPath),
+        );
+    }
+
+    public function testGeneratesFilesAndReturnsGenerationResult(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $twig = $this->twig->createEnvironment(
+            new ArrayLoader([
+                'Module.php.twig' => 'Generated {{ className }}',
+            ]),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $result = $generator->generateFiles(
+            name: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'App\\Modules',
+        );
+
+        $expectedPath = Path::join(
+            $directory,
+            'Weather',
+            'WeatherModule.php',
+        );
+
+        $this->assertInstanceOf(ModuleGenerationResult::class, $result);
+        $this->assertFalse($result->dryRun);
+        $this->assertCount(1, $result);
+        $this->assertSame([$expectedPath], $result->paths());
+        $this->assertFileExists($expectedPath);
+
+        $this->assertSame(
+            'Generated WeatherModule',
+            $result->files[0]->contents,
+        );
+
+        $this->assertSame(
+            $result->files[0]->contents,
             file_get_contents($expectedPath),
         );
     }
