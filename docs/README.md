@@ -54,11 +54,11 @@ NomadRelay Core provides the reusable foundations of the ecosystem.
 
 ### Toolkit
 
-The planned Toolkit will provide reusable development,
-configuration, diagnostic and administration tools.
+Toolkit is in development. Its first integration test checks that
+Composer can load the Core module contract.
 
-It will build on Core while remaining independently usable
-outside the official application Skeleton.
+- [Toolkit overview](../packages/toolkit/README.md)
+- [Toolkit architecture](../packages/toolkit/docs/architecture/README.md)
 
 ### Skeleton
 

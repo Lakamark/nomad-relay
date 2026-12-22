@@ -1,0 +1,75 @@
+{
+  "name": "lakamark/nomad-relay-toolkit",
+  "description": "Reusable development and administration tools for NomadRelay applications.",
+  "type": "library",
+  "keywords": [
+    "php",
+    "php84",
+    "php85",
+    "nomadrelay",
+    "toolkit",
+    "development-tools",
+    "administration",
+    "modular-architecture"
+  ],
+  "license": "MIT",
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../core",
+      "options": {
+        "symlink": true,
+        "versions": {
+          "lakamark/nomad-relay-core": "dev-main"
+        }
+      }
+    }
+  ],
+  "require": {
+    "php": "^8.4.1",
+    "lakamark/nomad-relay-core": "^0.1 || dev-main@dev"
+  },
+  "autoload": {
+    "psr-4": {
+      "NomadRelay\\Toolkit\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "NomadRelay\\Toolkit\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "platform": {
+      "php": "8.4.1"
+    },
+    "sort-packages": true
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^2.0",
+    "phpunit/phpunit": "^13.0",
+    "squizlabs/php_codesniffer": "^4.0"
+  },
+  "scripts": {
+    "test": "phpunit",
+    "test:unit": "phpunit --testsuite Unit",
+    "test:integration": "phpunit --testsuite Integration",
+    "analyse": "phpstan analyse --no-progress",
+    "lint": "phpcs",
+    "fix": "phpcbf",
+    "check": [
+      "@test",
+      "@analyse",
+      "@lint"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Run the complete PHPUnit test suite.",
+    "test:unit": "Run unit tests.",
+    "test:integration": "Run integration tests.",
+    "analyse": "Run static analysis with PHPStan.",
+    "lint": "Check coding standards with PHP_CodeSniffer.",
+    "fix": "Fix coding standards with PHP_CodeSniffer.",
+    "check": "Run all quality checks."
+  }
+}

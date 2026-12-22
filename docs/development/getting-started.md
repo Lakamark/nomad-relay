@@ -26,6 +26,7 @@ the `packages/` directory.
 | Path | Responsibility |
 | --- | --- |
 | `packages/core/` | NomadRelay Core |
+| `packages/toolkit/` | NomadRelay Toolkit (in development) |
 | `composer.json` | Development command orchestration |
 | `nomade-dist.json` | Package distribution mappings |
 | `docs/` | Monorepo documentation |
@@ -39,14 +40,16 @@ packages without introducing shared runtime dependencies.
 
 ## Install development dependencies
 
-From the repository root, install the Core development dependencies.
+From the repository root, install dependencies for both packages.
 
 ```sh
-composer install:core
+composer install:all
 ```
 
-Core dependencies are installed under `packages/core/vendor/`
-using the package's own lock file.
+Each package has its own lock file and `vendor/` directory.
+Toolkit links to the local Core checkout through a Composer path
+repository. Changes to Core source files are visible immediately.
+To work on Toolkit alone, run `composer install:toolkit` from the root.
 
 The root Composer project currently declares no package dependencies.
 
@@ -58,11 +61,11 @@ Validate the root Composer configuration.
 composer validate --strict
 ```
 
-Verify that the installed Core dependencies satisfy the platform
-requirements.
+Verify the platform requirements for each package.
 
 ```sh
 composer --working-dir=packages/core check-platform-reqs
+composer --working-dir=packages/toolkit check-platform-reqs
 ```
 
 ## Run quality checks
@@ -76,7 +79,7 @@ composer check
 The root project validates its Composer configuration and delegates
 package-specific quality checks to each supported package.
 
-Core performs the following checks.
+Both packages run the following checks.
 
 - Composer configuration validation.
 - Platform requirement verification.
@@ -96,6 +99,7 @@ Run these commands from the repository root.
 | --- | --- |
 | `composer check` | Run all available quality checks |
 | `composer check:monorepo` | Validate the root Composer configuration |
+| `composer install:all` | Install dependencies for Core and Toolkit |
 | `composer install:core` | Install Core development dependencies |
 | `composer validate:core` | Validate the Core Composer configuration |
 | `composer test:core` | Run the Core test suite |
@@ -103,6 +107,13 @@ Run these commands from the repository root.
 | `composer lint:core` | Verify coding standards |
 | `composer audit:core` | Audit locked Core dependencies |
 | `composer check:core` | Run all Core quality checks |
+| `composer install:toolkit` | Install Toolkit development dependencies |
+| `composer validate:toolkit` | Validate the Toolkit Composer configuration |
+| `composer test:toolkit` | Run the Toolkit test suite |
+| `composer analyse:toolkit` | Run static analysis |
+| `composer lint:toolkit` | Verify coding standards |
+| `composer audit:toolkit` | Audit locked Toolkit dependencies |
+| `composer check:toolkit` | Run all Toolkit quality checks |
 
 List the available Composer scripts at any time.
 
@@ -251,8 +262,8 @@ before publishing changes.
 
 ## Continuous integration
 
-GitHub Actions runs the monorepo and Core quality checks on the
-following environments.
+GitHub Actions runs quality checks for the monorepo, Core and Toolkit
+in the following environments.
 
 | Operating system | PHP version |
 | --- | --- |
@@ -260,7 +271,7 @@ following environments.
 | Linux | 8.5 |
 | Windows | 8.5 |
 
-Each environment installs Core development dependencies and runs
+Each environment runs `composer install:all` followed by
 `composer check`.
 
 A separate Windows PowerShell 5.1 job validates Core in an isolated
@@ -322,4 +333,5 @@ coding conventions, commit conventions and pull request requirements.
 - [Project overview](../../README.md)
 - [Contribution guidelines](../../CONTRIBUTING.md)
 - [Security policy](../../SECURITY.md)
+- [Toolkit documentation](../../packages/toolkit/README.md)
 - [Core documentation](../../packages/core/docs/README.md)

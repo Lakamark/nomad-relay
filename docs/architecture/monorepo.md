@@ -71,14 +71,13 @@ database engines, persistence strategies and project conventions.
 
 ### Toolkit
 
-The planned Toolkit will provide reusable development and
-administration tools built on top of Core.
+Toolkit depends on Core through its public contracts. The package
+foundation includes an integration test for Core's module contract.
+Development and administration tools are planned.
 
-Applications will select the tools they require and provide
-their own configuration.
-
-The Toolkit must remain usable independently of the official
-application Skeleton.
+During development, Composer resolves Core from `../core` through a
+local path repository. Toolkit must remain usable independently of
+Skeleton. See [Toolkit architecture](../../packages/toolkit/docs/architecture/README.md).
 
 ### Skeleton
 
@@ -98,7 +97,7 @@ The intended dependency relationships are illustrated below.
 ```mermaid
 flowchart TD
     Skeleton["Skeleton (planned)"] --> Core["Core"]
-    Skeleton --> Toolkit["Toolkit (planned)"]
+    Skeleton -.-> Toolkit["Toolkit (in development)"]
     Toolkit --> Core
     Application["Custom application"] --> Core
     Application -.-> Toolkit
@@ -147,6 +146,7 @@ for common development operations.
 | --- | --- |
 | `composer check` | Run all available quality checks |
 | `composer check:monorepo` | Validate the root Composer configuration |
+| `composer install:all` | Install dependencies for Core and Toolkit |
 | `composer install:core` | Install Core development dependencies |
 | `composer validate:core` | Validate the Core Composer configuration |
 | `composer test:core` | Run Core tests |
@@ -154,6 +154,13 @@ for common development operations.
 | `composer lint:core` | Verify Core coding standards |
 | `composer audit:core` | Audit locked Core dependencies |
 | `composer check:core` | Run all Core quality checks |
+| `composer install:toolkit` | Install Toolkit development dependencies |
+| `composer validate:toolkit` | Validate the Toolkit Composer configuration |
+| `composer test:toolkit` | Run Toolkit tests |
+| `composer analyse:toolkit` | Run Toolkit static analysis |
+| `composer lint:toolkit` | Verify Toolkit coding standards |
+| `composer audit:toolkit` | Audit locked Toolkit dependencies |
+| `composer check:toolkit` | Run all Toolkit quality checks |
 
 Additional package commands may be introduced as new packages
 become available.
@@ -309,9 +316,9 @@ its supported packages across multiple environments.
 
 | Environment | Validation |
 | --- | --- |
-| Linux with PHP 8.4 | Monorepo and Core quality checks |
-| Linux with PHP 8.5 | Monorepo and Core quality checks |
-| Windows with PHP 8.5 | Monorepo and Core quality checks |
+| Linux with PHP 8.4 | Monorepo, Core and Toolkit quality checks |
+| Linux with PHP 8.5 | Monorepo, Core and Toolkit quality checks |
+| Windows with PHP 8.5 | Monorepo, Core and Toolkit quality checks |
 | Windows PowerShell 5.1 | Independent Core consumer smoke tests |
 
 Package quality checks include dependency validation, automated
