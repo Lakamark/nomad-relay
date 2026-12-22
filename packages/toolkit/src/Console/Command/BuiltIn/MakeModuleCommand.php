@@ -6,6 +6,7 @@ namespace NomadRelay\Toolkit\Console\Command\BuiltIn;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -74,14 +75,16 @@ final class MakeModuleCommand extends Command
             return Command::INVALID;
         }
 
-        $dryRun = $input->getOption('dry-run') === true;
+        $options = new ModuleGenerationOptions(
+            dryRun: $input->getOption('dry-run') === true,
+        );
 
         try {
             $path = $this->generator->generate(
                 name: $name,
                 baseDirectory: $this->baseDirectory,
                 baseNamespace: $this->baseNamespace,
-                dryRun: $dryRun,
+                options: $options,
             );
         } catch (InvalidGenerationArgumentException $exception) {
             $io->error($exception->getMessage());
@@ -94,7 +97,7 @@ final class MakeModuleCommand extends Command
         }
 
         $io->success(sprintf(
-            $dryRun ? 'Would generate: %s' : 'Module generated successfully: %s',
+            $options->dryRun ? 'Would generate: %s' : 'Module generated successfully: %s',
             $path,
         ));
 
