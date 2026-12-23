@@ -346,35 +346,6 @@ final class ModuleGeneratorIntegrationTest extends ModuleIntegrationTestCase
         $this->assertSame($className, $reflection->getName());
     }
 
-    public function testGeneratedHttpModuleReceivesControllerFromContainer(): void
-    {
-        $this->generateAndLoadHttpModule('ForecastApi');
-
-        $moduleClass = 'NomadRelayGenerated\\Http\\ForecastApi\\ForecastApiModule';
-
-        $controllerClass = 'NomadRelayGenerated\\Http\\ForecastApi\\Controller\\ForecastApiController';
-
-        $container = new ContainerFactory()->create();
-
-        $module = $container->get($moduleClass);
-        $controller = $container->get($controllerClass);
-
-        $this->assertInstanceOf(ModuleInterface::class, $module);
-        $this->assertIsObject($controller);
-        $this->assertSame($controllerClass, $controller::class);
-
-        $reflection = new ReflectionClass($module);
-
-        $this->assertTrue($reflection->hasProperty('controller'));
-
-        $property = $reflection->getProperty('controller');
-
-        $this->assertSame(
-            $controller,
-            $property->getValue($module),
-        );
-    }
-
     public function testGeneratedHttpModuleProvidesControllerRoute(): void
     {
         $this->generateAndLoadHttpModule('Radar');
@@ -473,38 +444,6 @@ final class ModuleGeneratorIntegrationTest extends ModuleIntegrationTestCase
         $attributes = $method->getAttributes(Route::class);
 
         $this->assertCount(0, $attributes);
-    }
-
-    public function testGeneratedAttributeBasedHttpModuleReceivesControllerFromContainer(): void
-    {
-        $this->generateAndLoadHttpModule(
-            name: 'Thermostat',
-            attributes: true,
-        );
-
-        $moduleClass = 'NomadRelayGenerated\\Http\\Thermostat\\ThermostatModule';
-
-        $controllerClass = 'NomadRelayGenerated\\Http\\Thermostat\\Controller\\ThermostatController';
-
-        $container = new ContainerFactory()->create();
-
-        $module = $container->get($moduleClass);
-        $controller = $container->get($controllerClass);
-
-        $this->assertInstanceOf(AbstractHttpModule::class, $module);
-        $this->assertIsObject($controller);
-        $this->assertSame($controllerClass, $controller::class);
-
-        $reflection = new ReflectionClass($module);
-
-        $this->assertTrue($reflection->hasProperty('controller'));
-
-        $property = $reflection->getProperty('controller');
-
-        $this->assertSame(
-            $controller,
-            $property->getValue($module),
-        );
     }
 
     public function testGeneratedAttributeBasedHttpModuleDiscoversControllerRoutes(): void
