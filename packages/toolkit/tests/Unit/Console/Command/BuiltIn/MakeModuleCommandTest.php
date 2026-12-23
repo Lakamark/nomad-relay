@@ -288,6 +288,7 @@ final class MakeModuleCommandTest extends TestBase
             $directory,
             [
                 'AttributeHttpModule.php.twig' => 'Attribute HTTP module',
+                'HttpController.php.twig' => 'HTTP controller',
             ],
         );
 
@@ -347,6 +348,7 @@ final class MakeModuleCommandTest extends TestBase
             $directory,
             [
                 'AttributeHttpModule.php.twig' => 'Attribute HTTP module',
+                'HttpController.php.twig' => 'HTTP controller',
             ],
         );
 
@@ -359,7 +361,11 @@ final class MakeModuleCommandTest extends TestBase
             '--dry-run' => true,
         ]);
 
-        $this->assertSame(Command::SUCCESS, $result->statusCode);
+        $this->assertSame(
+            Command::SUCCESS,
+            $result->statusCode,
+            $result->getOutput(),
+        );
 
         $this->assertStringContainsString(
             'Would generate:',

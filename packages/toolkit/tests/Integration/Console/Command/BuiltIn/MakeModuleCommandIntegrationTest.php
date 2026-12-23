@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Integration\Console\Command\BuiltIn;
 
+use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Modules\AbstractHttpModule;
+use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Generator\FileGenerator;
@@ -150,6 +152,16 @@ final class MakeModuleCommandIntegrationTest extends TestBase
 
         $this->assertFileExists($path);
 
+        $controllerPath = Path::join(
+            $directory,
+            'Dashboard',
+            'Controller',
+            'DashboardController.php',
+        );
+
+        $this->assertFileExists($controllerPath);
+
+        require_once $controllerPath;
         require_once $path;
 
         $className = 'NomadRelayGenerated\\Console\\Dashboard\\DashboardModule';
@@ -161,7 +173,9 @@ final class MakeModuleCommandIntegrationTest extends TestBase
             ));
         }
 
-        $module = new $className();
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get($className);
 
         $this->assertInstanceOf(
             AbstractHttpModule::class,
@@ -170,6 +184,12 @@ final class MakeModuleCommandIntegrationTest extends TestBase
 
         $module->load();
 
-        $this->assertSame([], [...$module->routes()]);
+        $routes = [...$module->routes()];
+
+        $this->assertCount(1, $routes);
+        $this->assertInstanceOf(RouteDefinition::class, $routes[0]);
+        $this->assertSame('dashboard.index', $routes[0]->name);
+        $this->assertSame('/api/dashboard', $routes[0]->path);
+        $this->assertSame(['GET'], $routes[0]->methods);
     }
 }

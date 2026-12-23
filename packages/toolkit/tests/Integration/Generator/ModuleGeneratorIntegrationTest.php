@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Integration\Generator;
 
 use NomadRelay\Application\ApplicationFactory;
+use NomadRelay\Attribute\Routing\Route;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
@@ -21,6 +22,7 @@ use Psr\Http\Message\ServerRequestFactoryInterface;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
+use ReflectionMethod;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -191,24 +193,10 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
     public function testGeneratesAttributeBasedHttpModule(): void
     {
-        $directory = $this->filesystem
-            ->createTemporaryDirectory();
-
-        $generator = $this->createModuleGenerator();
-
-        $path = $generator->generate(
+        $this->generateAndLoadHttpModule(
             name: 'Forecast',
-            baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
-            options: new ModuleGenerationOptions(
-                http: true,
-                attributes: true,
-            ),
+            attributes: true,
         );
-
-        $this->assertFileExists($path);
-
-        require_once $path;
 
         $className = 'NomadRelayGenerated\\Http\\Forecast\\ForecastModule';
 
@@ -219,12 +207,11 @@ final class ModuleGeneratorIntegrationTest extends TestBase
             ));
         }
 
-        $module = new $className();
+        $container = new ContainerFactory()->create();
 
-        $this->assertInstanceOf(
-            AbstractHttpModule::class,
-            $module,
-        );
+        $module = $container->get($className);
+
+        $this->assertInstanceOf(AbstractHttpModule::class, $module);
 
         $reflection = new ReflectionClass($module);
 
@@ -233,7 +220,53 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
         $module->load();
 
-        $this->assertSame([], [...$module->routes()]);
+        $routes = [...$module->routes()];
+
+        $this->assertCount(1, $routes);
+        $this->assertInstanceOf(RouteDefinition::class, $routes[0]);
+        $this->assertSame('forecast.index', $routes[0]->name);
+        $this->assertSame('/api/forecast', $routes[0]->path);
+        $this->assertSame(['GET'], $routes[0]->methods);
+    }
+
+    public function testGeneratesAttributeBasedHttpModuleWithController(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $generator = $this->createModuleGenerator();
+
+        $result = $generator->generateFiles(
+            name: 'Dashboard',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+                attributes: true,
+            ),
+        );
+
+        $modulePath = Path::join(
+            $directory,
+            'Dashboard',
+            'DashboardModule.php',
+        );
+
+        $controllerPath = Path::join(
+            $directory,
+            'Dashboard',
+            'Controller',
+            'DashboardController.php',
+        );
+
+        $this->assertCount(2, $result);
+
+        $this->assertSame(
+            [$modulePath, $controllerPath],
+            $result->paths(),
+        );
+
+        $this->assertFileExists($modulePath);
+        $this->assertFileExists($controllerPath);
     }
 
     public function testGeneratesHttpModuleWithController(): void
@@ -456,6 +489,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         );
     }
 
+
     /**
      * Creates a module generator using the bundled Twig templates.
      *
@@ -477,6 +511,176 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         return new ModuleGenerator(
             new FileGenerator(),
             $twig,
+        );
+    }
+
+    public function testGeneratedHttpControllerDeclaresRouteAttribute(): void
+    {
+        $this->generateAndLoadHttpModule(
+            name: 'Monitor',
+            attributes: true,
+        );
+
+        $controllerClass = 'NomadRelayGenerated\\Http\\Monitor\\Controller\\MonitorController';
+
+        $container = new ContainerFactory()->create();
+
+        $controller = $container->get($controllerClass);
+
+        $this->assertIsObject($controller);
+
+        $method = new ReflectionMethod($controller, 'index');
+
+        $attributes = $method->getAttributes(Route::class);
+
+        $this->assertCount(1, $attributes);
+
+        $route = $attributes[0]->newInstance();
+
+        $this->assertInstanceOf(Route::class, $route);
+        $this->assertSame('monitor.index', $route->name);
+        $this->assertSame('/api/monitor', $route->path);
+        $this->assertSame(['GET'], $route->methods);
+    }
+
+    public function testGeneratedExplicitHttpControllerDoesNotDeclareRouteAttributes(): void
+    {
+        $this->generateAndLoadHttpModule(
+            name: 'Device',
+            attributes: false,
+        );
+
+        $controllerClass = 'NomadRelayGenerated\\Http\\Device\\Controller\\DeviceController';
+
+        $container = new ContainerFactory()->create();
+
+        $controller = $container->get($controllerClass);
+
+        $this->assertIsObject($controller);
+
+        $method = new ReflectionMethod($controller, 'index');
+
+        $attributes = $method->getAttributes(Route::class);
+
+        $this->assertCount(0, $attributes);
+    }
+
+    public function testGeneratedAttributeBasedHttpModuleReceivesControllerFromContainer(): void
+    {
+        $this->generateAndLoadHttpModule(
+            name: 'Thermostat',
+            attributes: true,
+        );
+
+        $moduleClass = 'NomadRelayGenerated\\Http\\Thermostat\\ThermostatModule';
+
+        $controllerClass = 'NomadRelayGenerated\\Http\\Thermostat\\Controller\\ThermostatController';
+
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get($moduleClass);
+        $controller = $container->get($controllerClass);
+
+        $this->assertInstanceOf(AbstractHttpModule::class, $module);
+        $this->assertIsObject($controller);
+        $this->assertSame($controllerClass, $controller::class);
+
+        $reflection = new ReflectionClass($module);
+
+        $this->assertTrue($reflection->hasProperty('controller'));
+
+        $property = $reflection->getProperty('controller');
+
+        $this->assertSame(
+            $controller,
+            $property->getValue($module),
+        );
+    }
+
+    public function testGeneratedAttributeBasedHttpModuleDiscoversControllerRoutes(): void
+    {
+        $this->generateAndLoadHttpModule(
+            name: 'Temperature',
+            attributes: true,
+        );
+
+        $moduleClass = 'NomadRelayGenerated\\Http\\Temperature\\TemperatureModule';
+
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get($moduleClass);
+
+        $this->assertInstanceOf(AbstractHttpModule::class, $module);
+
+        $routes = [...$module->routes()];
+
+        $this->assertCount(1, $routes);
+
+        $route = $routes[0];
+
+        $this->assertInstanceOf(RouteDefinition::class, $route);
+        $this->assertSame('temperature.index', $route->name);
+        $this->assertSame('/api/temperature', $route->path);
+        $this->assertSame(['GET'], $route->methods);
+    }
+
+    public function testGeneratedAttributeBasedHttpModuleHandlesRequestThroughApplication(): void
+    {
+        $this->generateAndLoadHttpModule(
+            name: 'Humidity',
+            attributes: true,
+        );
+
+        $registry = ModuleRegistry::fromDefinitions(
+            definitions: [
+                new ModuleDefinition(
+                    id: 'app.humidity',
+                    moduleClass: 'NomadRelayGenerated\\Http\\Humidity\\HumidityModule',
+                    origin: ModuleOrigin::Community,
+                ),
+            ],
+            enabledModuleIds: ['app.humidity'],
+        );
+
+        $container = new ContainerFactory()->create();
+
+        $applicationFactory = $container->get(ApplicationFactory::class);
+
+        $this->assertInstanceOf(
+            ApplicationFactory::class,
+            $applicationFactory,
+        );
+
+        $application = $applicationFactory->create(
+            registry: $registry,
+        );
+
+        $requestFactory = $container->get(
+            ServerRequestFactoryInterface::class,
+        );
+
+        $this->assertInstanceOf(
+            ServerRequestFactoryInterface::class,
+            $requestFactory,
+        );
+
+        $request = $requestFactory->createServerRequest(
+            'GET',
+            '/api/humidity',
+        );
+
+        $response = $application->handle($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertStringStartsWith(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertSame(
+            '[]',
+            (string) $response->getBody(),
         );
     }
 

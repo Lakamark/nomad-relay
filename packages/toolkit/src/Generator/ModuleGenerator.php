@@ -152,7 +152,7 @@ final readonly class ModuleGenerator
             ),
         ];
 
-        if ($options->http && !$options->attributes) {
+        if ($options->http) {
             $controllerClassName = $name . 'Controller';
 
             $controllerPath = Path::join(
@@ -168,6 +168,7 @@ final readonly class ModuleGenerator
                     'namespace' => $namespace,
                     'moduleName' => $name,
                     'className' => $controllerClassName,
+                    'attributes' => $options->attributes,
                 ],
             );
 
