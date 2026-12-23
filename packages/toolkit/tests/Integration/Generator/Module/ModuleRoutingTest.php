@@ -9,6 +9,8 @@ use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Routing\RouteDefinition;
+use NomadRelay\Routing\Router;
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
@@ -139,6 +141,90 @@ final class ModuleRoutingTest extends ModuleIntegrationTestCase
         $attributes = $method->getAttributes(Route::class);
 
         $this->assertCount(0, $attributes);
+    }
+
+    public function testDiscoversRoutesFromModuleAndController(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $generator = $this->createModuleGenerator();
+
+        $result = $generator->generateFiles(
+            name: 'Environment',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+                attributes: true,
+            ),
+        );
+
+        $modulePath = $result->paths()[0];
+
+        $contents = file_get_contents($modulePath);
+
+        $this->assertNotFalse($contents);
+
+        $additionalRoute = <<<'PHP'
+
+        /**
+         * Returns the module health status.
+         */
+        #[\NomadRelay\Attribute\Routing\Route(
+            name: 'environment.health',
+            path: '/api/environment/health',
+            methods: ['GET'],
+        )]
+        public function health(
+            \Symfony\Component\HttpFoundation\Request $request,
+        ): \Symfony\Component\HttpFoundation\JsonResponse {
+            return new \Symfony\Component\HttpFoundation\JsonResponse([
+                'status' => 'ok',
+            ]);
+        }
+    PHP;
+
+        $contents = rtrim($contents);
+
+        $this->assertStringEndsWith('}', $contents);
+
+        $contents = substr($contents, 0, -1)
+            . $additionalRoute
+            . "\n}\n";
+
+        $this->assertNotFalse(
+            file_put_contents($modulePath, $contents),
+        );
+
+        foreach ($result->paths() as $path) {
+            require_once $path;
+        }
+
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get(
+            'NomadRelayGenerated\\Http\\Environment\\EnvironmentModule',
+        );
+
+        $this->assertInstanceOf(AbstractHttpModule::class, $module);
+
+        $router = new Router([$module]);
+
+        $this->assertCount(2, $router->routes());
+
+        $controllerResponse = $router->handle(
+            Request::create('/api/environment', 'GET'),
+        );
+
+        $this->assertSame(200, $controllerResponse->getStatusCode());
+        $this->assertSame('[]', $controllerResponse->getContent());
+
+        $moduleResponse = $router->handle(
+            Request::create('/api/environment/health', 'GET'),
+        );
+
+        $this->assertSame(200, $moduleResponse->getStatusCode());
+        $this->assertSame('{"status":"ok"}', $moduleResponse->getContent());
     }
 
     /**
