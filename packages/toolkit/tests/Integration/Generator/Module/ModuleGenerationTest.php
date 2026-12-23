@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Integration\Generator\Module;
 
 use NomadRelay\Contracts\Module\ModuleInterface;
-use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
@@ -18,8 +19,10 @@ use Twig\Error\Error;
  * Verifies bundled template rendering, generated class structure
  * and compliance with the Core module contract.
  */
-final class ModuleGenerationTest extends ModuleIntegrationTestCase
+final class ModuleGenerationTest extends GeneratorIntegrationTestCase
 {
+    use HttpTestTrait;
+
     /**
      * @throws RandomException
      * @throws Error

@@ -10,7 +10,8 @@ use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
-use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
@@ -20,8 +21,10 @@ use Twig\Error\Error;
 /**
  * Tests module generation using the bundled PHP template.
  */
-final class HttpModuleGenerationTest extends ModuleIntegrationTestCase
+final class HttpModuleGenerationTest extends GeneratorIntegrationTestCase
 {
+    use HttpTestTrait;
+
     /**
      * @throws RandomException
      * @throws Error

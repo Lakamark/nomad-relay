@@ -9,12 +9,12 @@ use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Console\ConsoleFactory;
-use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
 use Random\RandomException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Filesystem\Path;
 
-final class MakeModuleCommandIntegrationTest extends ModuleIntegrationTestCase
+final class MakeModuleCommandIntegrationTest extends GeneratorIntegrationTestCase
 {
     /**
      * @throws RandomException
