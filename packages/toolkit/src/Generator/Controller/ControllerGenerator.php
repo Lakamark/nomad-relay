@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Generator\Controller;
 
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Generator\FileGenerator;
+use NomadRelay\Toolkit\Generator\AbstractGenerator;
 use NomadRelay\Toolkit\Generator\File\GeneratedFile;
-use NomadRelay\Toolkit\Generator\File\GeneratedFileWriter;
-use NomadRelay\Toolkit\Generator\Validation\GenerationArgumentValidator;
 use Symfony\Component\Filesystem\Path;
-use Twig\Environment;
 use Twig\Error\Error;
 
 /**
@@ -21,25 +18,8 @@ use Twig\Error\Error;
  *
  * Existing module source files remain unchanged.
  */
-final readonly class ControllerGenerator
+final readonly class ControllerGenerator extends AbstractGenerator
 {
-    private GeneratedFileWriter $writer;
-
-    /**
-     * Creates the controller generator.
-     *
-     * @param FileGenerator $fileGenerator Individual file generation service.
-     * @param Environment $twig Template rendering environment.
-     * @param GenerationArgumentValidator $validator Generation argument validator.
-     */
-    public function __construct(
-        FileGenerator $fileGenerator,
-        private Environment $twig,
-        private GenerationArgumentValidator $validator = new GenerationArgumentValidator(),
-    ) {
-        $this->writer = new GeneratedFileWriter($fileGenerator);
-    }
-
     /**
      * Generates a controller within a Community module.
      *
@@ -47,6 +27,7 @@ final readonly class ControllerGenerator
      * @param string $moduleName Target module name.
      * @param string $baseDirectory Base module directory.
      * @param string $baseNamespace Base module namespace.
+     * @param ControllerGenerationOptions $options Generation options.
      *
      * @return string Generated controller destination path.
      *
@@ -60,6 +41,7 @@ final readonly class ControllerGenerator
         string $moduleName,
         string $baseDirectory,
         string $baseNamespace,
+        ControllerGenerationOptions $options = new ControllerGenerationOptions(),
     ): string {
         $this->validator->validateControllerName($name);
         $this->validator->validateModuleName($moduleName);
@@ -93,9 +75,12 @@ final readonly class ControllerGenerator
             contents: $contents,
         );
 
-        $this->writer->write([$file]);
+        $this->writeFiles(
+            files: [$file],
+            dryRun: $options->dryRun,
+        );
 
-        return $path;
+        return $file->path;
     }
 
     /**

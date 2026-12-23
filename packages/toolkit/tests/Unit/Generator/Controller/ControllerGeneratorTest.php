@@ -6,9 +6,11 @@ namespace NomadRelay\Toolkit\Tests\Unit\Generator\Controller;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
+use NomadRelay\Toolkit\Generator\Controller\ControllerGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\GeneratorUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Filesystem\Path;
+use Twig\Error\SyntaxError;
 
 /**
  * Tests controller generation within existing Community modules.
@@ -197,6 +199,86 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
             'App\\Modules\\Community\\Weather|Weather|ForecastController|false',
             file_get_contents($path),
         );
+    }
+
+    /**
+     * Verifies that dry-run mode returns the expected controller
+     * destination without creating files or directories.
+     */
+    public function testPreviewsControllerWithoutWritingFiles(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $modulePath = $this->createExistingModule($directory);
+
+        $generator = $this->createControllerGenerator();
+
+        $path = $generator->generate(
+            name: 'Forecast',
+            moduleName: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'App\\Modules',
+            options: new ControllerGenerationOptions(
+                dryRun: true,
+            ),
+        );
+
+        $controllerDirectory = Path::join(
+            $directory,
+            'Weather',
+            'Controller',
+        );
+
+        $expectedPath = Path::join(
+            $controllerDirectory,
+            'ForecastController.php',
+        );
+
+        $this->assertSame($expectedPath, $path);
+        $this->assertFileDoesNotExist($expectedPath);
+        $this->assertDirectoryDoesNotExist($controllerDirectory);
+
+        $this->assertSame(
+            'Existing module contents',
+            file_get_contents($modulePath),
+        );
+    }
+
+    /**
+     * Verifies that preview mode renders the controller template
+     * and reports syntax errors without creating files.
+     */
+    public function testDryRunRejectsInvalidControllerTemplate(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $this->createExistingModule($directory);
+
+        $generator = $this->createControllerGenerator([
+            'HttpController.php.twig' => '{{ className + }}',
+        ]);
+
+        $controllerDirectory = Path::join(
+            $directory,
+            'Weather',
+            'Controller',
+        );
+
+        $this->expectException(SyntaxError::class);
+
+        try {
+            $generator->generate(
+                name: 'Forecast',
+                moduleName: 'Weather',
+                baseDirectory: $directory,
+                baseNamespace: 'App\\Modules',
+                options: new ControllerGenerationOptions(
+                    dryRun: true,
+                ),
+            );
+        } finally {
+            $this->assertDirectoryDoesNotExist($controllerDirectory);
+        }
     }
 
     /**

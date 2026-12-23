@@ -6,12 +6,9 @@ namespace NomadRelay\Toolkit\Generator\Module;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Generator\FileGenerator;
+use NomadRelay\Toolkit\Generator\AbstractGenerator;
 use NomadRelay\Toolkit\Generator\File\GeneratedFile;
-use NomadRelay\Toolkit\Generator\File\GeneratedFileWriter;
-use NomadRelay\Toolkit\Generator\Validation\GenerationArgumentValidator;
 use Symfony\Component\Filesystem\Path;
-use Twig\Environment;
 use Twig\Error\Error;
 
 /**
@@ -34,25 +31,8 @@ use Twig\Error\Error;
  * @see ModuleGenerationOptions
  * @see GeneratedFileWriter
  */
-final readonly class ModuleGenerator
+final readonly class ModuleGenerator extends AbstractGenerator
 {
-    private GeneratedFileWriter $writer;
-
-    /**
-     * Creates the module generator.
-     *
-     * @param FileGenerator $fileGenerator Individual file generation service.
-     * @param Environment $twig Template rendering environment.
-     * @param GenerationArgumentValidator $validator Generation argument validator.
-     */
-    public function __construct(
-        FileGenerator $fileGenerator,
-        private Environment $twig,
-        private GenerationArgumentValidator $validator = new GenerationArgumentValidator(),
-    ) {
-        $this->writer = new GeneratedFileWriter($fileGenerator);
-    }
-
     /**
      * Generates a Community module and returns its primary file path.
      *
@@ -188,11 +168,10 @@ final readonly class ModuleGenerator
             dryRun: $options->dryRun,
         );
 
-        if ($result->dryRun) {
-            return $result;
-        }
-
-        $this->writer->write($result->files);
+        $this->writeFiles(
+            files: $result->files,
+            dryRun: $result->dryRun,
+        );
 
         return $result;
     }
