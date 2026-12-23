@@ -10,7 +10,7 @@ use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationResult;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
-use NomadRelay\Toolkit\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Tests\Support\GeneratorUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Random\RandomException;
 use Symfony\Component\Filesystem\Path;
@@ -20,20 +20,19 @@ use Twig\Error\Error;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
-use Twig\Loader\ArrayLoader;
 
 /**
  * Tests Community module scaffolding.
  */
-final class ModuleGeneratorTest extends TestBase
+final class ModuleGeneratorTest extends GeneratorUnitTestCase
 {
     public function testGenerationOptionsApplyOnlyToTheCurrentCall(): void
     {
         $directory = Path::join($this->filesystem->createTemporaryDirectory(), 'Modules');
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader(['Module.php.twig' => '{{ className }}']),
-        );
-        $generator = new ModuleGenerator(new FileGenerator(), $twig);
+
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => '{{ className }}',
+        ]);
 
         $preview = $generator->generate(
             name: 'Weather',
@@ -60,16 +59,11 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => '{{ namespace }}|{{ className }}',
-            ]),
-        );
+        $fileGenerator = new FileGenerator();
 
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => '{{ namespace }}|{{ className }}',
+        ]);
 
         $path = $generator->generate(
             name: 'Weather',
@@ -92,18 +86,11 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => 'Generated module',
-            ]),
-        );
-
         $fileGenerator = new FileGenerator();
 
-        $generator = new ModuleGenerator(
-            $fileGenerator,
-            $twig,
-        );
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => 'Generated module',
+        ]);
 
         $path = Path::join(
             $directory,
@@ -153,14 +140,7 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader($templates),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator($templates);
 
         $moduleDirectory = Path::join(
             $directory,
@@ -192,16 +172,9 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => 'Generated module',
-            ]),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => 'Generated module',
+        ]);
 
         $expectedPath = Path::join(
             $directory,
@@ -232,16 +205,7 @@ final class ModuleGeneratorTest extends TestBase
     {
         $directory = $this->filesystem->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => 'Generated {{ className }}',
-            ]),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $result = $generator->generateFiles(
             name: 'Weather',
@@ -283,16 +247,9 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => 'Generated module',
-            ]),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => 'Generated module',
+        ]);
 
         $this->expectException(
             InvalidGenerationArgumentException::class,
@@ -316,16 +273,9 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => 'Generated module',
-            ]),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => 'Generated module',
+        ]);
 
         $this->expectException(
             InvalidGenerationArgumentException::class,
@@ -354,16 +304,9 @@ final class ModuleGeneratorTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $twig = $this->twig->createEnvironment(
-            new ArrayLoader([
-                'Module.php.twig' => 'Generated module',
-            ]),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator([
+            'Module.php.twig' => 'Generated module',
+        ]);
 
         $path = $generator->generate(
             name: 'Weather',
