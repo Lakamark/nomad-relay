@@ -9,6 +9,7 @@ use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 use NomadRelay\Toolkit\Generator\File\GeneratedFileWriter;
+use NomadRelay\Toolkit\Generator\Validation\GenerationArgumentValidator;
 use Symfony\Component\Filesystem\Path;
 use Twig\Environment;
 use Twig\Error\Error;
@@ -42,10 +43,12 @@ final readonly class ModuleGenerator
      *
      * @param FileGenerator $fileGenerator Individual file generation service.
      * @param Environment $twig Template rendering environment.
+     * @param GenerationArgumentValidator $validator Generation argument validator.
      */
     public function __construct(
         FileGenerator $fileGenerator,
         private Environment $twig,
+        private GenerationArgumentValidator $validator = new GenerationArgumentValidator(),
     ) {
         $this->writer = new GeneratedFileWriter($fileGenerator);
     }
@@ -119,9 +122,9 @@ final readonly class ModuleGenerator
         string $baseNamespace,
         ModuleGenerationOptions $options = new ModuleGenerationOptions(),
     ): ModuleGenerationResult {
-        $this->validateName($name);
-        $this->validateNamespace($baseNamespace);
-        $this->validateBaseDirectory($baseDirectory);
+        $this->validator->validateModuleName($name);
+        $this->validator->validateNamespace($baseNamespace);
+        $this->validator->validateBaseDirectory($baseDirectory);
 
         $className = $name . 'Module';
         $namespace = $baseNamespace . '\\' . $name;
@@ -192,77 +195,5 @@ final readonly class ModuleGenerator
         $this->writer->write($result->files);
 
         return $result;
-    }
-
-    /**
-     * Validates the module name.
-     *
-     * @param string $name Module name to validate.
-     *
-     * @throws InvalidGenerationArgumentException If the name is invalid
-     *                                            or reserved.
-     */
-    private function validateName(string $name): void
-    {
-        if (preg_match('/\A[A-Z][A-Za-z0-9]*\z/', $name) !== 1) {
-            throw new InvalidGenerationArgumentException(sprintf(
-                'Invalid module name "%s".',
-                $name,
-            ));
-        }
-
-        if (preg_match('/\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])\z/i', $name) === 1) {
-            throw new InvalidGenerationArgumentException(sprintf(
-                'Module name "%s" is reserved.',
-                $name,
-            ));
-        }
-    }
-
-    /**
-     * Validates the base module namespace.
-     *
-     * @param string $namespace Base namespace to validate.
-     *
-     * @throws InvalidGenerationArgumentException If the namespace is invalid.
-     */
-    private function validateNamespace(string $namespace): void
-    {
-        foreach (explode('\\', $namespace) as $segment) {
-            if (preg_match('/\A[A-Za-z_][A-Za-z0-9_]*\z/', $segment) !== 1) {
-                throw new InvalidGenerationArgumentException(sprintf(
-                    'Invalid module namespace "%s".',
-                    $namespace,
-                ));
-            }
-        }
-    }
-
-    /**
-     * Validates the base destination directory.
-     *
-     * @param string $directory Base directory to validate.
-     *
-     * @throws InvalidGenerationArgumentException If the directory is invalid.
-     */
-    private function validateBaseDirectory(string $directory): void
-    {
-        if (trim($directory) === '') {
-            throw new InvalidGenerationArgumentException(
-                'The base directory must not be empty.',
-            );
-        }
-
-        if (str_contains($directory, "\0")) {
-            throw new InvalidGenerationArgumentException(
-                'The base directory must not contain null bytes.',
-            );
-        }
-
-        if (preg_match('/\A[a-zA-Z0-9+.-]+:\/\//', $directory) === 1) {
-            throw new InvalidGenerationArgumentException(
-                'Stream wrappers are not supported.',
-            );
-        }
     }
 }

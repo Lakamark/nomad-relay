@@ -347,6 +347,35 @@ final class ModuleGeneratorTest extends GeneratorUnitTestCase
     }
 
     /**
+     * Verifies that invalid generation arguments produce
+     * explicit validation messages.
+     */
+    #[DataProvider('invalidGenerationArgumentProvider')]
+    public function testRejectsInvalidGenerationArguments(
+        string $name,
+        ?string $baseDirectory,
+        string $baseNamespace,
+        string $expectedMessage,
+    ): void {
+        $generator = $this->createModuleGenerator();
+
+        $directory = $baseDirectory
+            ?? $this->filesystem->createTemporaryDirectory();
+
+        $this->expectException(
+            InvalidGenerationArgumentException::class,
+        );
+
+        $this->expectExceptionMessageIs($expectedMessage);
+
+        $generator->generate(
+            name: $name,
+            baseDirectory: $directory,
+            baseNamespace: $baseNamespace,
+        );
+    }
+
+    /**
      * Provides invalid module names.
      *
      * @return iterable<string, array{string}>
@@ -469,6 +498,50 @@ final class ModuleGeneratorTest extends GeneratorUnitTestCase
         yield 'Undefined template variable' => [
             ['Module.php.twig' => '{{ undefinedVariable }}'],
             RuntimeError::class,
+        ];
+    }
+
+    /**
+     * Provides invalid module generation arguments and their
+     * expected validation messages.
+     *
+     * @return iterable<string, array{string, string|null, string, string}>
+     */
+    public static function invalidGenerationArgumentProvider(): iterable
+    {
+        yield 'invalid module name' => [
+            'Weather-Forecast',
+            null,
+            'App\\Modules',
+            'Module name must contain only ASCII letters and digits.',
+        ];
+
+        yield 'invalid namespace' => [
+            'Weather',
+            null,
+            'App\\2Modules',
+            'Namespace segments must not start with a digit.',
+        ];
+
+        yield 'empty base directory' => [
+            'Weather',
+            '',
+            'App\\Modules',
+            'The base directory must not be empty.',
+        ];
+
+        yield 'null byte in base directory' => [
+            'Weather',
+            "Modules\0Community",
+            'App\\Modules',
+            'The base directory must not contain null bytes.',
+        ];
+
+        yield 'stream wrapper' => [
+            'Weather',
+            'php://memory',
+            'App\\Modules',
+            'Stream wrappers are not supported.',
         ];
     }
 }
