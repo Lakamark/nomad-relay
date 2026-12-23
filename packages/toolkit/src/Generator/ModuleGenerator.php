@@ -17,8 +17,8 @@ use Twig\Error\Error;
  * Supports standard modules, HTTP modules with explicit route
  * registration and HTTP modules with attribute-based discovery.
  *
- * Validates generation arguments before rendering the selected
- * template and delegates file creation to FileGenerator.
+ *  Validates generation arguments before rendering the selected
+ *  template and delegates batch file creation to GeneratedFileWriter.
  *
  * Dry-run mode performs validation and template rendering
  * without writing the generated file to the filesystem.
@@ -29,20 +29,23 @@ use Twig\Error\Error;
  * Generated modules must be registered explicitly by the application.
  *
  * @see ModuleGenerationOptions
- * @see FileGenerator
+ * @see GeneratedFileWriter
  */
 final readonly class ModuleGenerator
 {
+    private GeneratedFileWriter $writer;
+
     /**
      * Creates the module generator.
      *
-     * @param FileGenerator $fileGenerator File generation service.
+     * @param FileGenerator $fileGenerator Individual file generation service.
      * @param Environment $twig Template rendering environment.
      */
     public function __construct(
-        private FileGenerator $fileGenerator,
+        FileGenerator $fileGenerator,
         private Environment $twig,
     ) {
+        $this->writer = new GeneratedFileWriter($fileGenerator);
     }
 
     /**
@@ -157,12 +160,7 @@ final readonly class ModuleGenerator
             return $result;
         }
 
-        foreach ($result as $file) {
-            $this->fileGenerator->generate(
-                path: $file->path,
-                contents: $file->contents,
-            );
-        }
+        $this->writer->write($result->files);
 
         return $result;
     }
