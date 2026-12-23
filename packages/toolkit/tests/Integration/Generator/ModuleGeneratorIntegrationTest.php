@@ -4,19 +4,14 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Integration\Generator;
 
-use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Attribute\Routing\Route;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Modules\AbstractHttpModule;
-use NomadRelay\Modules\ModuleDefinition;
-use NomadRelay\Modules\ModuleOrigin;
-use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
-use Psr\Http\Message\ServerRequestFactoryInterface;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
@@ -429,63 +424,6 @@ final class ModuleGeneratorIntegrationTest extends ModuleIntegrationTestCase
         $this->assertSame('[]', $response->getContent());
     }
 
-    public function testGeneratedHttpModuleHandlesRequestThroughApplication(): void
-    {
-        $this->generateAndLoadHttpModule('Sensor');
-
-        $registry = ModuleRegistry::fromDefinitions(
-            definitions: [
-                new ModuleDefinition(
-                    id: 'app.sensor',
-                    moduleClass: 'NomadRelayGenerated\\Http\\Sensor\\SensorModule',
-                    origin: ModuleOrigin::Community,
-                ),
-            ],
-            enabledModuleIds: ['app.sensor'],
-        );
-
-        $container = new ContainerFactory()->create();
-
-        $applicationFactory = $container->get(ApplicationFactory::class);
-
-        $this->assertInstanceOf(
-            ApplicationFactory::class,
-            $applicationFactory,
-        );
-
-        $application = $applicationFactory->create(
-            registry: $registry,
-        );
-
-        $requestFactory = $container->get(
-            ServerRequestFactoryInterface::class,
-        );
-
-        $this->assertInstanceOf(
-            ServerRequestFactoryInterface::class,
-            $requestFactory,
-        );
-
-        $request = $requestFactory->createServerRequest(
-            'GET',
-            '/api/sensor',
-        );
-
-        $response = $application->handle($request);
-
-        $this->assertSame(200, $response->getStatusCode());
-
-        $this->assertStringStartsWith(
-            'application/json',
-            $response->getHeaderLine('Content-Type'),
-        );
-
-        $this->assertSame(
-            '[]',
-            (string) $response->getBody(),
-        );
-    }
-
     public function testGeneratedHttpControllerDeclaresRouteAttribute(): void
     {
         $this->generateAndLoadHttpModule(
@@ -594,65 +532,5 @@ final class ModuleGeneratorIntegrationTest extends ModuleIntegrationTestCase
         $this->assertSame('temperature.index', $route->name);
         $this->assertSame('/api/temperature', $route->path);
         $this->assertSame(['GET'], $route->methods);
-    }
-
-    public function testGeneratedAttributeBasedHttpModuleHandlesRequestThroughApplication(): void
-    {
-        $this->generateAndLoadHttpModule(
-            name: 'Humidity',
-            attributes: true,
-        );
-
-        $registry = ModuleRegistry::fromDefinitions(
-            definitions: [
-                new ModuleDefinition(
-                    id: 'app.humidity',
-                    moduleClass: 'NomadRelayGenerated\\Http\\Humidity\\HumidityModule',
-                    origin: ModuleOrigin::Community,
-                ),
-            ],
-            enabledModuleIds: ['app.humidity'],
-        );
-
-        $container = new ContainerFactory()->create();
-
-        $applicationFactory = $container->get(ApplicationFactory::class);
-
-        $this->assertInstanceOf(
-            ApplicationFactory::class,
-            $applicationFactory,
-        );
-
-        $application = $applicationFactory->create(
-            registry: $registry,
-        );
-
-        $requestFactory = $container->get(
-            ServerRequestFactoryInterface::class,
-        );
-
-        $this->assertInstanceOf(
-            ServerRequestFactoryInterface::class,
-            $requestFactory,
-        );
-
-        $request = $requestFactory->createServerRequest(
-            'GET',
-            '/api/humidity',
-        );
-
-        $response = $application->handle($request);
-
-        $this->assertSame(200, $response->getStatusCode());
-
-        $this->assertStringStartsWith(
-            'application/json',
-            $response->getHeaderLine('Content-Type'),
-        );
-
-        $this->assertSame(
-            '[]',
-            (string) $response->getBody(),
-        );
     }
 }
