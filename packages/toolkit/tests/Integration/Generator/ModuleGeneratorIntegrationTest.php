@@ -9,15 +9,13 @@ use NomadRelay\Attribute\Routing\Route;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
-use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
-use NomadRelay\Toolkit\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
 use Psr\Http\Message\ServerRequestFactoryInterface;
 use Random\RandomException;
 use ReflectionClass;
@@ -27,12 +25,11 @@ use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Twig\Error\Error;
-use Twig\Loader\FilesystemLoader;
 
 /**
  * Tests module generation using the bundled PHP template.
  */
-final class ModuleGeneratorIntegrationTest extends TestBase
+final class ModuleGeneratorIntegrationTest extends ModuleIntegrationTestCase
 {
     /**
      * @throws RandomException
@@ -489,31 +486,6 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         );
     }
 
-
-    /**
-     * Creates a module generator using the bundled Twig templates.
-     *
-     * Each invocation creates an independent Twig environment
-     * and file generator.
-     */
-    private function createModuleGenerator(): ModuleGenerator
-    {
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        return new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
-    }
-
     public function testGeneratedHttpControllerDeclaresRouteAttribute(): void
     {
         $this->generateAndLoadHttpModule(
@@ -682,38 +654,5 @@ final class ModuleGeneratorIntegrationTest extends TestBase
             '[]',
             (string) $response->getBody(),
         );
-    }
-
-    /**
-     * Generates an HTTP module and loads its generated PHP files.
-     *
-     * Each module is generated in an isolated temporary directory.
-     * Callers must provide a unique module name to prevent class
-     * declaration conflicts within the same PHP process.
-     *
-     * @param string $name Module name.
-     * @param bool $attributes Enable attribute-based route discovery.
-     */
-    private function generateAndLoadHttpModule(
-        string $name,
-        bool $attributes = false,
-    ): void {
-        $directory = $this->filesystem->createTemporaryDirectory();
-
-        $generator = $this->createModuleGenerator();
-
-        $result = $generator->generateFiles(
-            name: $name,
-            baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
-            options: new ModuleGenerationOptions(
-                http: true,
-                attributes: $attributes,
-            ),
-        );
-
-        foreach ($result->paths() as $path) {
-            require_once $path;
-        }
     }
 }
