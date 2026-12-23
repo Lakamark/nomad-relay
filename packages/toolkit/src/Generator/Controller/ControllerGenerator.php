@@ -8,6 +8,7 @@ use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 use NomadRelay\Toolkit\Generator\File\GeneratedFileWriter;
+use NomadRelay\Toolkit\Generator\Validation\GenerationArgumentValidator;
 use Symfony\Component\Filesystem\Path;
 use Twig\Environment;
 use Twig\Error\Error;
@@ -29,10 +30,12 @@ final readonly class ControllerGenerator
      *
      * @param FileGenerator $fileGenerator Individual file generation service.
      * @param Environment $twig Template rendering environment.
+     * @param GenerationArgumentValidator $validator Generation argument validator.
      */
     public function __construct(
         FileGenerator $fileGenerator,
         private Environment $twig,
+        private GenerationArgumentValidator $validator = new GenerationArgumentValidator(),
     ) {
         $this->writer = new GeneratedFileWriter($fileGenerator);
     }
@@ -48,7 +51,9 @@ final readonly class ControllerGenerator
      * @return string Generated controller destination path.
      *
      * @throws Error If template rendering fails.
-     * @throws InvalidGenerationArgumentException If the target module is missing.
+     * @throws InvalidGenerationArgumentException If a generation argument
+     *                                              is invalid or the target
+     *                                              module is missing.
      */
     public function generate(
         string $name,
@@ -56,6 +61,11 @@ final readonly class ControllerGenerator
         string $baseDirectory,
         string $baseNamespace,
     ): string {
+        $this->validator->validateControllerName($name);
+        $this->validator->validateModuleName($moduleName);
+        $this->validator->validateNamespace($baseNamespace);
+        $this->validator->validateBaseDirectory($baseDirectory);
+
         $this->validateModuleExists($baseDirectory, $moduleName);
 
         $className = $name . 'Controller';
