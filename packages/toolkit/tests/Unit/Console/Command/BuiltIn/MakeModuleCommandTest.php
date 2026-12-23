@@ -244,6 +244,7 @@ final class MakeModuleCommandTest extends TestBase
             $directory,
             [
                 'HttpModule.php.twig' => 'HTTP module',
+                'HttpController.php.twig' => 'HTTP controller',
             ],
         );
 
@@ -263,6 +264,20 @@ final class MakeModuleCommandTest extends TestBase
         $this->assertSame(Command::SUCCESS, $result->statusCode);
         $this->assertFileExists($path);
         $this->assertSame('HTTP module', file_get_contents($path));
+
+        $controllerPath = Path::join(
+            $directory,
+            'Weather',
+            'Controller',
+            'WeatherController.php',
+        );
+
+        $this->assertFileExists($controllerPath);
+
+        $this->assertSame(
+            'HTTP controller',
+            file_get_contents($controllerPath),
+        );
     }
 
     public function testGeneratesAttributeBasedHttpModule(): void

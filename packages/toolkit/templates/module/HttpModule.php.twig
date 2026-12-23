@@ -4,20 +4,31 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
+use {{ namespace }}\Controller\{{ moduleName }}Controller;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Routing\RouteDefinition;
 
 /**
- * Provides an HTTP module with explicit route registration.
+ * Provides the HTTP entry point for the {{ moduleName }} module.
  *
- * Route definitions are supplied directly by the module
- * without requiring inheritance or attribute-based discovery.
+ * Declares HTTP routes and delegates request handling
+ * to the injected controller.
  */
-final class {{ className }} implements
+final readonly class {{ className }} implements
     ModuleInterface,
     RoutesProviderInterface
 {
+    /**
+     * Creates the module with its HTTP controller.
+     *
+     * @param {{ moduleName }}Controller $controller HTTP request handler.
+     */
+    public function __construct(
+        private {{ moduleName }}Controller $controller,
+    ) {
+    }
+
     /**
      * Initializes the module during application boot.
      */
@@ -29,9 +40,9 @@ final class {{ className }} implements
      * Provides the HTTP routes exposed by this module.
      *
      * @return iterable<RouteDefinition>
-*/
-public function routes(): iterable
-{
-return [];
-}
+    */
+    public function routes(): iterable
+    {
+        return [];
+    }
 }

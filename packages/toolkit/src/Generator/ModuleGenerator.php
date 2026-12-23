@@ -141,6 +141,7 @@ final readonly class ModuleGenerator
             [
                 'namespace' => $namespace,
                 'className' => $className,
+                'moduleName' => $name,
             ],
         );
 
@@ -150,6 +151,31 @@ final readonly class ModuleGenerator
                 contents: $contents,
             ),
         ];
+
+        if ($options->http && !$options->attributes) {
+            $controllerClassName = $name . 'Controller';
+
+            $controllerPath = Path::join(
+                $baseDirectory,
+                $name,
+                'Controller',
+                $controllerClassName . '.php',
+            );
+
+            $controllerContents = $this->twig->render(
+                'HttpController.php.twig',
+                [
+                    'namespace' => $namespace,
+                    'moduleName' => $name,
+                    'className' => $controllerClassName,
+                ],
+            );
+
+            $files[] = new GeneratedFile(
+                path: $controllerPath,
+                contents: $controllerContents,
+            );
+        }
 
         $result = new ModuleGenerationResult(
             files: $files,
