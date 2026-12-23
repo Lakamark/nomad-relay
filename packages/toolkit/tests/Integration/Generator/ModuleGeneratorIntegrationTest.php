@@ -41,20 +41,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $path = $generator->generate(
             name: 'Weather',
@@ -92,20 +79,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $path = $generator->generate(
             name: 'Clock',
@@ -149,20 +123,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $path = $generator->generate(
             name: 'Weather',
@@ -233,20 +194,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         $directory = $this->filesystem
             ->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $path = $generator->generate(
             name: 'Forecast',
@@ -292,20 +240,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
     {
         $directory = $this->filesystem->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $result = $generator->generateFiles(
             name: 'Weather',
@@ -344,20 +279,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
     {
         $directory = $this->filesystem->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $generator->generateFiles(
             name: 'Climate',
@@ -401,47 +323,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
     public function testGeneratedHttpModuleReceivesControllerFromContainer(): void
     {
-        $directory = $this->filesystem->createTemporaryDirectory();
-
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
-
-        $generator->generateFiles(
-            name: 'ForecastApi',
-            baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
-            options: new ModuleGenerationOptions(
-                http: true,
-            ),
-        );
-
-        $modulePath = Path::join(
-            $directory,
-            'ForecastApi',
-            'ForecastApiModule.php',
-        );
-
-        $controllerPath = Path::join(
-            $directory,
-            'ForecastApi',
-            'Controller',
-            'ForecastApiController.php',
-        );
-
-        require_once $controllerPath;
-        require_once $modulePath;
+        $this->generateAndLoadHttpModule('ForecastApi');
 
         $moduleClass = 'NomadRelayGenerated\\Http\\ForecastApi\\ForecastApiModule';
 
@@ -470,47 +352,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
     public function testGeneratedHttpModuleProvidesControllerRoute(): void
     {
-        $directory = $this->filesystem->createTemporaryDirectory();
-
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
-
-        $generator->generateFiles(
-            name: 'Radar',
-            baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
-            options: new ModuleGenerationOptions(
-                http: true,
-            ),
-        );
-
-        $modulePath = Path::join(
-            $directory,
-            'Radar',
-            'RadarModule.php',
-        );
-
-        $controllerPath = Path::join(
-            $directory,
-            'Radar',
-            'Controller',
-            'RadarController.php',
-        );
-
-        require_once $controllerPath;
-        require_once $modulePath;
+        $this->generateAndLoadHttpModule('Radar');
 
         $moduleClass = 'NomadRelayGenerated\\Http\\Radar\\RadarModule';
 
@@ -534,47 +376,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
     public function testGeneratedHttpRouteReturnsJsonResponse(): void
     {
-        $directory = $this->filesystem->createTemporaryDirectory();
-
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
-
-        $generator->generateFiles(
-            name: 'Station',
-            baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
-            options: new ModuleGenerationOptions(
-                http: true,
-            ),
-        );
-
-        $modulePath = Path::join(
-            $directory,
-            'Station',
-            'StationModule.php',
-        );
-
-        $controllerPath = Path::join(
-            $directory,
-            'Station',
-            'Controller',
-            'StationController.php',
-        );
-
-        require_once $controllerPath;
-        require_once $modulePath;
+        $this->generateAndLoadHttpModule('Station');
 
         $moduleClass = 'NomadRelayGenerated\\Http\\Station\\StationModule';
 
@@ -599,35 +401,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
     public function testGeneratedHttpModuleHandlesRequestThroughApplication(): void
     {
-        $directory = $this->filesystem->createTemporaryDirectory();
-
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
-
-        $result = $generator->generateFiles(
-            name: 'Sensor',
-            baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
-            options: new ModuleGenerationOptions(
-                http: true,
-            ),
-        );
-
-        foreach ($result->paths() as $path) {
-            require_once $path;
-        }
+        $this->generateAndLoadHttpModule('Sensor');
 
         $registry = ModuleRegistry::fromDefinitions(
             definitions: [
@@ -680,5 +454,62 @@ final class ModuleGeneratorIntegrationTest extends TestBase
             '[]',
             (string) $response->getBody(),
         );
+    }
+
+    /**
+     * Creates a module generator using the bundled Twig templates.
+     *
+     * Each invocation creates an independent Twig environment
+     * and file generator.
+     */
+    private function createModuleGenerator(): ModuleGenerator
+    {
+        $templateDirectory = Path::join(
+            dirname(__DIR__, 3),
+            'templates',
+            'module',
+        );
+
+        $twig = $this->twig->createEnvironment(
+            new FilesystemLoader($templateDirectory),
+        );
+
+        return new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+    }
+
+    /**
+     * Generates an HTTP module and loads its generated PHP files.
+     *
+     * Each module is generated in an isolated temporary directory.
+     * Callers must provide a unique module name to prevent class
+     * declaration conflicts within the same PHP process.
+     *
+     * @param string $name Module name.
+     * @param bool $attributes Enable attribute-based route discovery.
+     */
+    private function generateAndLoadHttpModule(
+        string $name,
+        bool $attributes = false,
+    ): void {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $generator = $this->createModuleGenerator();
+
+        $result = $generator->generateFiles(
+            name: $name,
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+                attributes: $attributes,
+            ),
+        );
+
+        foreach ($result->paths() as $path) {
+            require_once $path;
+        }
     }
 }
