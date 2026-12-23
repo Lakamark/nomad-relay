@@ -4,18 +4,26 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Integration\Generator;
 
+use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Modules\AbstractHttpModule;
+use NomadRelay\Modules\ModuleDefinition;
+use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
+use Psr\Http\Message\ServerRequestFactoryInterface;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Twig\Error\Error;
 use Twig\Loader\FilesystemLoader;
 
@@ -214,10 +222,10 @@ final class ModuleGeneratorIntegrationTest extends TestBase
 
         $module->load();
 
-        $this->assertSame(
-            [],
-            [...$module->routes()],
-        );
+        $routes = [...$module->routes()];
+
+        $this->assertCount(1, $routes);
+        $this->assertInstanceOf(RouteDefinition::class, $routes[0]);
     }
 
     public function testGeneratesAttributeBasedHttpModule(): void
@@ -457,6 +465,220 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         $this->assertSame(
             $controller,
             $property->getValue($module),
+        );
+    }
+
+    public function testGeneratedHttpModuleProvidesControllerRoute(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $templateDirectory = Path::join(
+            dirname(__DIR__, 3),
+            'templates',
+            'module',
+        );
+
+        $twig = $this->twig->createEnvironment(
+            new FilesystemLoader($templateDirectory),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $generator->generateFiles(
+            name: 'Radar',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+            ),
+        );
+
+        $modulePath = Path::join(
+            $directory,
+            'Radar',
+            'RadarModule.php',
+        );
+
+        $controllerPath = Path::join(
+            $directory,
+            'Radar',
+            'Controller',
+            'RadarController.php',
+        );
+
+        require_once $controllerPath;
+        require_once $modulePath;
+
+        $moduleClass = 'NomadRelayGenerated\\Http\\Radar\\RadarModule';
+
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get($moduleClass);
+
+        $this->assertInstanceOf(RoutesProviderInterface::class, $module);
+
+        $routes = [...$module->routes()];
+
+        $this->assertCount(1, $routes);
+
+        $route = $routes[0];
+
+        $this->assertInstanceOf(RouteDefinition::class, $route);
+        $this->assertSame('radar.index', $route->name);
+        $this->assertSame('/api/radar', $route->path);
+        $this->assertSame(['GET'], $route->methods);
+    }
+
+    public function testGeneratedHttpRouteReturnsJsonResponse(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $templateDirectory = Path::join(
+            dirname(__DIR__, 3),
+            'templates',
+            'module',
+        );
+
+        $twig = $this->twig->createEnvironment(
+            new FilesystemLoader($templateDirectory),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $generator->generateFiles(
+            name: 'Station',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+            ),
+        );
+
+        $modulePath = Path::join(
+            $directory,
+            'Station',
+            'StationModule.php',
+        );
+
+        $controllerPath = Path::join(
+            $directory,
+            'Station',
+            'Controller',
+            'StationController.php',
+        );
+
+        require_once $controllerPath;
+        require_once $modulePath;
+
+        $moduleClass = 'NomadRelayGenerated\\Http\\Station\\StationModule';
+
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get($moduleClass);
+
+        $this->assertInstanceOf(RoutesProviderInterface::class, $module);
+
+        $routes = [...$module->routes()];
+
+        $this->assertCount(1, $routes);
+
+        $request = Request::create('/api/station', 'GET');
+
+        $response = ($routes[0]->handler)($request);
+
+        $this->assertInstanceOf(JsonResponse::class, $response);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('[]', $response->getContent());
+    }
+
+    public function testGeneratedHttpModuleHandlesRequestThroughApplication(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $templateDirectory = Path::join(
+            dirname(__DIR__, 3),
+            'templates',
+            'module',
+        );
+
+        $twig = $this->twig->createEnvironment(
+            new FilesystemLoader($templateDirectory),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $result = $generator->generateFiles(
+            name: 'Sensor',
+            baseDirectory: $directory,
+            baseNamespace: 'NomadRelayGenerated\\Http',
+            options: new ModuleGenerationOptions(
+                http: true,
+            ),
+        );
+
+        foreach ($result->paths() as $path) {
+            require_once $path;
+        }
+
+        $registry = ModuleRegistry::fromDefinitions(
+            definitions: [
+                new ModuleDefinition(
+                    id: 'app.sensor',
+                    moduleClass: 'NomadRelayGenerated\\Http\\Sensor\\SensorModule',
+                    origin: ModuleOrigin::Community,
+                ),
+            ],
+            enabledModuleIds: ['app.sensor'],
+        );
+
+        $container = new ContainerFactory()->create();
+
+        $applicationFactory = $container->get(ApplicationFactory::class);
+
+        $this->assertInstanceOf(
+            ApplicationFactory::class,
+            $applicationFactory,
+        );
+
+        $application = $applicationFactory->create(
+            registry: $registry,
+        );
+
+        $requestFactory = $container->get(
+            ServerRequestFactoryInterface::class,
+        );
+
+        $this->assertInstanceOf(
+            ServerRequestFactoryInterface::class,
+            $requestFactory,
+        );
+
+        $request = $requestFactory->createServerRequest(
+            'GET',
+            '/api/sensor',
+        );
+
+        $response = $application->handle($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertStringStartsWith(
+            'application/json',
+            $response->getHeaderLine('Content-Type'),
+        );
+
+        $this->assertSame(
+            '[]',
+            (string) $response->getBody(),
         );
     }
 }

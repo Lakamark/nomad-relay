@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace {{ namespace }}\Controller;
 
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+
 /**
  * Handles HTTP requests for the {{ moduleName }} module.
  *
@@ -11,4 +14,11 @@ namespace {{ namespace }}\Controller;
  */
 final class {{ className }}
 {
+    /**
+     * Returns the default JSON response for the module.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        return new JsonResponse([]);
+    }
 }

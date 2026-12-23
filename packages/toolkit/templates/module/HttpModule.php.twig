@@ -43,6 +43,11 @@ final readonly class {{ className }} implements
     */
     public function routes(): iterable
     {
-        return [];
+        yield new RouteDefinition(
+            name: '{{ moduleName|lower }}.index',
+            path: '/api/{{ moduleName|lower }}',
+            methods: ['GET'],
+            handler: $this->controller->index(...),
+        );
     }
 }
