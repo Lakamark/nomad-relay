@@ -1,8 +1,20 @@
-# Generate a community module
+# Generate a Community module
 
-Use `ModuleGenerator` to create a PHP class implementing `ModuleInterface`.
-The caller supplies a Twig environment, base directory and namespace.
-The generator also works in a standalone PHP script.
+The module generation subsystem creates standard and HTTP
+Community modules from Twig templates.
+
+It supports single-file and multi-file generation, explicit
+and attribute-based routing, dependency injection and
+generation previews.
+
+Applications supply the Twig environment, destination directory
+and base namespace.
+
+The generator can be used programmatically or through the
+Symfony Console integration.
+
+For command usage and practical examples, see
+[make:module](../commands/make-module.md).
 
 ## Generate a file
 
@@ -74,6 +86,339 @@ exit($console->run());
 Run `php bin/generate.php make:module Forecast`. The command returns
 `SUCCESS` on creation, `INVALID` for invalid generator arguments and
 `FAILURE` for file or Twig errors.
+
+## Generation architecture
+
+The generation subsystem separates template rendering,
+generation results and filesystem operations.
+
+| Component | Responsibility |
+|---|---|
+| `ModuleGenerator` | Coordinates validation, rendering and generation. |
+| `ModuleGenerationOptions` | Represents and validates generation options. |
+| `GeneratedFile` | Represents a destination path and rendered contents. |
+| `ModuleGenerationResult` | Provides an immutable collection of generated files. |
+| `GeneratedFileWriter` | Validates destination availability and writes file batches. |
+| `FileGenerator` | Performs individual filesystem writes through Core. |
+
+The Toolkit owns module generation conventions and templates.
+Core provides the underlying filesystem operations.
+
+### Generation workflow
+
+```mermaid
+flowchart TD
+    A[Application or console command] --> B[ModuleGenerator]
+    B --> C[Validate arguments]
+    C --> D[Render Twig templates]
+    D --> E[GeneratedFile collection]
+    E --> F[ModuleGenerationResult]
+    F --> G{Dry run}
+    G -->|Yes| H[Return preview]
+    G -->|No| I[GeneratedFileWriter]
+    I --> J[Validate destinations]
+    J --> K[Core FileGenerator]
+    K --> L[Return generation result]
+```
+
+All required templates are rendered before filesystem writes
+begin. A rendering failure therefore prevents the generator
+from writing any files for that operation.
+
+## Generation options
+
+`ModuleGenerationOptions` is an immutable value object that
+describes a single generation request.
+
+```php
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+
+$options = new ModuleGenerationOptions(
+    dryRun: false,
+    http: true,
+    attributes: true,
+);
+```
+
+| Property | Default | Purpose |
+|---|---|---|
+| `dryRun` | `false` | Render files without writing them. |
+| `http` | `false` | Generate an HTTP module and controller. |
+| `attributes` | `false` | Enable attribute-based route discovery. |
+
+Attribute-based routing requires HTTP generation.
+
+Invalid option combinations raise
+`InvalidGenerationArgumentException`.
+
+Options apply only to the current generation request.
+
+## Multi-file generation
+
+Use `generateFiles()` when the caller needs access to every
+generated file.
+
+```php
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+
+$result = $generator->generateFiles(
+    name: 'Weather',
+    baseDirectory: $root . '/src/Modules',
+    baseNamespace: 'App\\Modules',
+    options: new ModuleGenerationOptions(
+        http: true,
+    ),
+);
+
+foreach ($result as $file) {
+    echo $file->path, PHP_EOL;
+}
+```
+
+The generator returns files in deterministic generation order.
+
+The primary module file appears first, followed by its
+controller when HTTP generation is enabled.
+
+| Generation mode | Files |
+|---|---|
+| Standard | `WeatherModule.php` |
+| HTTP | `WeatherModule.php`, `Controller/WeatherController.php` |
+| HTTP with attributes | `WeatherModule.php`, `Controller/WeatherController.php` |
+
+### Single-file API compatibility
+
+The existing `generate()` method delegates generation to
+`generateFiles()` and returns the primary module path.
+
+```php
+$path = $generator->generate(
+    name: 'Weather',
+    baseDirectory: $root . '/src/Modules',
+    baseNamespace: 'App\\Modules',
+);
+```
+
+When HTTP generation is enabled, `generate()` still generates
+all required files. Its return value remains the primary
+module path.
+
+Use `generateFiles()` to inspect the complete result.
+
+## Generated files
+
+`GeneratedFile` is an immutable representation of a rendered
+file.
+
+```php
+use NomadRelay\Toolkit\Generator\GeneratedFile;
+
+$file = new GeneratedFile(
+    path: '/project/src/Modules/Weather/WeatherModule.php',
+    contents: $renderedContents,
+);
+```
+
+The object preserves the supplied path and contents.
+
+Blank paths and paths containing null bytes are rejected.
+Empty file contents are permitted.
+
+Creating a `GeneratedFile` does not access the filesystem.
+
+## Generation results
+
+`ModuleGenerationResult` provides a non-empty, ordered
+collection of `GeneratedFile` objects.
+
+Generation results support iteration and counting.
+
+```php
+echo count($result), PHP_EOL;
+
+foreach ($result->paths() as $path) {
+    echo $path, PHP_EOL;
+}
+```
+
+Rendered contents remain available to the caller.
+
+```php
+foreach ($result as $file) {
+    echo $file->contents, PHP_EOL;
+}
+```
+
+| Member | Purpose |
+|---|---|
+| `$result->files` | Access the generated file collection. |
+| `$result->dryRun` | Determine whether generation was simulated. |
+| `$result->paths()` | Retrieve destination paths in generation order. |
+| `count($result)` | Retrieve the number of generated files. |
+
+The result validates collection integrity and rejects exact
+duplicate paths.
+
+Filesystem-specific destination checks are performed separately
+by `GeneratedFileWriter`.
+
+## Preview generation
+
+Dry-run generation validates arguments and renders templates
+without invoking the file writer.
+
+```php
+$result = $generator->generateFiles(
+    name: 'Weather',
+    baseDirectory: $root . '/src/Modules',
+    baseNamespace: 'App\\Modules',
+    options: new ModuleGenerationOptions(
+        dryRun: true,
+        http: true,
+        attributes: true,
+    ),
+);
+
+foreach ($result->paths() as $path) {
+    echo $path, PHP_EOL;
+}
+```
+
+Preview results expose the same file paths and rendered
+contents as a corresponding generation request.
+
+A preview does not verify destination availability,
+filesystem permissions or writer-level path collisions.
+
+## Template selection
+
+The generator selects module templates according to the
+requested generation mode.
+
+| Template | Purpose |
+|---|---|
+| [`Module.php.twig`](../../templates/module/Module.php.twig) | Standard Community module. |
+| [`HttpModule.php.twig`](../../templates/module/HttpModule.php.twig) | HTTP module with explicit routes. |
+| [`AttributeHttpModule.php.twig`](../../templates/module/AttributeHttpModule.php.twig) | HTTP module with attribute discovery. |
+| [`HttpController.php.twig`](../../templates/module/HttpController.php.twig) | Shared HTTP controller template. |
+
+### Module template variables
+
+| Variable | Example |
+|---|---|
+| `namespace` | `App\Modules\Weather` |
+| `className` | `WeatherModule` |
+| `moduleName` | `Weather` |
+
+### Controller template variables
+
+| Variable | Example |
+|---|---|
+| `namespace` | `App\Modules\Weather` |
+| `className` | `WeatherController` |
+| `moduleName` | `Weather` |
+| `attributes` | `true` |
+
+The controller template appends the `Controller` namespace
+segment and conditionally generates routing attributes.
+
+Custom template loaders must resolve every template required
+by the selected generation mode.
+
+## HTTP module architecture
+
+Generated HTTP modules separate module initialization,
+route registration and request handling.
+
+The application container resolves the module and injects
+its controller through the constructor.
+
+```mermaid
+flowchart TD
+    A[Application container] --> B[HTTP controller]
+    B -->|Constructor injection| C[HTTP module]
+    C --> D{Routing strategy}
+    D -->|Explicit| E[RouteDefinition]
+    D -->|Attributes| F[AttributeRouteReader]
+    F --> E
+    E --> G[Core Router]
+    G --> H[Controller handler]
+    H --> I[JSON response]
+```
+
+### Explicit routing
+
+The generated module implements `ModuleInterface` and
+`RoutesProviderInterface`.
+
+Its `routes()` method creates route definitions and binds
+handlers to the injected controller.
+
+### Attribute-based routing
+
+The generated module extends `AbstractHttpModule`.
+
+Its `routes()` method combines inherited module route
+discovery with controller route discovery.
+
+```php
+public function routes(): iterable
+{
+    yield from parent::routes();
+    yield from AttributeRouteReader::read($this->controller);
+}
+```
+
+Both module and controller attributes can coexist.
+
+The Core router remains responsible for detecting duplicate
+route names and conflicting route definitions.
+
+### Dependency injection
+
+Generated controllers use constructor injection through
+the application's dependency injection container.
+
+Concrete dependencies can be resolved through PHP-DI
+autowiring when compatible with the application configuration.
+
+Applications retain ownership of service definitions,
+interface bindings and scalar configuration.
+
+## Batch file writing
+
+`GeneratedFileWriter` validates the complete collection of
+destinations before delegating individual writes to Core.
+
+Destination validation rejects:
+
+- Existing destination files and directories.
+- Symbolic links at destination paths.
+- Duplicate destination paths.
+- Equivalent canonical paths.
+- Canonical paths differing only by ASCII letter case.
+
+Canonicalization is performed using Symfony Filesystem.
+
+ASCII case-insensitive comparison improves portability
+between filesystems with different case sensitivity rules.
+
+Original paths are preserved during filesystem operations.
+
+### Failure behavior
+
+The writer performs destination checks before creating files.
+
+A destination conflict detected during this phase prevents
+the entire batch from being written.
+
+Filesystem operations remain non-transactional.
+
+A failure during the writing phase may leave previously
+generated files or directories in place.
+
+The writer does not guarantee rollback, filesystem isolation
+or protection against concurrent destination changes.
 
 ## Validation and filesystem behavior
 

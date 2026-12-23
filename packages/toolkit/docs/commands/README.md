@@ -1,0 +1,51 @@
+# Toolkit commands
+
+NomadRelay Toolkit provides reusable console commands for
+development, diagnostics and application administration.
+
+Applications choose which commands to register and remain
+responsible for their configuration and execution environment.
+
+## Available commands
+
+| Command | Purpose |
+|---|---|
+| [`make:module`](make-module.md) | Generate standard and HTTP Community modules. |
+
+## Running commands
+
+Toolkit commands are registered through the application's
+Symfony Console integration.
+
+The examples in this documentation assume that the application
+provides a console entry point at `bin/console`.
+
+```sh
+php bin/console list
+```
+
+Display help for a specific command.
+
+```sh
+php bin/console make:module --help
+```
+
+The console entry point and executable name may differ
+between applications.
+
+## Generation conventions
+
+Generation commands use application-provided destination
+directories and namespace mappings.
+
+Review generated files before integrating them into an
+application.
+
+When available, use `--dry-run` to preview intended changes
+before writing files.
+
+## Related documentation
+
+- [Toolkit overview](../../README.md)
+- [Architecture](../architecture/README.md)
+- [Module generation architecture](../architecture/generator.md)

@@ -8,13 +8,23 @@ It builds on the public contracts and infrastructure provided by
 
 ## Development status
 
-NomadRelay Toolkit is currently in its initial development phase.
+NomadRelay Toolkit is under active development.
 
-The package foundation, dependency integration and quality checks
-are available. The first development command is `make:module`.
+The first development command, `make:module`, supports
+standard Community modules and HTTP modules with injectable
+controllers.
 
-Public APIs, command names and configuration formats may change
-during development.
+Available features include:
+
+- Single-file and multi-file generation.
+- Explicit and attribute-based HTTP routing.
+- Constructor dependency injection.
+- Generation previews.
+- Destination collision detection.
+- Filesystem overwrite protection.
+
+Public APIs, command names and configuration formats may
+change during development.
 
 ## Objectives
 
@@ -33,9 +43,73 @@ during development.
 | Core dependency integration | Available |
 | Automated quality checks | Available |
 | [Module generation](docs/architecture/generator.md) | Available |
-| Development commands | `make:module` |
+| [Development commands](docs/commands/README.md) | Available |
+| HTTP module generation | Available |
+| Attribute-based routing | Available |
+| Generation previews | Available |
 | Application diagnostics | Planned |
 | Administration tools | Planned |
+
+## Quick start
+
+Toolkit provides reusable commands and generators that applications
+can integrate into their own development environment.
+
+The following examples assume that the application has registered
+the `make:module` command and provides a `bin/console` entry point.
+
+### Generate a Community module
+
+```sh
+php bin/console make:module Weather
+```
+
+### Generate an HTTP module
+
+```sh
+php bin/console make:module Weather --http
+```
+
+### Generate an HTTP module with route attributes
+
+```sh
+php bin/console make:module Weather --http --attributes
+```
+
+### Preview generation
+
+```sh
+php bin/console make:module Weather --http --attributes --dry-run
+```
+
+Choose one generation mode for each module. Existing destination
+files are protected against overwriting.
+
+### Generated HTTP module structure
+
+```text
+Weather/
+├── WeatherModule.php
+└── Controller/
+    └── WeatherController.php
+```
+
+Both HTTP generation modes provide an injectable controller
+and a default JSON endpoint.
+
+| Property | Example |
+|---|---|
+| HTTP method | `GET` |
+| Endpoint | `/api/weather` |
+| Response status | `200 OK` |
+| Content type | `application/json` |
+| Response body | `[]` |
+
+The application remains responsible for Composer autoloading,
+module registration and activation.
+
+See the [make:module command guide](docs/commands/make-module.md)
+for complete examples and configuration requirements.
 
 ## Architecture
 
@@ -51,6 +125,23 @@ NomadRelay Skeleton.
 
 See the [architecture documentation](docs/architecture/README.md)
 for package boundaries, design principles and development guidelines.
+
+## Documentation
+
+### Developer guides
+
+- [Command reference](docs/commands/README.md)
+- [Generate Community modules](docs/commands/make-module.md)
+
+### Architecture
+
+- [Toolkit architecture](docs/architecture/README.md)
+- [Module generation architecture](docs/architecture/generator.md)
+
+### Related projects
+
+- [NomadRelay Core](https://github.com/Lakamark/nomad-relay-core)
+- [NomadRelay monorepo](https://github.com/Lakamark/nomad-relay)
 
 ## Requirements
 
