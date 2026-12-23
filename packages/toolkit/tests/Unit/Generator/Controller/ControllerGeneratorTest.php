@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Unit\Generator\Controller;
 
+use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Tests\Support\GeneratorUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,16 +19,7 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
     {
         $directory = $this->filesystem->createTemporaryDirectory();
 
-        $modulePath = Path::join(
-            $directory,
-            'Weather',
-            'WeatherModule.php',
-        );
-
-        $this->filesystem->createFile(
-            path: $modulePath,
-            contents: 'Existing module contents',
-        );
+        $modulePath = $this->createExistingModule($directory);
 
         $generator = $this->createControllerGenerator();
 
@@ -120,6 +112,91 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
                 file_get_contents($existingFile),
             );
         }
+    }
+
+    /**
+     * Verifies that generation never overwrites an existing
+     * controller or modifies its parent module.
+     */
+    public function testRejectsExistingControllerFile(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $modulePath = $this->createExistingModule($directory);
+
+        $controllerPath = Path::join(
+            $directory,
+            'Weather',
+            'Controller',
+            'ForecastController.php',
+        );
+
+        $this->filesystem->createFile(
+            path: $controllerPath,
+            contents: 'Existing controller contents',
+        );
+
+        $generator = $this->createControllerGenerator();
+
+        $this->expectException(FileGenerationException::class);
+
+        try {
+            $generator->generate(
+                name: 'Forecast',
+                moduleName: 'Weather',
+                baseDirectory: $directory,
+                baseNamespace: 'App\\Modules',
+            );
+        } finally {
+            $this->assertFileExists($controllerPath);
+            $this->assertFileExists($modulePath);
+
+            $this->assertSame(
+                'Existing controller contents',
+                file_get_contents($controllerPath),
+            );
+
+            $this->assertSame(
+                'Existing module contents',
+                file_get_contents($modulePath),
+            );
+        }
+    }
+
+    /**
+     * Verifies that the controller generator passes the expected
+     * variables to the Twig template.
+     */
+    public function testPassesControllerVariablesToTemplate(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $this->filesystem->createFile(
+            path: Path::join(
+                $directory,
+                'Weather',
+                'WeatherModule.php',
+            ),
+            contents: 'Existing module contents',
+        );
+
+        $generator = $this->createControllerGenerator([
+            'HttpController.php.twig' =>
+                '{{ namespace }}|{{ moduleName }}|{{ className }}|'
+                . '{{ attributes ? "true" : "false" }}',
+        ]);
+
+        $path = $generator->generate(
+            name: 'Forecast',
+            moduleName: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'App\\Modules\\Community',
+        );
+
+        $this->assertSame(
+            'App\\Modules\\Community\\Weather|Weather|ForecastController|false',
+            file_get_contents($path),
+        );
     }
 
     /**

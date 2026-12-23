@@ -7,6 +7,7 @@ namespace NomadRelay\Toolkit\Tests\Support;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Toolkit\Generator\Controller\ControllerGenerator;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
+use Symfony\Component\Filesystem\Path;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
@@ -70,5 +71,33 @@ abstract class GeneratorUnitTestCase extends TestBase
             new FileGenerator(),
             $this->createTemplateEnvironment($templates),
         );
+    }
+
+    /**
+     * Creates an existing module file for generator tests.
+     *
+     * @param string $baseDirectory Base module directory.
+     * @param string $moduleName Name of the existing module.
+     * @param string $contents Initial module file contents.
+     *
+     * @return string Absolute path to the created module file.
+     */
+    protected function createExistingModule(
+        string $baseDirectory,
+        string $moduleName = 'Weather',
+        string $contents = 'Existing module contents',
+    ): string {
+        $path = Path::join(
+            $baseDirectory,
+            $moduleName,
+            $moduleName . 'Module.php',
+        );
+
+        $this->filesystem->createFile(
+            path: $path,
+            contents: $contents,
+        );
+
+        return $path;
     }
 }
