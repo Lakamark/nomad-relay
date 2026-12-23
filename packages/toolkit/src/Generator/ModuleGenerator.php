@@ -12,51 +12,111 @@ use Twig\Environment;
 use Twig\Error\Error;
 
 /**
- * Generates Community module scaffolding.
+ * Generates Community modules from Twig templates.
  *
- * Validates module names, base namespaces and destination
- * directories before rendering the module template.
+ * Supports standard modules, HTTP modules with explicit route
+ * registration and HTTP modules with attribute-based discovery.
  *
- * Delegates exclusive file creation to FileGenerator.
+ *  Validates generation arguments before rendering the selected
+ *  template and delegates batch file creation to GeneratedFileWriter.
  *
- * The destination directory and Twig environment must be
- * supplied by trusted application configuration.
+ * Dry-run mode performs validation and template rendering
+ * without writing the generated file to the filesystem.
  *
- * This generator does not register modules, modify Composer
- * configuration or discover PSR-4 namespace mappings.
+ * Application configuration remains responsible for destination
+ * directories, namespace mappings and template availability.
+ *
+ * Generated modules must be registered explicitly by the application.
+ *
+ * @see ModuleGenerationOptions
+ * @see GeneratedFileWriter
  */
 final readonly class ModuleGenerator
 {
+    private GeneratedFileWriter $writer;
+
     /**
      * Creates the module generator.
      *
-     * @param FileGenerator $fileGenerator File generation service.
+     * @param FileGenerator $fileGenerator Individual file generation service.
      * @param Environment $twig Template rendering environment.
      */
     public function __construct(
-        private FileGenerator $fileGenerator,
+        FileGenerator $fileGenerator,
         private Environment $twig,
     ) {
+        $this->writer = new GeneratedFileWriter($fileGenerator);
     }
 
     /**
-     * Generates a Community module file.
+     * Generates a Community module and returns its primary file path.
+     *
+     * Delegates generation to generateFiles() while preserving the
+     * existing single-file API.
+     *
+     * In dry-run mode, the intended destination path is returned
+     * without writing the generated file.
      *
      * @param string $name Module name.
-     * @param string $baseDirectory Base destination directory.
-     * @param string $baseNamespace Base module namespace.
+     * @param string $baseDirectory Base filesystem directory.
+     * @param string $baseNamespace Base PHP namespace.
+     * @param ModuleGenerationOptions $options Generation options.
      *
-     * @return string The generated file path.
+     * @return string The primary module file path.
      *
      * @throws InvalidGenerationArgumentException If an argument is invalid.
      * @throws FileGenerationException If file generation fails.
      * @throws Error If template rendering fails.
+     *
+     * @see self::generateFiles()
      */
     public function generate(
         string $name,
         string $baseDirectory,
         string $baseNamespace,
+        ModuleGenerationOptions $options = new ModuleGenerationOptions(),
     ): string {
+        $result = $this->generateFiles(
+            name: $name,
+            baseDirectory: $baseDirectory,
+            baseNamespace: $baseNamespace,
+            options: $options,
+        );
+
+        return $result->files[0]->path;
+    }
+
+    /**
+     * Generates the files associated with a Community module.
+     *
+     * Validates generation arguments and renders the required
+     * templates before performing filesystem operations.
+     *
+     * The primary module file is always the first entry in the
+     * returned collection.
+     *
+     * Dry-run mode returns the complete generation result without
+     * writing files or verifying destination availability.
+     *
+     * File creation is delegated to FileGenerator.
+     *
+     * @param string $name Module name.
+     * @param string $baseDirectory Base filesystem directory.
+     * @param string $baseNamespace Base PHP namespace.
+     * @param ModuleGenerationOptions $options Generation options.
+     *
+     * @return ModuleGenerationResult The generated files and execution mode.
+     *
+     * @throws InvalidGenerationArgumentException If an argument is invalid.
+     * @throws FileGenerationException If file generation fails.
+     * @throws Error If template rendering fails.
+     */
+    public function generateFiles(
+        string $name,
+        string $baseDirectory,
+        string $baseNamespace,
+        ModuleGenerationOptions $options = new ModuleGenerationOptions(),
+    ): ModuleGenerationResult {
         $this->validateName($name);
         $this->validateNamespace($baseNamespace);
         $this->validateBaseDirectory($baseDirectory);
@@ -70,20 +130,66 @@ final readonly class ModuleGenerator
             $className . '.php',
         );
 
+        $template = match (true) {
+            $options->attributes => 'AttributeHttpModule.php.twig',
+            $options->http => 'HttpModule.php.twig',
+            default => 'Module.php.twig',
+        };
+
         $contents = $this->twig->render(
-            'Module.php.twig',
+            $template,
             [
                 'namespace' => $namespace,
                 'className' => $className,
+                'moduleName' => $name,
             ],
         );
 
-        $this->fileGenerator->generate(
-            path: $path,
-            contents: $contents,
+        $files = [
+            new GeneratedFile(
+                path: $path,
+                contents: $contents,
+            ),
+        ];
+
+        if ($options->http) {
+            $controllerClassName = $name . 'Controller';
+
+            $controllerPath = Path::join(
+                $baseDirectory,
+                $name,
+                'Controller',
+                $controllerClassName . '.php',
+            );
+
+            $controllerContents = $this->twig->render(
+                'HttpController.php.twig',
+                [
+                    'namespace' => $namespace,
+                    'moduleName' => $name,
+                    'className' => $controllerClassName,
+                    'attributes' => $options->attributes,
+                ],
+            );
+
+            $files[] = new GeneratedFile(
+                path: $controllerPath,
+                contents: $controllerContents,
+            );
+        }
+
+        $result = new ModuleGenerationResult(
+            files: $files,
+            dryRun: $options->dryRun,
         );
 
-        return $path;
+        if ($result->dryRun) {
+            return $result;
+        }
+
+        $this->writer->write($result->files);
+
+        return $result;
     }
 
     /**

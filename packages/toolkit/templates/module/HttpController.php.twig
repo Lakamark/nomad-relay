@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }}\Controller;
+
+{% if attributes %}
+use NomadRelay\Attribute\Routing\Route;
+{% endif %}
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Handles HTTP requests for the {{ moduleName }} module.
+ *
+ * Application services can be injected through the constructor.
+ */
+final class {{ className }}
+{
+    /**
+     * Returns the default JSON response for the module.
+     */
+{% if attributes %}
+    #[Route(
+        name: '{{ moduleName|lower }}.index',
+        path: '/api/{{ moduleName|lower }}',
+        methods: ['GET'],
+    )]
+{% endif %}
+    public function index(Request $request): JsonResponse
+    {
+        return new JsonResponse([]);
+    }
+}

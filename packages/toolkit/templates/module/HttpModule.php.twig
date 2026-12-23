@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use {{ namespace }}\Controller\{{ moduleName }}Controller;
+use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Contracts\Routing\RoutesProviderInterface;
+use NomadRelay\Routing\RouteDefinition;
+
+/**
+ * Provides the HTTP entry point for the {{ moduleName }} module.
+ *
+ * Declares HTTP routes and delegates request handling
+ * to the injected controller.
+ */
+final readonly class {{ className }} implements
+    ModuleInterface,
+    RoutesProviderInterface
+{
+    /**
+     * Creates the module with its HTTP controller.
+     *
+     * @param {{ moduleName }}Controller $controller HTTP request handler.
+     */
+    public function __construct(
+        private {{ moduleName }}Controller $controller,
+    ) {
+    }
+
+    /**
+     * Initializes the module during application boot.
+     */
+    public function load(): void
+    {
+    }
+
+    /**
+     * Provides the HTTP routes exposed by this module.
+     *
+     * @return iterable<RouteDefinition>
+    */
+    public function routes(): iterable
+    {
+        yield new RouteDefinition(
+            name: '{{ moduleName|lower }}.index',
+            path: '/api/{{ moduleName|lower }}',
+            methods: ['GET'],
+            handler: $this->controller->index(...),
+        );
+    }
+}

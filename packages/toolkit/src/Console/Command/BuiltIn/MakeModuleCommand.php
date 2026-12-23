@@ -6,11 +6,13 @@ namespace NomadRelay\Toolkit\Console\Command\BuiltIn;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Twig\Error\Error;
@@ -40,7 +42,10 @@ final class MakeModuleCommand extends Command
     }
 
     /**
-     * Generates the requested Community module.
+     * Configures module generation arguments and options.
+     *
+     * Supports standard modules, HTTP modules and optional
+     * attribute-based route discovery.
      */
     protected function configure(): void
     {
@@ -49,10 +54,36 @@ final class MakeModuleCommand extends Command
             InputArgument::REQUIRED,
             'The module name.',
         );
+
+        $this->addOption(
+            'http',
+            null,
+            InputOption::VALUE_NONE,
+            'Generate an HTTP-enabled module.',
+        );
+
+        $this->addOption(
+            'attributes',
+            null,
+            InputOption::VALUE_NONE,
+            'Enable attribute-based route discovery. Requires --http.',
+        );
+
+        $this->addOption(
+            'dry-run',
+            null,
+            InputOption::VALUE_NONE,
+            'Validate and render the template without writing files or checking write permissions.',
+        );
     }
 
     /**
-     * Generates the requested Community module.*
+     * Generates or previews the requested Community module.
+     *
+     * Option compatibility is validated by ModuleGenerationOptions.
+     * Template rendering and file creation are delegated to ModuleGenerator.
+     *
+     * @return int The Symfony Console command exit status.
      */
     protected function execute(
         InputInterface $input,
@@ -67,10 +98,17 @@ final class MakeModuleCommand extends Command
         }
 
         try {
-            $path = $this->generator->generate(
+            $options = new ModuleGenerationOptions(
+                dryRun: $input->getOption('dry-run') === true,
+                http: $input->getOption('http') === true,
+                attributes: $input->getOption('attributes') === true,
+            );
+
+            $result = $this->generator->generateFiles(
                 name: $name,
                 baseDirectory: $this->baseDirectory,
                 baseNamespace: $this->baseNamespace,
+                options: $options,
             );
         } catch (InvalidGenerationArgumentException $exception) {
             $io->error($exception->getMessage());
@@ -82,10 +120,13 @@ final class MakeModuleCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf(
-            'Module generated successfully: %s',
-            $path,
-        ));
+        $io->success(
+            $result->dryRun
+                ? 'Would generate:'
+                : 'Module generated successfully:',
+        );
+
+        $io->listing($result->paths());
 
         return Command::SUCCESS;
     }

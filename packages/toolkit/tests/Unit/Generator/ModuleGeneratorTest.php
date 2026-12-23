@@ -7,6 +7,8 @@ namespace NomadRelay\Toolkit\Tests\Unit\Generator;
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
+use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\ModuleGenerationResult;
 use NomadRelay\Toolkit\Generator\ModuleGenerator;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,6 +27,30 @@ use Twig\Loader\ArrayLoader;
  */
 final class ModuleGeneratorTest extends TestBase
 {
+    public function testGenerationOptionsApplyOnlyToTheCurrentCall(): void
+    {
+        $directory = Path::join($this->filesystem->createTemporaryDirectory(), 'Modules');
+        $twig = $this->twig->createEnvironment(
+            new ArrayLoader(['Module.php.twig' => '{{ className }}']),
+        );
+        $generator = new ModuleGenerator(new FileGenerator(), $twig);
+
+        $preview = $generator->generate(
+            name: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'App\\Modules',
+            options: new ModuleGenerationOptions(dryRun: true),
+        );
+
+        $this->assertDirectoryDoesNotExist($directory);
+        $this->assertSame(Path::join($directory, 'Weather', 'WeatherModule.php'), $preview);
+
+        $path = $generator->generate('Weather', $directory, 'App\\Modules');
+
+        $this->assertSame($preview, $path);
+        $this->assertSame('WeatherModule', file_get_contents($path));
+    }
+
     /**
      * @throws RandomException
      * @throws Error
@@ -198,6 +224,50 @@ final class ModuleGeneratorTest extends TestBase
 
         $this->assertSame(
             'Generated module',
+            file_get_contents($expectedPath),
+        );
+    }
+
+    public function testGeneratesFilesAndReturnsGenerationResult(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $twig = $this->twig->createEnvironment(
+            new ArrayLoader([
+                'Module.php.twig' => 'Generated {{ className }}',
+            ]),
+        );
+
+        $generator = new ModuleGenerator(
+            new FileGenerator(),
+            $twig,
+        );
+
+        $result = $generator->generateFiles(
+            name: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'App\\Modules',
+        );
+
+        $expectedPath = Path::join(
+            $directory,
+            'Weather',
+            'WeatherModule.php',
+        );
+
+        $this->assertInstanceOf(ModuleGenerationResult::class, $result);
+        $this->assertFalse($result->dryRun);
+        $this->assertCount(1, $result);
+        $this->assertSame([$expectedPath], $result->paths());
+        $this->assertFileExists($expectedPath);
+
+        $this->assertSame(
+            'Generated WeatherModule',
+            $result->files[0]->contents,
+        );
+
+        $this->assertSame(
+            $result->files[0]->contents,
             file_get_contents($expectedPath),
         );
     }

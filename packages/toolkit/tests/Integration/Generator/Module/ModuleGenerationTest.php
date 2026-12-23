@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Tests\Integration\Generator;
+namespace NomadRelay\Toolkit\Tests\Integration\Generator\Module;
 
 use NomadRelay\Contracts\Module\ModuleInterface;
-use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
-use NomadRelay\Toolkit\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
 use Random\RandomException;
 use ReflectionClass;
 use ReflectionException;
 use Symfony\Component\Filesystem\Path;
 use Twig\Error\Error;
-use Twig\Loader\FilesystemLoader;
 
 /**
- * Tests module generation using the bundled PHP template.
+ * Tests standard Community module generation.
+ *
+ * Verifies bundled template rendering, generated class structure
+ * and compliance with the Core module contract.
  */
-final class ModuleGeneratorIntegrationTest extends TestBase
+final class ModuleGenerationTest extends ModuleIntegrationTestCase
 {
     /**
      * @throws RandomException
@@ -26,23 +26,9 @@ final class ModuleGeneratorIntegrationTest extends TestBase
      */
     public function testGeneratesModuleUsingBundledTemplate(): void
     {
-        $directory = $this->filesystem
-            ->createTemporaryDirectory();
+        $directory = $this->filesystem->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $path = $generator->generate(
             name: 'Weather',
@@ -51,7 +37,7 @@ final class ModuleGeneratorIntegrationTest extends TestBase
         );
 
         $fixturePath = Path::join(
-            dirname(__DIR__, 2),
+            dirname(__DIR__, 3),
             'Fixtures',
             'Generator',
             'WeatherModule.php',
@@ -77,23 +63,9 @@ final class ModuleGeneratorIntegrationTest extends TestBase
      */
     public function testGeneratedModuleImplementsModuleInterface(): void
     {
-        $directory = $this->filesystem
-            ->createTemporaryDirectory();
+        $directory = $this->filesystem->createTemporaryDirectory();
 
-        $templateDirectory = Path::join(
-            dirname(__DIR__, 3),
-            'templates',
-            'module',
-        );
-
-        $twig = $this->twig->createEnvironment(
-            new FilesystemLoader($templateDirectory),
-        );
-
-        $generator = new ModuleGenerator(
-            new FileGenerator(),
-            $twig,
-        );
+        $generator = $this->createModuleGenerator();
 
         $path = $generator->generate(
             name: 'Clock',
