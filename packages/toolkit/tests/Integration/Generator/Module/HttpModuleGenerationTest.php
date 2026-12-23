@@ -9,7 +9,7 @@ use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Routing\RouteDefinition;
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
 use Random\RandomException;
 use ReflectionClass;

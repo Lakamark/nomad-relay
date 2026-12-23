@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Support;
 
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
 use Symfony\Component\Filesystem\Path;
 use Twig\Loader\FilesystemLoader;
 

@@ -28,7 +28,7 @@ shipped in the installed Toolkit package.
 declare(strict_types=1);
 
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -131,7 +131,7 @@ from writing any files for that operation.
 describes a single generation request.
 
 ```php
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 
 $options = new ModuleGenerationOptions(
     dryRun: false,
@@ -159,7 +159,7 @@ Use `generateFiles()` when the caller needs access to every
 generated file.
 
 ```php
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 
 $result = $generator->generateFiles(
     name: 'Weather',
@@ -211,7 +211,7 @@ Use `generateFiles()` to inspect the complete result.
 file.
 
 ```php
-use NomadRelay\Toolkit\Generator\GeneratedFile;
+use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 
 $file = new GeneratedFile(
     path: '/project/src/Modules/Weather/WeatherModule.php',

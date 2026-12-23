@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Tests\Unit\Generator;
+namespace NomadRelay\Toolkit\Tests\Unit\Generator\Module;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
-use NomadRelay\Toolkit\Generator\ModuleGenerationResult;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationResult;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Random\RandomException;

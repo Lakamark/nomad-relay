@@ -6,8 +6,8 @@ namespace NomadRelay\Toolkit\Console\Command\BuiltIn;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;

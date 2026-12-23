@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Tests\Unit\Generator;
+namespace NomadRelay\Toolkit\Tests\Unit\Generator\File;
 
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\GeneratedFile;
-use NomadRelay\Toolkit\Generator\GeneratedFileWriter;
+use NomadRelay\Toolkit\Generator\File\GeneratedFile;
+use NomadRelay\Toolkit\Generator\File\GeneratedFileWriter;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use Symfony\Component\Filesystem\Path;
 

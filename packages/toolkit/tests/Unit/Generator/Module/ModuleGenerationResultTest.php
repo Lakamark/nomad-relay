@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Tests\Unit\Generator;
+namespace NomadRelay\Toolkit\Tests\Unit\Generator\Module;
 
 use Countable;
 use IteratorAggregate;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Toolkit\Generator\GeneratedFile;
-use NomadRelay\Toolkit\Generator\ModuleGenerationResult;
+use NomadRelay\Toolkit\Generator\File\GeneratedFile;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
