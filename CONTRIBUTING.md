@@ -32,6 +32,40 @@ they address the same concern.
 Avoid introducing implicit dependencies between packages or relying
 on files outside a package's distribution.
 
+## Issues and labels
+
+Search existing issues before opening one. Report suspected vulnerabilities
+privately through the [security policy](SECURITY.md).
+
+- For a bug, include the affected package and version, operating system,
+  PHP version, minimal reproduction, expected result and actual result.
+- For a proposal, describe the use case, constraints, alternatives and
+  acceptance criteria. Record open questions before committing to a design.
+
+Use a work label and add the affected package scopes. Add `future` when
+the idea is worth keeping but implementation is deferred.
+
+| Label | When to use it |
+| --- | --- |
+| `bug` | Existing behavior differs from the expected result. |
+| `enhancement` | A new capability or behavior change is proposed. |
+| `documentation` | Guides, examples or API documentation need work. |
+| `testing` | The primary goal is better test coverage or reliability. |
+| `refactoring` | Internal structure changes while behavior stays the same. |
+| `performance` | The goal is to improve a measurable resource or timing metric. |
+| `architecture` | A design decision or package boundary needs discussion. |
+| `maintenance` | Dependencies, tooling or routine upkeep need attention. |
+| `security` | Security work is safe to discuss publicly. |
+| `future` | Work is deferred. No release date is implied. |
+| `scope:core` | Core runtime and contracts. |
+| `scope:toolkit` | Developer tools, generators and commands. |
+| `scope:skeleton` | Application setup and configuration. |
+
+For example, a proposed database transfer command belongs under
+`enhancement`, `scope:toolkit` and `future` while it is on the backlog.
+When work starts, revisit the acceptance criteria and remove `future`.
+For repository-wide work, omit package scopes when none applies.
+
 ## Development environment
 
 Contributors should have:
@@ -151,6 +185,34 @@ Before submitting a pull request:
 
 A pull request should explain the motivation, implementation,
 validation performed and any known limitations.
+
+Link the issue in the pull request. Use `Refs #N` for partial work and
+`Closes #N` when merging into `main` will satisfy the acceptance criteria.
+
+## Review and merge
+
+Reviewers compare the diff with the acceptance criteria and inspect the
+CI results. Resolve review comments and investigate failures before merging.
+Maintainers decide when to merge under the repository's branch protections.
+After merging, confirm that completed issues are closed and track remaining
+work separately.
+
+## Package distribution and releases
+
+A merge into `main` does not publish a package. For each affected package,
+maintainers follow the [distribution workflow](docs/architecture/distribution.md).
+
+1. Check the package mapping in [nomade-dist.json](nomade-dist.json).
+   Stop if the package has no configured destination.
+2. Check distribution status with NomadeDist. Review the prepared commit,
+   destination repository and target branch, then run the publication dry run.
+3. Confirm publication only after reviewing the result. Verify the remote
+   commit afterwards. If publication is interrupted, check the remote state
+   before retrying.
+4. Decide separately whether the package needs a release. Review its changes
+   since the last tag, choose the package version and document compatibility
+   changes and upgrade steps. Create the tag and release for the verified
+   commit. Mark alpha versions as pre-releases.
 
 ## Documentation
 
