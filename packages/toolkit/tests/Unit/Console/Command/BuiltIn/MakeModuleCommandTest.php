@@ -313,6 +313,30 @@ final class MakeModuleCommandTest extends TestBase
             'Attribute HTTP module',
             file_get_contents($path),
         );
+
+        $controllerPath = Path::join(
+            $directory,
+            'Weather',
+            'Controller',
+            'WeatherController.php',
+        );
+
+        $this->assertFileExists($controllerPath);
+
+        $this->assertSame(
+            'HTTP controller',
+            file_get_contents($controllerPath),
+        );
+
+        $this->assertOutputContainsPath(
+            $path,
+            $result->getOutput(),
+        );
+
+        $this->assertOutputContainsPath(
+            $controllerPath,
+            $result->getOutput(),
+        );
     }
 
     public function testRejectsAttributesWithoutHttp(): void
@@ -374,6 +398,29 @@ final class MakeModuleCommandTest extends TestBase
 
         $this->assertDirectoryDoesNotExist(
             Path::join($directory, 'Weather'),
+        );
+
+        $modulePath = Path::join(
+            $directory,
+            'Weather',
+            'WeatherModule.php',
+        );
+
+        $controllerPath = Path::join(
+            $directory,
+            'Weather',
+            'Controller',
+            'WeatherController.php',
+        );
+
+        $this->assertOutputContainsPath(
+            $modulePath,
+            $result->getOutput(),
+        );
+
+        $this->assertOutputContainsPath(
+            $controllerPath,
+            $result->getOutput(),
         );
     }
 

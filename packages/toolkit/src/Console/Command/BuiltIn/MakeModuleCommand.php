@@ -104,7 +104,7 @@ final class MakeModuleCommand extends Command
                 attributes: $input->getOption('attributes') === true,
             );
 
-            $path = $this->generator->generate(
+            $result = $this->generator->generateFiles(
                 name: $name,
                 baseDirectory: $this->baseDirectory,
                 baseNamespace: $this->baseNamespace,
@@ -120,12 +120,13 @@ final class MakeModuleCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success(sprintf(
-            $options->dryRun
-                ? 'Would generate: %s'
-                : 'Module generated successfully: %s',
-            $path,
-        ));
+        $io->success(
+            $result->dryRun
+                ? 'Would generate:'
+                : 'Module generated successfully:',
+        );
+
+        $io->listing($result->paths());
 
         return Command::SUCCESS;
     }
