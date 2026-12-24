@@ -79,13 +79,14 @@ final readonly class ModuleGenerator extends AbstractGenerator
      * The primary module file is always the first entry in the
      * returned collection.
      *
-     * Dry-run mode renders all templates without writing files
-     * or verifying destination availability.
+     * Dry-run mode renders all templates and checks destinations without writing files.
      *
      * @param string $name Module name.
      * @param string $baseDirectory Base filesystem directory.
      * @param string $baseNamespace Base PHP namespace.
      * @param ModuleGenerationOptions $options Generation options.
+     *
+     * @param string|null $controller Optional HTTP controller to include in the same batch.
      *
      * @return ModuleGenerationResult The generated files and execution mode.
      *
@@ -98,10 +99,18 @@ final readonly class ModuleGenerator extends AbstractGenerator
         string $baseDirectory,
         string $baseNamespace,
         ModuleGenerationOptions $options = new ModuleGenerationOptions(),
+        ?string $controller = null,
     ): ModuleGenerationResult {
         $this->validator->validateModuleName($name);
         $this->validator->validateNamespace($baseNamespace);
         $this->validator->validateBaseDirectory($baseDirectory);
+
+        if ($controller !== null) {
+            $this->validator->validateControllerName($controller);
+            if (!$options->http) {
+                throw new InvalidGenerationArgumentException('A controller requires an HTTP module.');
+            }
+        }
 
         $files = [
             $this->renderFile(
@@ -115,16 +124,22 @@ final readonly class ModuleGenerator extends AbstractGenerator
         ];
 
         if ($options->http) {
-            $files[] = $this->renderFile(
-                new ControllerGenerationContext(
-                    moduleName: $name,
-                    controllerName: $name,
-                    baseDirectory: $baseDirectory,
-                    baseNamespace: $baseNamespace,
-                    attributes: $options->attributes,
-                    primary: true,
-                ),
-            );
+            $controllers = [$name];
+            if ($controller !== null && $controller !== $name) {
+                $controllers[] = $controller;
+            }
+            foreach ($controllers as $current) {
+                $files[] = $this->renderFile(
+                    new ControllerGenerationContext(
+                        moduleName: $name,
+                        controllerName: $current,
+                        baseDirectory: $baseDirectory,
+                        baseNamespace: $baseNamespace,
+                        attributes: $options->attributes,
+                        primary: $current === $name,
+                    ),
+                );
+            }
         }
 
         $result = new ModuleGenerationResult(

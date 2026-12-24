@@ -7,7 +7,7 @@ namespace NomadRelay\Toolkit\Console\Command\BuiltIn;
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Generator\Controller\ControllerGenerationOptions;
-use NomadRelay\Toolkit\Generator\Controller\ControllerGenerator;
+use NomadRelay\Toolkit\Console\Wizard\ControllerWizard;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -17,9 +17,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Twig\Error\Error;
 
-/**
- * Generates Community module scaffolding.
- */
 /** Generates a controller in a Community module. */
 #[AsCommand(
     name: 'make:controller',
@@ -27,28 +24,15 @@ use Twig\Error\Error;
 )]
 final class MakeControllerCommand extends Command
 {
-    /**
-     * Creates the module scaffolding command.
-     *
-     * @param ControllerGenerator $generator Module generation service.
-     * @param string $baseDirectory Base destination directory.
-     * @param string $baseNamespace Base module namespace.
-     */
     /** Uses the application-provided module root and namespace. */
     public function __construct(
-        private readonly ControllerGenerator $generator,
+        private readonly ControllerWizard $wizard,
         private readonly string $baseDirectory,
         private readonly string $baseNamespace,
     ) {
         parent::__construct();
     }
 
-    /**
-     * Configures module generation arguments and options.
-     *
-     * Supports standard modules, HTTP modules and optional
-     * attribute-based route discovery.
-     */
     /** Declares the controller target and rendering flags. */
     protected function configure(): void
     {
@@ -80,7 +64,25 @@ final class MakeControllerCommand extends Command
         );
 
         try {
-            $paths = [$this->generator->generate($name, $module, $this->baseDirectory, $this->baseNamespace, $options)];
+            $paths = $this->wizard->run(
+                $input,
+                $io,
+                $name,
+                $module,
+                $this->baseDirectory,
+                $this->baseNamespace,
+                $options,
+            );
+            if ($paths === null) {
+                $flags = ($options->attributes ? ' --attributes' : '') . ($options->dryRun ? ' --dry-run' : '');
+                $io->error('An existing module is required. No files were created.');
+                $io->writeln("php bin/console make:module $module --http$flags");
+                if ($name !== $module && !$options->dryRun) {
+                    $io->writeln("php bin/console make:controller $name --module=$module$flags");
+                }
+
+                return Command::INVALID;
+            }
         } catch (InvalidGenerationArgumentException $exception) {
             $io->error($exception->getMessage());
 

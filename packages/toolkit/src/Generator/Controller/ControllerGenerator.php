@@ -49,12 +49,9 @@ final readonly class ControllerGenerator extends AbstractGenerator
         string $baseNamespace,
         ControllerGenerationOptions $options = new ControllerGenerationOptions(),
     ): string {
-        $this->validator->validateControllerName($name);
-        $this->validator->validateModuleName($moduleName);
-        $this->validator->validateNamespace($baseNamespace);
-        $this->validator->validateBaseDirectory($baseDirectory);
-
-        $this->validateModuleExists($baseDirectory, $moduleName);
+        if (!$this->hasTarget($name, $moduleName, $baseDirectory, $baseNamespace)) {
+            throw new InvalidGenerationArgumentException(sprintf('Module "%s" does not exist.', $moduleName));
+        }
 
         $context = new ControllerGenerationContext(
             moduleName: $moduleName,
@@ -75,31 +72,23 @@ final readonly class ControllerGenerator extends AbstractGenerator
         return $file->path;
     }
 
-    /**
-     * Ensures that the target module file exists.
-     *
-     * Module source code is never loaded or executed during validation.
-     *
-     * @param string $baseDirectory Base module directory.
-     * @param string $moduleName Target module name.
-     *
-     * @throws InvalidGenerationArgumentException If the module file
-     *                                             does not exist.
-     */
-    private function validateModuleExists(
-        string $baseDirectory,
+    /** Validates the complete request before checking the module without loading its source. */
+    public function hasTarget(
+        string $name,
         string $moduleName,
-    ): void {
+        string $baseDirectory,
+        string $baseNamespace,
+    ): bool {
+        $this->validator->validateControllerName($name);
+        $this->validator->validateModuleName($moduleName);
+        $this->validator->validateNamespace($baseNamespace);
+        $this->validator->validateBaseDirectory($baseDirectory);
+
         $modulePath = Path::join(
             GenerationPath::moduleDirectory($baseDirectory, $moduleName),
             $moduleName . 'Module.php',
         );
 
-        if (!is_file($modulePath)) {
-            throw new InvalidGenerationArgumentException(sprintf(
-                'Module "%s" does not exist.',
-                $moduleName,
-            ));
-        }
+        return is_file($modulePath);
     }
 }
