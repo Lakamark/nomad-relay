@@ -1,4 +1,4 @@
-# Generate a Community module
+# Community module and controller generation
 
 The module generation subsystem creates standard and HTTP
 Community modules from Twig templates.
@@ -444,3 +444,27 @@ The generator leaves Composer configuration, module activation and
 database schemas to the application.
 
 [Toolkit architecture](README.md)
+
+## Shared generation lifecycle
+
+`AbstractGenerator` keeps Twig and the batch writer private.
+Concrete readonly generators use the shared argument validator and
+the final protected methods `renderFile()` and `writeFiles()`.
+Each `GenerationContextInterface` implementation provides `template()`,
+`destination()` and `variables()` without touching the filesystem.
+
+`ModuleGenerationContext` selects the standard, HTTP or attribute module
+template. `ControllerGenerationContext` supplies the namespace, class name,
+attribute flag, route name and path. The primary controller uses the lowercase
+module segment alone. Additional controllers append their own lowercase
+segment. Both use the same Twig template.
+
+`ControllerGenerator::generate()` requires an existing module file.
+`ControllerWizard` checks the validated target before offering `ModuleWizard`.
+For a new HTTP module, `ModuleGenerator::generateFiles()` accepts an optional
+controller name to render the entire batch before checking destinations.
+A matching primary name produces one controller. Existing module files
+are never rewritten. The installer owns loader configuration and registration.
+
+See [make:controller](../commands/make-controller.md) for composition,
+cancellation, exit codes and route registration.

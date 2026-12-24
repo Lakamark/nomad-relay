@@ -10,7 +10,7 @@ It builds on the public contracts and infrastructure provided by
 
 NomadRelay Toolkit is under active development.
 
-The first development command, `make:module`, supports
+`make:module` supports
 standard Community modules and HTTP modules with injectable
 controllers.
 
@@ -56,7 +56,7 @@ Toolkit provides reusable commands and generators that applications
 can integrate into their own development environment.
 
 The following examples assume that the application has registered
-the `make:module` command and provides a `bin/console` entry point.
+both generation commands and provides a `bin/console` entry point.
 
 ### Generate a Community module
 
@@ -84,6 +84,14 @@ php bin/console make:module Weather --http --attributes --dry-run
 
 Choose one generation mode for each module. Existing destination
 files are protected against overwriting.
+
+Add a controller to an existing module or accept the interactive offer to create one.
+
+```sh
+php bin/console make:controller Forecast --module=Weather --attributes --dry-run
+```
+
+Register additional routes explicitly. See [make:controller](docs/commands/make-controller.md).
 
 ### Generated HTTP module structure
 
