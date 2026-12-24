@@ -16,11 +16,18 @@ use Twig\Error\Error;
 /**
  * Provides shared infrastructure for Toolkit generators.
  *
- * Centralizes template rendering dependencies, generation
- * argument validation and batch file writing.
+ * Centralizes template rendering, generation argument
+ * validation dependencies and batch file writing.
  *
- * Concrete generators remain responsible for their generation
- * rules, template selection and destination paths.
+ * Concrete generators orchestrate generation requests
+ * and delegate file preparation to generation contexts.
+ *
+ * Template rendering and filesystem writes are encapsulated
+ * to ensure consistent generation and dry-run behavior.
+ *
+ * @see GenerationContextInterface
+ * @see GeneratedFile
+ * @see GeneratedFileWriter
  */
 abstract readonly class AbstractGenerator
 {
@@ -35,7 +42,7 @@ abstract readonly class AbstractGenerator
      */
     public function __construct(
         FileGenerator $fileGenerator,
-        protected Environment $twig,
+        private Environment $twig,
         protected GenerationArgumentValidator $validator = new GenerationArgumentValidator(),
     ) {
         $this->writer = new GeneratedFileWriter($fileGenerator);
