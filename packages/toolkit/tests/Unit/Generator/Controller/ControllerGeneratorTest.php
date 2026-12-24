@@ -166,42 +166,6 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
     }
 
     /**
-     * Verifies that the controller generator passes the expected
-     * variables to the Twig template.
-     */
-    public function testPassesControllerVariablesToTemplate(): void
-    {
-        $directory = $this->filesystem->createTemporaryDirectory();
-
-        $this->filesystem->createFile(
-            path: Path::join(
-                $directory,
-                'Weather',
-                'WeatherModule.php',
-            ),
-            contents: 'Existing module contents',
-        );
-
-        $generator = $this->createControllerGenerator([
-            'HttpController.php.twig' =>
-                '{{ namespace }}|{{ moduleName }}|{{ className }}|'
-                . '{{ attributes ? "true" : "false" }}',
-        ]);
-
-        $path = $generator->generate(
-            name: 'Forecast',
-            moduleName: 'Weather',
-            baseDirectory: $directory,
-            baseNamespace: 'App\\Modules\\Community',
-        );
-
-        $this->assertSame(
-            'App\\Modules\\Community\\Weather|Weather|ForecastController|false',
-            file_get_contents($path),
-        );
-    }
-
-    /**
      * Verifies that dry-run mode returns the expected controller
      * destination without creating files or directories.
      */
@@ -310,6 +274,42 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
     }
 
     /**
+     * Verifies that controller generation options and template
+     * variables are correctly passed to Twig.
+     */
+    #[DataProvider('controllerTemplateOptionsProvider')]
+    public function testPassesControllerVariablesToTemplate(
+        bool $attributes,
+        string $expectedAttributes,
+    ): void {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $this->createExistingModule($directory);
+
+        $generator = $this->createControllerGenerator([
+            'HttpController.php.twig' =>
+                '{{ namespace }}|{{ moduleName }}|{{ className }}|'
+                . '{{ attributes ? "true" : "false" }}',
+        ]);
+
+        $path = $generator->generate(
+            name: 'Forecast',
+            moduleName: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: 'App\\Modules\\Community',
+            options: new ControllerGenerationOptions(
+                attributes: $attributes,
+            ),
+        );
+
+        $this->assertSame(
+            'App\\Modules\\Community\\Weather|Weather|ForecastController|'
+            . $expectedAttributes,
+            file_get_contents($path),
+        );
+    }
+
+    /**
      * Provides invalid generation arguments and their expected
      * validation messages.
      *
@@ -348,5 +348,17 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
             'App\\Modules',
             'The base directory must not be empty.',
         ];
+    }
+
+    /**
+     * Provides controller routing options and their expected
+     * Twig representations.
+     *
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function controllerTemplateOptionsProvider(): iterable
+    {
+        yield 'explicit routing' => [false, 'false'];
+        yield 'attribute-based routing' => [true, 'true'];
     }
 }

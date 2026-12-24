@@ -22,8 +22,8 @@ final class {{ className }}
      */
 {% if attributes %}
     #[Route(
-        name: '{{ moduleName|lower }}.index',
-        path: '/api/{{ moduleName|lower }}',
+        name: '{{ routeName }}',
+        path: '{{ routePath }}',
         methods: ['GET'],
     )]
 {% endif %}

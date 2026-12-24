@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Generator\Controller;
 
+use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Generator\AbstractGenerator;
-use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 use Symfony\Component\Filesystem\Path;
 use Twig\Error\Error;
 
@@ -21,7 +21,12 @@ use Twig\Error\Error;
 final readonly class ControllerGenerator extends AbstractGenerator
 {
     /**
-     * Generates a controller within a Community module.
+     * Generates a controller within an existing Community module.
+     *
+     * Validates generation arguments and delegates template
+     * preparation to the controller generation context.
+     *
+     * Dry-run mode renders the template without writing files.
      *
      * @param string $name Controller name without its suffix.
      * @param string $moduleName Target module name.
@@ -32,9 +37,9 @@ final readonly class ControllerGenerator extends AbstractGenerator
      * @return string Generated controller destination path.
      *
      * @throws Error If template rendering fails.
-     * @throws InvalidGenerationArgumentException If a generation argument
-     *                                              is invalid or the target
-     *                                              module is missing.
+     * @throws InvalidGenerationArgumentException If a generation
+     *         argument is invalid or the target module is missing.
+     * @throws FileGenerationException If file generation fails.
      */
     public function generate(
         string $name,
@@ -50,30 +55,16 @@ final readonly class ControllerGenerator extends AbstractGenerator
 
         $this->validateModuleExists($baseDirectory, $moduleName);
 
-        $className = $name . 'Controller';
-        $namespace = $baseNamespace . '\\' . $moduleName;
-
-        $path = Path::join(
-            $baseDirectory,
-            $moduleName,
-            'Controller',
-            $className . '.php',
+        $context = new ControllerGenerationContext(
+            moduleName: $moduleName,
+            controllerName: $name,
+            baseDirectory: $baseDirectory,
+            baseNamespace: $baseNamespace,
+            attributes: $options->attributes,
+            primary: false,
         );
 
-        $contents = $this->twig->render(
-            'HttpController.php.twig',
-            [
-                'namespace' => $namespace,
-                'moduleName' => $moduleName,
-                'className' => $className,
-                'attributes' => false,
-            ],
-        );
-
-        $file = new GeneratedFile(
-            path: $path,
-            contents: $contents,
-        );
+        $file = $this->renderFile($context);
 
         $this->writeFiles(
             files: [$file],

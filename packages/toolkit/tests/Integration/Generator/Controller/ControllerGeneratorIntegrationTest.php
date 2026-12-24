@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Integration\Generator\Controller;
 
+use NomadRelay\Attribute\Routing\Route;
 use NomadRelay\Container\ContainerFactory;
+use NomadRelay\Toolkit\Generator\Controller\ControllerGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
 use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
+use ReflectionMethod;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -116,5 +119,53 @@ final class ControllerGeneratorIntegrationTest extends GeneratorIntegrationTestC
         $this->assertIsObject($controller);
         $this->assertSame($className, $controller::class);
         $this->assertTrue(is_callable([$controller, 'index']));
+    }
+
+    /**
+     * Verifies that an additional controller declares a route
+     * scoped to its parent module and controller name.
+     */
+    public function testGeneratedControllerDeclaresScopedRouteAttribute(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $namespace = 'NomadRelayGenerated\\Controller';
+
+        $this->createModuleGenerator()->generate(
+            name: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: $namespace,
+        );
+
+        $controllerPath = $this->createControllerGenerator()->generate(
+            name: 'History',
+            moduleName: 'Weather',
+            baseDirectory: $directory,
+            baseNamespace: $namespace,
+            options: new ControllerGenerationOptions(
+                attributes: true,
+            ),
+        );
+
+        require_once $controllerPath;
+
+        $className = $namespace . '\\Weather\\Controller\\HistoryController';
+
+        $this->assertTrue(class_exists($className, false));
+
+        $method = new ReflectionMethod(
+            $className,
+            'index',
+        );
+
+        $attributes = $method->getAttributes(Route::class);
+
+        $this->assertCount(1, $attributes);
+
+        $arguments = $attributes[0]->getArguments();
+
+        $this->assertSame('weather.history.index', $arguments['name']);
+        $this->assertSame('/api/weather/history', $arguments['path']);
+        $this->assertSame(['GET'], $arguments['methods']);
     }
 }

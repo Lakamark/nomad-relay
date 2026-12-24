@@ -7,6 +7,7 @@ namespace NomadRelay\Toolkit\Generator\Module;
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Generator\AbstractGenerator;
+use NomadRelay\Toolkit\Generator\Controller\ControllerGenerationContext;
 use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 use Symfony\Component\Filesystem\Path;
 use Twig\Error\Error;
@@ -138,28 +139,15 @@ final readonly class ModuleGenerator extends AbstractGenerator
         ];
 
         if ($options->http) {
-            $controllerClassName = $name . 'Controller';
-
-            $controllerPath = Path::join(
-                $baseDirectory,
-                $name,
-                'Controller',
-                $controllerClassName . '.php',
-            );
-
-            $controllerContents = $this->twig->render(
-                'HttpController.php.twig',
-                [
-                    'namespace' => $namespace,
-                    'moduleName' => $name,
-                    'className' => $controllerClassName,
-                    'attributes' => $options->attributes,
-                ],
-            );
-
-            $files[] = new GeneratedFile(
-                path: $controllerPath,
-                contents: $controllerContents,
+            $files[] = $this->renderFile(
+                new ControllerGenerationContext(
+                    moduleName: $name,
+                    controllerName: $name,
+                    baseDirectory: $baseDirectory,
+                    baseNamespace: $baseNamespace,
+                    attributes: $options->attributes,
+                    primary: true,
+                ),
             );
         }
 
