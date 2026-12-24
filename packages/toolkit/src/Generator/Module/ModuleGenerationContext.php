@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Generator\Module;
 
 use NomadRelay\Toolkit\Contract\Generator\GenerationContextInterface;
+use NomadRelay\Toolkit\Generator\GenerationPath;
 use Symfony\Component\Filesystem\Path;
 
 /**
@@ -61,8 +62,7 @@ final readonly class ModuleGenerationContext implements GenerationContextInterfa
     public function destination(): string
     {
         return Path::join(
-            $this->baseDirectory,
-            $this->moduleName,
+            GenerationPath::moduleDirectory($this->baseDirectory, $this->moduleName),
             $this->className() . '.php',
         );
     }

@@ -7,6 +7,7 @@ namespace NomadRelay\Toolkit\Generator\Controller;
 use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Generator\AbstractGenerator;
+use NomadRelay\Toolkit\Generator\GenerationPath;
 use Symfony\Component\Filesystem\Path;
 use Twig\Error\Error;
 
@@ -90,8 +91,7 @@ final readonly class ControllerGenerator extends AbstractGenerator
         string $moduleName,
     ): void {
         $modulePath = Path::join(
-            $baseDirectory,
-            $moduleName,
+            GenerationPath::moduleDirectory($baseDirectory, $moduleName),
             $moduleName . 'Module.php',
         );
 
