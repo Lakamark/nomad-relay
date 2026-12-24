@@ -6,6 +6,7 @@ namespace NomadRelay\Toolkit\Tests\Unit\Generator\Module;
 
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationContext;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Tests\Support\Trait\GenerationPathProviderTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,6 +18,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ModuleGenerationContextTest extends TestCase
 {
+    use GenerationPathProviderTrait;
+
     /**
      * Verifies that the appropriate module template is selected
      * according to the generation options.
@@ -93,13 +96,12 @@ final class ModuleGenerationContextTest extends TestCase
     }
 
     /**
-     * Verifies that module destination paths are constructed
-     * consistently across supported directory formats.
+     * Verifies module destinations across supported directory formats.
      */
-    #[DataProvider('destinationProvider')]
+    #[DataProvider('baseDirectoryProvider')]
     public function testReturnsModuleDestination(
         string $baseDirectory,
-        string $expectedPath,
+        string $expectedDirectory,
     ): void {
         $context = new ModuleGenerationContext(
             moduleName: 'Weather',
@@ -108,7 +110,7 @@ final class ModuleGenerationContextTest extends TestCase
         );
 
         $this->assertSame(
-            $expectedPath,
+            $expectedDirectory . '/Weather/WeatherModule.php',
             $context->destination(),
         );
     }
@@ -137,38 +139,5 @@ final class ModuleGenerationContextTest extends TestCase
             ],
             $context->variables(),
         );
-    }
-
-    /**
-     * Provides base directories and expected module destinations.
-     *
-     * @return iterable<string, array{string, string}>
-     */
-    public static function destinationProvider(): iterable
-    {
-        yield 'relative directory' => [
-            'src/Modules',
-            'src/Modules/Weather/WeatherModule.php',
-        ];
-
-        yield 'absolute Unix directory' => [
-            '/var/www/src/Modules',
-            '/var/www/src/Modules/Weather/WeatherModule.php',
-        ];
-
-        yield 'absolute Windows directory' => [
-            'C:\\Projects\\App\\Modules',
-            'C:/Projects/App/Modules/Weather/WeatherModule.php',
-        ];
-
-        yield 'trailing separator' => [
-            'src/Modules/',
-            'src/Modules/Weather/WeatherModule.php',
-        ];
-
-        yield 'directory containing spaces' => [
-            'My Project/src/Modules',
-            'My Project/src/Modules/Weather/WeatherModule.php',
-        ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Unit\Generator\Controller;
 
 use NomadRelay\Toolkit\Generator\Controller\ControllerGenerationContext;
+use NomadRelay\Toolkit\Tests\Support\Trait\GenerationPathProviderTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -16,6 +17,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ControllerGenerationContextTest extends TestCase
 {
+    use GenerationPathProviderTrait;
+
     /**
      * Verifies that an additional controller uses the
      * bundled HTTP controller template.
@@ -38,13 +41,12 @@ final class ControllerGenerationContextTest extends TestCase
     }
 
     /**
-     * Verifies that controller destination paths are constructed
-     * consistently across supported directory formats.
+     * Verifies controller destinations across supported directory formats.
      */
-    #[DataProvider('destinationProvider')]
+    #[DataProvider('baseDirectoryProvider')]
     public function testReturnsControllerDestination(
         string $baseDirectory,
-        string $expectedPath,
+        string $expectedDirectory,
     ): void {
         $context = new ControllerGenerationContext(
             moduleName: 'Weather',
@@ -54,7 +56,7 @@ final class ControllerGenerationContextTest extends TestCase
         );
 
         $this->assertSame(
-            $expectedPath,
+            $expectedDirectory . '/Weather/Controller/ForecastController.php',
             $context->destination(),
         );
     }
@@ -91,39 +93,6 @@ final class ControllerGenerationContextTest extends TestCase
             ],
             $context->variables(),
         );
-    }
-
-    /**
-     * Provides base directories and expected controller destinations.
-     *
-     * @return iterable<string, array{string, string}>
-     */
-    public static function destinationProvider(): iterable
-    {
-        yield 'relative directory' => [
-            'src/Modules',
-            'src/Modules/Weather/Controller/ForecastController.php',
-        ];
-
-        yield 'absolute Unix directory' => [
-            '/var/www/src/Modules',
-            '/var/www/src/Modules/Weather/Controller/ForecastController.php',
-        ];
-
-        yield 'absolute Windows directory' => [
-            'C:\\Projects\\App\\Modules',
-            'C:/Projects/App/Modules/Weather/Controller/ForecastController.php',
-        ];
-
-        yield 'trailing separator' => [
-            'src/Modules/',
-            'src/Modules/Weather/Controller/ForecastController.php',
-        ];
-
-        yield 'directory containing spaces' => [
-            'My Project/src/Modules',
-            'My Project/src/Modules/Weather/Controller/ForecastController.php',
-        ];
     }
 
     /**
