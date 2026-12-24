@@ -113,11 +113,11 @@ flowchart TD
     C --> D[Render Twig templates]
     D --> E[GeneratedFile collection]
     E --> F[ModuleGenerationResult]
-    F --> G{Dry run}
-    G -->|Yes| H[Return preview]
-    G -->|No| I[GeneratedFileWriter]
+    F --> I[GeneratedFileWriter]
     I --> J[Validate destinations]
-    J --> K[Core FileGenerator]
+    J --> G{Dry run}
+    G -->|Yes| H[Return preview]
+    G -->|No| K[Core FileGenerator]
     K --> L[Return generation result]
 ```
 
@@ -265,7 +265,7 @@ by `GeneratedFileWriter`.
 ## Preview generation
 
 Dry-run generation validates arguments and renders templates
-without invoking the file writer.
+and checks destination availability without writing files.
 
 ```php
 $result = $generator->generateFiles(
@@ -287,8 +287,8 @@ foreach ($result->paths() as $path) {
 Preview results expose the same file paths and rendered
 contents as a corresponding generation request.
 
-A preview does not verify destination availability,
-filesystem permissions or writer-level path collisions.
+A preview checks for duplicate and occupied destinations.
+It cannot guarantee write permissions or prevent later filesystem changes.
 
 ## Template selection
 

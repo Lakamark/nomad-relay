@@ -366,4 +366,15 @@ final class ModuleGeneratorTest extends GeneratorUnitTestCase
             'Stream wrappers are not supported.',
         ];
     }
+
+    /** Prevents a preview from reporting an occupied destination as available. */
+    public function testPreviewRejectsOccupiedDestination(): void
+    {
+        $root = $this->filesystem->createTemporaryDirectory();
+        $generator = $this->createModuleGenerator();
+        $generator->generate('Weather', $root, 'App');
+
+        $this->expectException(FileGenerationException::class);
+        $generator->generate('Weather', $root, 'App', new ModuleGenerationOptions(dryRun: true));
+    }
 }

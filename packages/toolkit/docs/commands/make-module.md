@@ -282,7 +282,7 @@ Dry-run mode:
 A successful preview does not guarantee that a subsequent
 write will succeed.
 
-Destination availability and filesystem permissions are
+Destination collisions are checked. Filesystem permissions are
 not checked by the batch writer during a dry run.
 
 ## Dependency injection

@@ -75,8 +75,7 @@ abstract readonly class AbstractGenerator
     /**
      * Writes generated files unless preview mode is enabled.
      *
-     * Dry-run mode skips filesystem writes and destination
-     * availability checks.
+     * Dry-run mode checks destinations without writing files.
      *
      * @param list<GeneratedFile> $files Files to generate.
      * @param bool $dryRun Whether generation is a preview.
@@ -87,10 +86,6 @@ abstract readonly class AbstractGenerator
         array $files,
         bool $dryRun,
     ): void {
-        if ($dryRun) {
-            return;
-        }
-
-        $this->writer->write($files);
+        $this->writer->write($files, $dryRun);
     }
 }

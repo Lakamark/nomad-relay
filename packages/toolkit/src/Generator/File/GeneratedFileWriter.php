@@ -42,11 +42,12 @@ final readonly class GeneratedFileWriter
      * preserving the original paths for filesystem operations.
      *
      * @param list<GeneratedFile> $files Files to generate.
+     * @param bool $dryRun Check all destinations without creating files.
      *
      * @throws FileGenerationException If a destination is duplicated,
      *                                 already exists or file creation fails.
      */
-    public function write(array $files): void
+    public function write(array $files, bool $dryRun = false): void
     {
         $destinations = [];
 
@@ -68,6 +69,10 @@ final readonly class GeneratedFileWriter
             }
 
             $destinations[$canonicalPath] = true;
+        }
+
+        if ($dryRun) {
+            return;
         }
 
         foreach ($files as $file) {

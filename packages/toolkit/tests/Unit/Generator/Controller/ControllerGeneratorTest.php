@@ -361,4 +361,16 @@ final class ControllerGeneratorTest extends GeneratorUnitTestCase
         yield 'explicit routing' => [false, 'false'];
         yield 'attribute-based routing' => [true, 'true'];
     }
+
+    /** Prevents a preview from reporting an occupied destination as available. */
+    public function testPreviewRejectsOccupiedDestination(): void
+    {
+        $root = $this->filesystem->createTemporaryDirectory();
+        $generator = $this->createControllerGenerator();
+        $this->createExistingModule($root);
+        $generator->generate('Forecast', 'Weather', $root, 'App');
+
+        $this->expectException(FileGenerationException::class);
+        $generator->generate('Forecast', 'Weather', $root, 'App', new ControllerGenerationOptions(dryRun: true));
+    }
 }
