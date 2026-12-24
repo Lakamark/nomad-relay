@@ -8,8 +8,6 @@ use NomadRelay\Exception\Generator\FileGenerationException;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Generator\AbstractGenerator;
 use NomadRelay\Toolkit\Generator\Controller\ControllerGenerationContext;
-use NomadRelay\Toolkit\Generator\File\GeneratedFile;
-use Symfony\Component\Filesystem\Path;
 use Twig\Error\Error;
 
 /**
@@ -75,16 +73,14 @@ final readonly class ModuleGenerator extends AbstractGenerator
     /**
      * Generates the files associated with a Community module.
      *
-     * Validates generation arguments and renders the required
-     * templates before performing filesystem operations.
+     * Validates generation arguments and delegates file preparation
+     * to the appropriate generation contexts.
      *
      * The primary module file is always the first entry in the
      * returned collection.
      *
-     * Dry-run mode returns the complete generation result without
-     * writing files or verifying destination availability.
-     *
-     * File creation is delegated to FileGenerator.
+     * Dry-run mode renders all templates without writing files
+     * or verifying destination availability.
      *
      * @param string $name Module name.
      * @param string $baseDirectory Base filesystem directory.
@@ -107,34 +103,14 @@ final readonly class ModuleGenerator extends AbstractGenerator
         $this->validator->validateNamespace($baseNamespace);
         $this->validator->validateBaseDirectory($baseDirectory);
 
-        $className = $name . 'Module';
-        $namespace = $baseNamespace . '\\' . $name;
-
-        $path = Path::join(
-            $baseDirectory,
-            $name,
-            $className . '.php',
-        );
-
-        $template = match (true) {
-            $options->attributes => 'AttributeHttpModule.php.twig',
-            $options->http => 'HttpModule.php.twig',
-            default => 'Module.php.twig',
-        };
-
-        $contents = $this->twig->render(
-            $template,
-            [
-                'namespace' => $namespace,
-                'className' => $className,
-                'moduleName' => $name,
-            ],
-        );
-
         $files = [
-            new GeneratedFile(
-                path: $path,
-                contents: $contents,
+            $this->renderFile(
+                new ModuleGenerationContext(
+                    moduleName: $name,
+                    baseDirectory: $baseDirectory,
+                    baseNamespace: $baseNamespace,
+                    options: $options,
+                ),
             ),
         ];
 
