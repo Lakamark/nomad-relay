@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Integration\Application;
 
 use NomadRelay\Application\Application;
+use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Routing\RouteDefinition;
@@ -141,10 +142,9 @@ final class ControllerDiscoveryApplicationTest extends TestBase
         $this->assertSame(405, $response->getStatusCode());
     }
 
-
     /**
-     * Creates an application with a configurable Weather module
-     * and optional application routes.
+     * Creates an application using the Core service definitions
+     * with a configurable Weather module and application routes.
      *
      * @param list<RouteDefinition> $applicationRoutes
      */
@@ -168,7 +168,9 @@ final class ControllerDiscoveryApplicationTest extends TestBase
             $registry->disable($this::MODULE_ID);
         }
 
-        $factory = $this->tools->createApplicationFactory($container);
+        $factory = $container->get(ApplicationFactory::class);
+
+        $this->assertInstanceOf(ApplicationFactory::class, $factory);
 
         return $factory->create(
             registry: $registry,
