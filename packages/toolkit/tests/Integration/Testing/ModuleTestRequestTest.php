@@ -8,6 +8,7 @@ use NomadRelay\Toolkit\Testing\ModuleTestApplication;
 use NomadRelay\Toolkit\Tests\Fixtures\Testing\GreetingModule;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Tests HTTP methods, headers and raw request bodies through the Core pipeline.
@@ -218,6 +219,34 @@ final class ModuleTestRequestTest extends TestBase
     }
 
     /**
+     * Verifies that the GET convenience method forwards
+     * custom HTTP headers to the application.
+     */
+    public function testGetForwardsCustomHeaders(): void
+    {
+        $application = ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
+            ],
+        );
+
+        $response = $application->get(
+            uri: '/api/greeting/headers',
+            headers: [
+                'X-Client-Name' => 'NomadeHome',
+                'Accept-Language' => 'fr-CA',
+            ],
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            '{"client":"NomadeHome","language":"fr-CA"}',
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
      * Verifies that raw request bodies preserve their original
      * content across different input values.
      */
@@ -251,6 +280,59 @@ final class ModuleTestRequestTest extends TestBase
             ),
             (string) $response->getBody(),
         );
+    }
+
+    /**
+     * Verifies that HTTP convenience methods preserve the request
+     * method, headers and raw body.
+     */
+    #[DataProvider('httpMethodProvider')]
+    public function testDispatchesHttpConvenienceMethods(
+        string $shortcut,
+        string $expectedMethod,
+    ): void {
+        $application = ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
+            ],
+        );
+
+        $response = $application->{$shortcut}(
+            uri: '/api/greeting/methods',
+            headers: [
+                'X-Client-Name' => 'NomadeHome',
+            ],
+            body: 'Hello NomadRelay!',
+        );
+
+        $this->assertInstanceOf(ResponseInterface::class, $response);
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            json_encode(
+                [
+                    'method' => $expectedMethod,
+                    'content' => 'Hello NomadRelay!',
+                    'client' => 'NomadeHome',
+                ],
+                JSON_THROW_ON_ERROR,
+            ),
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
+     * Provides HTTP convenience methods and their expected verbs.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function httpMethodProvider(): iterable
+    {
+        yield 'POST request' => ['post', 'POST'];
+        yield 'PUT request' => ['put', 'PUT'];
+        yield 'PATCH request' => ['patch', 'PATCH'];
+        yield 'DELETE request' => ['delete', 'DELETE'];
     }
 
     /**

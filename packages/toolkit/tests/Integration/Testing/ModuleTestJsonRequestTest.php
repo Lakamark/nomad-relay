@@ -8,9 +8,12 @@ use JsonException;
 use NomadRelay\Toolkit\Testing\ModuleTestApplication;
 use NomadRelay\Toolkit\Tests\Fixtures\Testing\GreetingModule;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Message\ResponseInterface;
 
 /**
- * Tests JSON encoding, header overrides and invalid payloads.
+ * Tests JSON encoding, HTTP convenience methods,
+ * header overrides and invalid payloads.
  */
 final class ModuleTestJsonRequestTest extends TestBase
 {
@@ -20,11 +23,7 @@ final class ModuleTestJsonRequestTest extends TestBase
      */
     public function testDispatchesJsonRequest(): void
     {
-        $application = ModuleTestApplication::create(
-            modules: [
-                'app.greeting' => GreetingModule::class,
-            ],
-        );
+        $application = $this->createGreetingApplication();
 
         $response = $application->requestJson(
             method: 'POST',
@@ -41,6 +40,7 @@ final class ModuleTestJsonRequestTest extends TestBase
         $this->assertJsonStringEqualsJsonString(
             <<<'JSON'
             {
+                "method": "POST",
                 "data": {
                     "location": "Montréal",
                     "temperature": -12,
@@ -58,15 +58,10 @@ final class ModuleTestJsonRequestTest extends TestBase
     /**
      * Verifies that custom headers are preserved alongside
      * the default JSON headers.
-     * @throws JsonException
      */
     public function testPreservesCustomJsonRequestHeaders(): void
     {
-        $application = ModuleTestApplication::create(
-            modules: [
-                'app.greeting' => GreetingModule::class,
-            ],
-        );
+        $application = $this->createGreetingApplication();
 
         $response = $application->requestJson(
             method: 'POST',
@@ -82,6 +77,7 @@ final class ModuleTestJsonRequestTest extends TestBase
         $this->assertJsonStringEqualsJsonString(
             <<<'JSON'
             {
+                "method": "POST",
                 "data": {"active": true},
                 "contentType": "application/json",
                 "accept": "application/json",
@@ -98,11 +94,7 @@ final class ModuleTestJsonRequestTest extends TestBase
      */
     public function testOverridesDefaultJsonHeadersCaseInsensitively(): void
     {
-        $application = ModuleTestApplication::create(
-            modules: [
-                'app.greeting' => GreetingModule::class,
-            ],
-        );
+        $application = $this->createGreetingApplication();
 
         $response = $application->requestJson(
             method: 'POST',
@@ -119,6 +111,7 @@ final class ModuleTestJsonRequestTest extends TestBase
         $this->assertJsonStringEqualsJsonString(
             <<<'JSON'
             {
+                "method": "POST",
                 "data": {"active": true},
                 "contentType": "application/vnd.api+json",
                 "accept": "application/problem+json",
@@ -135,11 +128,7 @@ final class ModuleTestJsonRequestTest extends TestBase
      */
     public function testRejectsInvalidJsonPayload(): void
     {
-        $application = ModuleTestApplication::create(
-            modules: [
-                'app.greeting' => GreetingModule::class,
-            ],
-        );
+        $application = $this->createGreetingApplication();
 
         $this->expectException(JsonException::class);
 
@@ -148,6 +137,74 @@ final class ModuleTestJsonRequestTest extends TestBase
             uri: '/api/greeting/json',
             data: [
                 'temperature' => NAN,
+            ],
+        );
+    }
+
+    /**
+     * Verifies that JSON convenience methods preserve the HTTP
+     * method, payload and custom headers.
+     */
+    #[DataProvider('jsonMethodProvider')]
+    public function testDispatchesJsonConvenienceMethods(
+        string $shortcut,
+        string $expectedMethod,
+    ): void {
+        $application = $this->createGreetingApplication();
+
+        $response = $application->{$shortcut}(
+            uri: '/api/greeting/json',
+            data: [
+                'location' => 'Montréal',
+                'active' => true,
+            ],
+            headers: [
+                'X-Client-Name' => 'NomadeHome',
+            ],
+        );
+
+        $this->assertInstanceOf(ResponseInterface::class, $response);
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            json_encode(
+                [
+                    'method' => $expectedMethod,
+                    'data' => [
+                        'location' => 'Montréal',
+                        'active' => true,
+                    ],
+                    'contentType' => 'application/json',
+                    'accept' => 'application/json',
+                    'client' => 'NomadeHome',
+                ],
+                JSON_THROW_ON_ERROR,
+            ),
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
+     * Provides JSON convenience methods and their expected HTTP verbs.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function jsonMethodProvider(): iterable
+    {
+        yield 'POST JSON request' => ['postJson', 'POST'];
+        yield 'PUT JSON request' => ['putJson', 'PUT'];
+        yield 'PATCH JSON request' => ['patchJson', 'PATCH'];
+        yield 'DELETE JSON request' => ['deleteJson', 'DELETE'];
+    }
+
+    /**
+     * Creates an isolated application with the greeting module enabled.
+     */
+    private function createGreetingApplication(): ModuleTestApplication
+    {
+        return ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
             ],
         );
     }

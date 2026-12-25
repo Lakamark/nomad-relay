@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Testing;
 
 use InvalidArgumentException;
+use JsonException;
 use NomadRelay\Application\Application;
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Container\ContainerFactory;
@@ -165,7 +166,7 @@ final readonly class ModuleTestApplication
      *
      * @return ResponseInterface The application response.
      *
-     * @throws \JsonException If the payload cannot be encoded.
+     * @throws JsonException If the payload cannot be encoded.
      * @throws \InvalidArgumentException If a header name
      *         or value is invalid.
      */
@@ -195,11 +196,142 @@ final readonly class ModuleTestApplication
      * Sends an HTTP GET request through the application pipeline.
      *
      * @param string $uri Target request URI.
+     * @param array<string, string|list<string>> $headers Request headers.
      *
      * @return ResponseInterface The application response.
      */
-    public function get(string $uri): ResponseInterface
-    {
-        return $this->request('GET', $uri);
+    public function get(
+        string $uri,
+        array $headers = [],
+    ): ResponseInterface {
+        return $this->request('GET', $uri, $headers);
+    }
+
+    /**
+     * Sends an HTTP POST request through the application pipeline.
+     *
+     * @param string $uri Target request URI.
+     * @param array<string, string|list<string>> $headers Request headers.
+     * @param string|null $body Optional raw request content.
+     */
+    public function post(
+        string $uri,
+        array $headers = [],
+        ?string $body = null,
+    ): ResponseInterface {
+        return $this->request('POST', $uri, $headers, $body);
+    }
+
+    /**
+     * Sends an HTTP PUT request through the application pipeline.
+     *
+     * @param string $uri Target request URI.
+     * @param array<string, string|list<string>> $headers Request headers.
+     * @param string|null $body Optional raw request content.
+     */
+    public function put(
+        string $uri,
+        array $headers = [],
+        ?string $body = null,
+    ): ResponseInterface {
+        return $this->request('PUT', $uri, $headers, $body);
+    }
+
+    /**
+     * Sends an HTTP PATCH request through the application pipeline.
+     *
+     * @param string $uri Target request URI.
+     * @param array<string, string|list<string>> $headers Request headers.
+     * @param string|null $body Optional raw request content.
+     */
+    public function patch(
+        string $uri,
+        array $headers = [],
+        ?string $body = null,
+    ): ResponseInterface {
+        return $this->request('PATCH', $uri, $headers, $body);
+    }
+
+    /**
+     * Sends an HTTP DELETE request through the application pipeline.
+     *
+     * @param string $uri Target request URI.
+     * @param array<string, string|list<string>> $headers Request headers.
+     * @param string|null $body Optional raw request content.
+     */
+    public function delete(
+        string $uri,
+        array $headers = [],
+        ?string $body = null,
+    ): ResponseInterface {
+        return $this->request('DELETE', $uri, $headers, $body);
+    }
+
+    /**
+     * Sends an HTTP POST request with a JSON payload.
+     *
+     * @param string $uri Target request URI.
+     * @param mixed $data JSON-serializable request payload.
+     * @param array<string, string|list<string>> $headers Request headers.
+     *
+     * @throws JsonException If the payload cannot be encoded.
+     */
+    public function postJson(
+        string $uri,
+        mixed $data,
+        array $headers = [],
+    ): ResponseInterface {
+        return $this->requestJson('POST', $uri, $data, $headers);
+    }
+
+    /**
+     * Sends an HTTP PUT request with a JSON payload.
+     *
+     * @param string $uri Target request URI.
+     * @param mixed $data JSON-serializable request payload.
+     * @param array<string, string|list<string>> $headers Request headers.
+     *
+     * @throws JsonException If the payload cannot be encoded.
+     */
+    public function putJson(
+        string $uri,
+        mixed $data,
+        array $headers = [],
+    ): ResponseInterface {
+        return $this->requestJson('PUT', $uri, $data, $headers);
+    }
+
+    /**
+     * Sends an HTTP PATCH request with a JSON payload.
+     *
+     * @param string $uri Target request URI.
+     * @param mixed $data JSON-serializable request payload.
+     * @param array<string, string|list<string>> $headers Request headers.
+     *
+     * @throws JsonException If the payload cannot be encoded.
+     */
+    public function patchJson(
+        string $uri,
+        mixed $data,
+        array $headers = [],
+    ): ResponseInterface {
+        return $this->requestJson('PATCH', $uri, $data, $headers);
+    }
+
+    /**
+     * Sends an HTTP DELETE request with a JSON payload.
+     *
+     * @param string $uri Target request URI.
+     * @param mixed $data JSON-serializable request payload.
+     * @param array<string, string|list<string>> $headers Request headers.
+     *
+     * @throws JsonException If the payload cannot be encoded.
+     */
+    public function deleteJson(
+        string $uri,
+        mixed $data,
+        array $headers = [],
+    ): ResponseInterface {
+        return $this->requestJson('DELETE', $uri, $data, $headers);
     }
 }

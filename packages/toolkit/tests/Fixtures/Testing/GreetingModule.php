@@ -65,13 +65,36 @@ final class GreetingModule extends AbstractHttpModule
     /**
      * Returns the decoded JSON payload and selected request headers.
      */
-    #[Route('greeting.json', '/api/greeting/json', ['POST'])]
+    #[Route(
+        'greeting.json',
+        '/api/greeting/json',
+        ['POST', 'PUT', 'PATCH', 'DELETE'],
+    )]
     public function json(Request $request): JsonResponse
     {
         return new JsonResponse([
+            'method' => $request->getMethod(),
             'data' => $request->toArray(),
             'contentType' => $request->headers->get('Content-Type'),
             'accept' => $request->headers->get('Accept'),
+            'client' => $request->headers->get('X-Client-Name'),
+        ]);
+    }
+
+    /**
+     * Returns the HTTP method, decoded JSON payload
+     * and selected request headers.
+     */
+    #[Route(
+        'greeting.methods',
+        '/api/greeting/methods',
+        ['POST', 'PUT', 'PATCH', 'DELETE'],
+    )]
+    public function methods(Request $request): JsonResponse
+    {
+        return new JsonResponse([
+            'method' => $request->getMethod(),
+            'content' => $request->getContent(),
             'client' => $request->headers->get('X-Client-Name'),
         ]);
     }
