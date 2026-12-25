@@ -6,11 +6,11 @@ namespace NomadRelay\Routing;
 
 use Closure;
 use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Contracts\Routing\RouteRegistrationsProviderInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
 use NomadRelay\Routing\Adapter\Symfony\RouteCollectionAdapter;
-use NomadRelay\Routing\Controller\ControllerRouteCollection;
 use NomadRelay\Routing\Diagnostic\RouteConflict;
 use NomadRelay\Routing\Diagnostic\RouteConflictDetector;
 use NomadRelay\Routing\Validator\RouteDefinitionValidator;
@@ -211,6 +211,15 @@ final readonly class Router
                 continue;
             }
 
+            if (
+                $withOrigins
+                && $module instanceof RouteRegistrationsProviderInterface
+            ) {
+                yield from $module->registrations();
+
+                continue;
+            }
+
             foreach ($module->routes() as $route) {
                 yield $withOrigins
                     ? new RouteRegistration(
@@ -227,7 +236,7 @@ final readonly class Router
 
         if (
             $withOrigins
-            && $this->controllerRoutes instanceof ControllerRouteCollection
+            && $this->controllerRoutes instanceof RouteRegistrationsProviderInterface
         ) {
             yield from $this->controllerRoutes->registrations();
 

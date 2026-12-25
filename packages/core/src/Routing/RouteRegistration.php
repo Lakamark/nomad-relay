@@ -10,7 +10,9 @@ namespace NomadRelay\Routing;
  * Multiple registrations may reference the same route definition
  * while preserving independent origin metadata.
  *
- * @internal
+ * Custom route providers can expose registrations through
+ * RouteRegistrationsProviderInterface to support diagnostic
+ * inspection without modifying existing route definitions.
  */
 final readonly class RouteRegistration
 {

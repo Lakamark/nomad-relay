@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Unit\Routing;
 
+use LogicException;
+use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Contracts\Routing\RouteRegistrationsProviderInterface;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
 use NomadRelay\Routing\Diagnostic\RouteConflictType;
 use NomadRelay\Routing\RouteDefinition;
+use NomadRelay\Routing\RouteOrigin;
 use NomadRelay\Routing\RouteOriginType;
 use NomadRelay\Routing\Router;
+use NomadRelay\Routing\RouteRegistration;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
+use NomadRelay\Tests\Fixtures\Modules\TestRouteRegistrationsModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRoutingModule;
+use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\ForecastController;
 use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -880,5 +887,154 @@ final class RouterTest extends TestBase
                 $conflict->secondOrigin,
             );
         }
+    }
+
+    /**
+     * Verifies that diagnostics preserve explicit registration
+     * metadata supplied by a community module.
+     */
+    public function testPreservesCustomModuleRegistrationOrigins(): void
+    {
+        $applicationRoute = $this->tools->createStaticRoute(
+            name: 'application.weather',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $moduleRoute = $this->tools->createStaticRoute(
+            name: 'community.weather',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $origin = RouteOrigin::controller(
+            moduleClass: TestRouteRegistrationsModule::class,
+            controllerClass: ForecastController::class,
+            method: 'index',
+        );
+
+        $module = new TestRouteRegistrationsModule([
+            new RouteRegistration(
+                definition: $moduleRoute,
+                origin: $origin,
+            ),
+        ]);
+
+        $router = new Router(
+            modules: [$module],
+            applicationRoutes: [$applicationRoute],
+        );
+
+        $conflicts = $router->diagnoseRoutes();
+
+        $this->assertCount(1, $conflicts);
+
+        $conflict = $conflicts[0];
+
+        $this->assertSame(
+            RouteConflictType::MethodOverlap,
+            $conflict->type,
+        );
+
+        $this->assertSame($applicationRoute, $conflict->first);
+        $this->assertSame($moduleRoute, $conflict->second);
+        $this->assertSame($origin, $conflict->secondOrigin);
+    }
+
+    /**
+     * Verifies that normal routing never requests diagnostic
+     * registration metadata from an enriched module.
+     */
+    public function testNormalRoutingDoesNotRequestModuleRegistrations(): void
+    {
+        $route = $this->tools->createStaticRoute(
+            name: 'community.weather',
+            path: '/api/weather',
+            body: 'Weather',
+        );
+
+        $module = new class ($route) implements
+            ModuleInterface,
+            RouteRegistrationsProviderInterface
+        {
+            public function __construct(
+                private readonly RouteDefinition $route,
+            ) {
+            }
+
+            public function load(): void
+            {
+            }
+
+            /** @return iterable<RouteDefinition> */
+            public function routes(): iterable
+            {
+                yield $this->route;
+            }
+
+            /** @return iterable<RouteRegistration> */
+            public function registrations(): iterable
+            {
+                throw new LogicException(
+                    'Diagnostic metadata must not be requested during normal routing.',
+                );
+            }
+        };
+
+        $router = new Router(modules: [$module]);
+
+        $this->assertSame([$route], $router->routes());
+
+        $this->assertSame(
+            '/api/weather',
+            $router->generateUri('community.weather'),
+        );
+
+        $response = $router->handle(
+            Request::create('/api/weather', 'GET'),
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    /**
+     * Verifies that normal routing does not request diagnostic
+     * registrations from an additional route provider.
+     */
+    public function testNormalRoutingDoesNotRequestProviderRegistrations(): void
+    {
+        $route = $this->tools->createStaticRoute(
+            name: 'community.forecast',
+            path: '/api/forecast',
+            body: 'Forecast',
+        );
+
+        $provider = $this->createMock(
+            RouteRegistrationsProviderInterface::class,
+        );
+
+        $provider->method('routes')
+            ->willReturn([$route]);
+
+        $provider->expects($this->never())
+            ->method('registrations');
+
+        $router = new Router(
+            modules: [],
+            controllerRoutes: $provider,
+        );
+
+        $this->assertSame([$route], $router->routes());
+
+        $this->assertSame(
+            '/api/forecast',
+            $router->generateUri('community.forecast'),
+        );
+
+        $response = $router->handle(
+            Request::create('/api/forecast', 'GET'),
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
     }
 }

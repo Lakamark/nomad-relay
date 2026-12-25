@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Routing\Controller;
 
 use NomadRelay\Contracts\Module\ModuleInterface;
-use NomadRelay\Contracts\Routing\RoutesProviderInterface;
+use NomadRelay\Contracts\Routing\RouteRegistrationsProviderInterface;
 use NomadRelay\Exception\Routing\InvalidRouteHandlerException;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\RouteOrigin;
@@ -13,13 +13,15 @@ use NomadRelay\Routing\RouteRegistration;
 use ReflectionFunction;
 
 /**
- * Collects controller routes from enabled application modules.
+ * Associates a route definition with its registration origin.
  *
- * Controller discovery is deferred until the first route
- * collection request. Successfully collected routes are
- * retained for the lifetime of this collection.
+ * Multiple registrations may reference the same route definition
+ * while preserving independent origin metadata.
+ *
+ * Route providers can expose these registrations to support
+ * diagnostic inspection without modifying route definitions.
  */
-final class ControllerRouteCollection implements RoutesProviderInterface
+final class ControllerRouteCollection implements RouteRegistrationsProviderInterface
 {
     /**
      * @var list<RouteDefinition>|null
