@@ -6,6 +6,7 @@ namespace NomadRelay\Routing\Validator;
 
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
+use NomadRelay\Routing\Diagnostic\RouteConflictRules;
 use NomadRelay\Routing\RouteDefinition;
 
 /**
@@ -53,10 +54,10 @@ final class RouteDefinitionValidator
         $routesByPath = [];
 
         foreach ($definitions as $definition) {
-            $canonicalPath = self::canonicalizePath($definition->path);
+            $canonicalPath = RouteConflictRules::canonicalizePath($definition->path);
 
             foreach ($routesByPath[$canonicalPath] ?? [] as $registered) {
-                if (self::methodsOverlap($registered->methods, $definition->methods)) {
+                if (RouteConflictRules::methodsOverlap($registered->methods, $definition->methods)) {
                     throw new ConflictingRouteException(sprintf(
                         'Routes "%s" and "%s" accept a common HTTP method on "%s".',
                         $registered->name,
@@ -68,46 +69,5 @@ final class RouteDefinitionValidator
 
             $routesByPath[$canonicalPath][] = $definition;
         }
-    }
-
-    /**
-     * Determines whether two route method lists overlap.
-     *
-     * An empty method list accepts any HTTP method.
-     * GET routes also implicitly accept HEAD requests.
-     *
-     * @param list<string> $first
-     * @param list<string> $second
-     */
-    private static function methodsOverlap(array $first, array $second): bool
-    {
-        if ($first === [] || $second === []) {
-            return true;
-        }
-
-        if (in_array('GET', $first, true)) {
-            $first[] = 'HEAD';
-        }
-
-        if (in_array('GET', $second, true)) {
-            $second[] = 'HEAD';
-        }
-
-        return array_intersect($first, $second) !== [];
-    }
-
-    /**
-     * Returns a canonical path for route conflict detection.
-     *
-     * Parameter names are ignored when comparing simple
-     * dynamic route paths.
-     */
-    private static function canonicalizePath(string $path): string
-    {
-        return preg_replace(
-            '/\{[a-zA-Z_][a-zA-Z0-9_]*}/',
-            '{}',
-            $path,
-        ) ?? $path;
     }
 }
