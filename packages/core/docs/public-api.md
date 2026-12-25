@@ -9,7 +9,7 @@ It makes no version-to-version compatibility guarantee for pre-release builds.
 Core uses the format `MAJOR.MINOR.PATCH` with a pre-release suffix for
 evaluation builds. The first published tag was `v0.1.0-alpha.1`. Subsequent
 alpha builds for the same target increment the suffix, for example
-`v0.1.0-alpha.4`. A branch name can move as commits land.
+`v0.1.0-alpha.5`. A branch name can move as commits land.
 
 Until the first stable release, review the [changelog](../CHANGELOG.md)
 for breaking changes even when only the alpha number changes. After
@@ -42,7 +42,7 @@ A route provider that participates in the module lifecycle also implements
 
 ## Application diagnostics
 
-The following APIs are unreleased. All names are relative to `NomadRelay`.
+Available since `v0.1.0-alpha.5`. All names are relative to `NomadRelay`.
 
 - Implement `Contracts\Diagnostic\DiagnosticInterface::inspect()` to return
   an iterable of `Diagnostic\DiagnosticResult` objects.

@@ -30,7 +30,7 @@ Use PHP `^8.4.1` and Composer. From your application directory, install
 [NomadRelay Core on Packagist](https://packagist.org/packages/lakamark/nomad-relay-core).
 
 ```sh
-composer require lakamark/nomad-relay-core:0.1.0-alpha.4
+composer require lakamark/nomad-relay-core:0.1.0-alpha.5
 ```
 
 The exact version selects this alpha release without changing your project's
@@ -90,8 +90,8 @@ greeting service through a module and a console command.
 | --- | --- |
 | Bind an interface, configure a scalar or replace the default logger | [Container](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/container.md) |
 | Choose which modules run and in what order | [Modules](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/modules.md) |
-| Run a check against the application router | [Application diagnostics](docs/architecture/diagnostics.md) (unreleased) |
-| Find conflicting routes and identify their owners | [Route diagnostics](docs/architecture/route-diagnostics.md) (unreleased) |
+| Run a check against the application router | [Application diagnostics](docs/architecture/diagnostics.md) |
+| Find conflicting routes and identify their owners | [Route diagnostics](docs/architecture/route-diagnostics.md) |
 | Define routes, read parameters and generate paths | [Routing](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/routing.md) |
 | Add middleware and trace errors | [HTTP](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/http.md) |
 | Register commands or create a file | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |

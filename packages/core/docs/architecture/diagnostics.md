@@ -1,7 +1,7 @@
 # Run and write application diagnostics
 
-These APIs are unreleased. Use a checkout that includes them. From the
-monorepo root, run `composer install:core`. Save the example below as
+These APIs are available starting with Core `v0.1.0-alpha.5`.
+From the monorepo root, run `composer install:core`. Save the example below as
 `packages/core/check-runtime.php` and run `php packages/core/check-runtime.php`.
 
 ## Inspect the router used by HTTP requests

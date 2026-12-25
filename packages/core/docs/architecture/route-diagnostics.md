@@ -5,8 +5,7 @@ serving requests. It returns an empty list when the configured rules find
 no conflicts. It does not invoke route handlers, but it can load controllers
 and resolve their dependencies.
 
-This feature is under development. The example requires a checkout that
-includes route diagnostics. The published Core v0.1.0-alpha.4 predates it.
+Route diagnostics are available starting with Core `v0.1.0-alpha.5`.
 
 For a severity, code and generic message per violation, see
 [Application diagnostics](diagnostics.md).
