@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Unit\Routing;
 
+use LogicException;
+use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Contracts\Routing\RouteRegistrationsProviderInterface;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
+use NomadRelay\Routing\Diagnostic\RouteConflictType;
 use NomadRelay\Routing\RouteDefinition;
+use NomadRelay\Routing\RouteOrigin;
+use NomadRelay\Routing\RouteOriginType;
 use NomadRelay\Routing\Router;
+use NomadRelay\Routing\RouteRegistration;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
+use NomadRelay\Tests\Fixtures\Modules\TestRouteRegistrationsModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRoutingModule;
+use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\ForecastController;
 use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -586,5 +595,446 @@ final class RouterTest extends TestBase
         $this->assertFalse(
             $request->attributes->has('_controller'),
         );
+    }
+
+    public function testDuplicateRouteNamesTakePrecedenceOverMethodConflicts(): void
+    {
+        $definitions = [
+            $this->tools->createStaticRoute(
+                name: 'weather.index',
+                path: '/api/weather',
+                body: '',
+            ),
+            $this->tools->createStaticRoute(
+                name: 'forecast.index',
+                path: '/api/weather',
+                body: '',
+            ),
+            $this->tools->createStaticRoute(
+                name: 'weather.index',
+                path: '/api/climate',
+                body: '',
+            ),
+        ];
+
+        $router = new Router(
+            modules: [],
+            applicationRoutes: $definitions,
+        );
+
+        $this->expectException(DuplicateRouteNameException::class);
+
+        $this->expectExceptionMessageIs(
+            'Route name "weather.index" is already registered.',
+        );
+
+        $router->routes();
+    }
+
+    /**
+     * Verifies that route diagnostics report conflicts across
+     * application and module routes without throwing validation exceptions.
+     */
+    public function testDiagnosesApplicationAndModuleRouteConflicts(): void
+    {
+        $applicationRoute = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $duplicateName = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/forecast',
+            body: '',
+        );
+
+        $duplicatePath = $this->tools->createStaticRoute(
+            name: 'climate.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $router = new Router(
+            modules: [
+                new TestRoutingModule([
+                    $duplicateName,
+                    $duplicatePath,
+                ]),
+            ],
+            applicationRoutes: [$applicationRoute],
+        );
+
+        $conflicts = $router->diagnoseRoutes();
+
+        $this->assertCount(2, $conflicts);
+
+        $this->assertSame(
+            RouteConflictType::DuplicateName,
+            $conflicts[0]->type,
+        );
+
+        $this->assertSame(
+            RouteConflictType::MethodOverlap,
+            $conflicts[1]->type,
+        );
+
+        $this->assertSame($applicationRoute, $conflicts[0]->first);
+        $this->assertSame($duplicateName, $conflicts[0]->second);
+
+        $this->assertSame($applicationRoute, $conflicts[1]->first);
+        $this->assertSame($duplicatePath, $conflicts[1]->second);
+
+        foreach ($conflicts as $conflict) {
+            $this->assertNotNull($conflict->firstOrigin);
+            $this->assertNotNull($conflict->secondOrigin);
+
+            $this->assertSame(
+                RouteOriginType::Application,
+                $conflict->firstOrigin->type,
+            );
+
+            $this->assertNull($conflict->firstOrigin->moduleClass);
+            $this->assertNull($conflict->firstOrigin->controllerClass);
+            $this->assertNull($conflict->firstOrigin->method);
+
+            $this->assertSame(
+                RouteOriginType::Module,
+                $conflict->secondOrigin->type,
+            );
+
+            $this->assertSame(
+                TestRoutingModule::class,
+                $conflict->secondOrigin->moduleClass,
+            );
+
+            $this->assertNull($conflict->secondOrigin->controllerClass);
+            $this->assertNull($conflict->secondOrigin->method);
+        }
+    }
+
+    /**
+     * Verifies that an empty router reports no conflicts.
+     */
+    public function testDiagnosesEmptyRouter(): void
+    {
+        $router = new Router(modules: []);
+
+        $this->assertSame([], $router->diagnoseRoutes());
+    }
+
+    /**
+     * Verifies that valid application and module routes
+     * produce no diagnostic conflicts.
+     */
+    public function testDiagnosesValidRoutesWithoutConflicts(): void
+    {
+        $applicationRoute = $this->tools->createStaticRoute(
+            name: 'app.status',
+            path: '/status',
+            body: '',
+        );
+
+        $moduleRoute = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $router = new Router(
+            modules: [
+                new TestRoutingModule([$moduleRoute]),
+            ],
+            applicationRoutes: [$applicationRoute],
+        );
+
+        $this->assertSame([], $router->diagnoseRoutes());
+
+        $this->assertSame(
+            [$applicationRoute, $moduleRoute],
+            $router->routes(),
+        );
+    }
+
+    /**
+     * Verifies that repeated diagnostics produce consistent
+     * results without accumulating previous conflicts.
+     */
+    public function testRepeatedDiagnosticsProduceConsistentResults(): void
+    {
+        $first = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $second = $this->tools->createStaticRoute(
+            name: 'forecast.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $router = new Router(
+            modules: [],
+            applicationRoutes: [$first, $second],
+        );
+
+        $initial = $router->diagnoseRoutes();
+        $repeated = $router->diagnoseRoutes();
+
+        $this->assertCount(1, $initial);
+        $this->assertCount(1, $repeated);
+
+        $this->assertSame($initial[0]->type, $repeated[0]->type);
+        $this->assertSame($first, $repeated[0]->first);
+        $this->assertSame($second, $repeated[0]->second);
+    }
+
+    /**
+     * Verifies that inspecting conflicts does not disable
+     * subsequent runtime route validation.
+     */
+    public function testDiagnosticsPreserveRuntimeValidation(): void
+    {
+        $first = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $second = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/forecast',
+            body: '',
+        );
+
+        $router = new Router(
+            modules: [],
+            applicationRoutes: [$first, $second],
+        );
+
+        $conflicts = $router->diagnoseRoutes();
+
+        $this->assertCount(1, $conflicts);
+
+        $this->assertSame(
+            RouteConflictType::DuplicateName,
+            $conflicts[0]->type,
+        );
+
+        $this->expectException(DuplicateRouteNameException::class);
+
+        $router->routes();
+    }
+
+    /**
+     * Verifies that a shared route definition preserves independent
+     * registration origins across the application and a module.
+     */
+    public function testPreservesIndependentOriginsForSharedRouteDefinition(): void
+    {
+        $definition = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $router = new Router(
+            modules: [
+                new TestRoutingModule([$definition]),
+            ],
+            applicationRoutes: [$definition],
+        );
+
+        $conflicts = $router->diagnoseRoutes();
+
+        $this->assertCount(2, $conflicts);
+
+        $this->assertSame(
+            RouteConflictType::DuplicateName,
+            $conflicts[0]->type,
+        );
+
+        $this->assertSame(
+            RouteConflictType::MethodOverlap,
+            $conflicts[1]->type,
+        );
+
+        foreach ($conflicts as $conflict) {
+            $this->assertSame($definition, $conflict->first);
+            $this->assertSame($definition, $conflict->second);
+
+            $this->assertNotNull($conflict->firstOrigin);
+            $this->assertNotNull($conflict->secondOrigin);
+
+            $this->assertSame(
+                RouteOriginType::Application,
+                $conflict->firstOrigin->type,
+            );
+
+            $this->assertSame(
+                RouteOriginType::Module,
+                $conflict->secondOrigin->type,
+            );
+
+            $this->assertSame(
+                TestRoutingModule::class,
+                $conflict->secondOrigin->moduleClass,
+            );
+
+            $this->assertNotSame(
+                $conflict->firstOrigin,
+                $conflict->secondOrigin,
+            );
+        }
+    }
+
+    /**
+     * Verifies that diagnostics preserve explicit registration
+     * metadata supplied by a community module.
+     */
+    public function testPreservesCustomModuleRegistrationOrigins(): void
+    {
+        $applicationRoute = $this->tools->createStaticRoute(
+            name: 'application.weather',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $moduleRoute = $this->tools->createStaticRoute(
+            name: 'community.weather',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $origin = RouteOrigin::controller(
+            moduleClass: TestRouteRegistrationsModule::class,
+            controllerClass: ForecastController::class,
+            method: 'index',
+        );
+
+        $module = new TestRouteRegistrationsModule([
+            new RouteRegistration(
+                definition: $moduleRoute,
+                origin: $origin,
+            ),
+        ]);
+
+        $router = new Router(
+            modules: [$module],
+            applicationRoutes: [$applicationRoute],
+        );
+
+        $conflicts = $router->diagnoseRoutes();
+
+        $this->assertCount(1, $conflicts);
+
+        $conflict = $conflicts[0];
+
+        $this->assertSame(
+            RouteConflictType::MethodOverlap,
+            $conflict->type,
+        );
+
+        $this->assertSame($applicationRoute, $conflict->first);
+        $this->assertSame($moduleRoute, $conflict->second);
+        $this->assertSame($origin, $conflict->secondOrigin);
+    }
+
+    /**
+     * Verifies that normal routing never requests diagnostic
+     * registration metadata from an enriched module.
+     */
+    public function testNormalRoutingDoesNotRequestModuleRegistrations(): void
+    {
+        $route = $this->tools->createStaticRoute(
+            name: 'community.weather',
+            path: '/api/weather',
+            body: 'Weather',
+        );
+
+        $module = new class ($route) implements
+            ModuleInterface,
+            RouteRegistrationsProviderInterface
+        {
+            public function __construct(
+                private readonly RouteDefinition $route,
+            ) {
+            }
+
+            public function load(): void
+            {
+            }
+
+            /** @return iterable<RouteDefinition> */
+            public function routes(): iterable
+            {
+                yield $this->route;
+            }
+
+            /** @return iterable<RouteRegistration> */
+            public function registrations(): iterable
+            {
+                throw new LogicException(
+                    'Diagnostic metadata must not be requested during normal routing.',
+                );
+            }
+        };
+
+        $router = new Router(modules: [$module]);
+
+        $this->assertSame([$route], $router->routes());
+
+        $this->assertSame(
+            '/api/weather',
+            $router->generateUri('community.weather'),
+        );
+
+        $response = $router->handle(
+            Request::create('/api/weather', 'GET'),
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    /**
+     * Verifies that normal routing does not request diagnostic
+     * registrations from an additional route provider.
+     */
+    public function testNormalRoutingDoesNotRequestProviderRegistrations(): void
+    {
+        $route = $this->tools->createStaticRoute(
+            name: 'community.forecast',
+            path: '/api/forecast',
+            body: 'Forecast',
+        );
+
+        $provider = $this->createMock(
+            RouteRegistrationsProviderInterface::class,
+        );
+
+        $provider->method('routes')
+            ->willReturn([$route]);
+
+        $provider->expects($this->never())
+            ->method('registrations');
+
+        $router = new Router(
+            modules: [],
+            controllerRoutes: $provider,
+        );
+
+        $this->assertSame([$route], $router->routes());
+
+        $this->assertSame(
+            '/api/forecast',
+            $router->generateUri('community.forecast'),
+        );
+
+        $response = $router->handle(
+            Request::create('/api/forecast', 'GET'),
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
     }
 }

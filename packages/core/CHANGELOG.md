@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Inspect duplicate route names and overlapping HTTP methods with
+  `Router::diagnoseRoutes()` or `RouteConflictDetector::detect()`.
+- Trace conflicts to application, module and discovered controller
+  registrations when origin metadata is available.
+- Support custom origins through `RouteRegistrationsProviderInterface`
+  while keeping existing route providers compatible.
+
+See [Route diagnostics](docs/architecture/route-diagnostics.md).
+
 ## 0.1.0-alpha.4 - 2026-12-25
 
 ### Added

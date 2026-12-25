@@ -130,4 +130,11 @@ HEAD. Two GET definitions for `/stations/{id}` and `/stations/{slug}` conflict
 because the validator ignores simple placeholder names. It does not prove
 that every pair of distinct patterns is disjoint.
 
+## Inspect conflicts before dispatch
+
+Use `Router::diagnoseRoutes()` to inspect all conflicting pairs and their
+available origins. The normal validation order remains unchanged after
+inspection. See [Diagnose route conflicts](route-diagnostics.md) for an
+example and the optional Community provider contract.
+
 [Inspect routes from the console](console.md) · [Register modules](modules.md)
