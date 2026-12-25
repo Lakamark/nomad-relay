@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Integration\Testing;
 
 use JsonException;
-use NomadRelay\Toolkit\Testing\ModuleTestApplication;
-use NomadRelay\Toolkit\Tests\Fixtures\Testing\GreetingModule;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
+use NomadRelay\Toolkit\Tests\Support\Trait\ModuleTestingTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ResponseInterface;
 
@@ -17,6 +16,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class ModuleTestJsonRequestTest extends TestBase
 {
+    use ModuleTestingTrait;
+
     /**
      * Verifies that JSON requests encode their payload and
      * automatically provide the appropriate HTTP headers.
@@ -236,17 +237,5 @@ final class ModuleTestJsonRequestTest extends TestBase
         yield 'PUT JSON request' => ['putJson', 'PUT'];
         yield 'PATCH JSON request' => ['patchJson', 'PATCH'];
         yield 'DELETE JSON request' => ['deleteJson', 'DELETE'];
-    }
-
-    /**
-     * Creates an isolated application with the greeting module enabled.
-     */
-    private function createGreetingApplication(): ModuleTestApplication
-    {
-        return ModuleTestApplication::create(
-            modules: [
-                'app.greeting' => GreetingModule::class,
-            ],
-        );
     }
 }
