@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class ControllerDiscoveryTest extends TestBase
 {
-    /***
+    /**
      * @param class-string $moduleClass Module class to inspect.
      * @param list<class-string> $expectedControllers Expected controller classes.
      */
@@ -62,7 +62,7 @@ final class ControllerDiscoveryTest extends TestBase
         );
     }
 
-    /***
+    /**
      * @return iterable<string, array{class-string, list<class-string>}>
      */
     public static function controllerDiscoveryProvider(): iterable
