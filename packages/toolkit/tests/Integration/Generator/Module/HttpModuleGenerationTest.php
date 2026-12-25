@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Integration\Generator\Module;
 
+use NomadRelay\Attribute\Routing\DiscoverControllers;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
@@ -100,25 +101,20 @@ final class HttpModuleGenerationTest extends GeneratorIntegrationTestCase
         $this->assertInstanceOf(RouteDefinition::class, $routes[0]);
     }
 
+    /**
+     * Verifies automatic controller discovery for a generated
+     * attribute-based HTTP module.
+     */
     public function testGeneratesAttributeBasedHttpModule(): void
     {
-        $this->generateAndLoadHttpModule(
+        $generated = $this->generateAndLoadHttpModule(
             name: 'Forecast',
             attributes: true,
         );
 
-        $className = 'NomadRelayGenerated\\Http\\Forecast\\ForecastModule';
-
-        if (!class_exists($className, false)) {
-            $this->fail(sprintf(
-                'Generated module class "%s" does not exist.',
-                $className,
-            ));
-        }
-
         $container = new ContainerFactory()->create();
 
-        $module = $container->get($className);
+        $module = $container->get($generated['module']);
 
         $this->assertInstanceOf(AbstractHttpModule::class, $module);
 
@@ -127,9 +123,24 @@ final class HttpModuleGenerationTest extends GeneratorIntegrationTestCase
         $this->assertTrue($reflection->isFinal());
         $this->assertTrue($reflection->isInstantiable());
 
+        $attributes = $reflection->getAttributes(
+            DiscoverControllers::class,
+        );
+
+        $this->assertCount(1, $attributes);
+
+        $this->assertInstanceOf(
+            DiscoverControllers::class,
+            $attributes[0]->newInstance(),
+        );
+
         $module->load();
 
-        $routes = [...$module->routes()];
+        $this->assertSame([], [...$module->routes()]);
+
+        $router = $this->createModuleRouter($container, $module);
+
+        $routes = $router->routes();
 
         $this->assertCount(1, $routes);
         $this->assertInstanceOf(RouteDefinition::class, $routes[0]);

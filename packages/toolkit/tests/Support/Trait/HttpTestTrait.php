@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Support\Trait;
 
+use NomadRelay\Contracts\Module\ModuleInterface;
+use NomadRelay\Routing\Controller\ControllerRouteCollection;
+use NomadRelay\Routing\Controller\ControllerRouteProvider;
+use NomadRelay\Routing\Router;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use Psr\Container\ContainerInterface;
 
 /**
  * Provides reusable helpers for HTTP generator integration tests.
@@ -74,19 +79,24 @@ trait HttpTestTrait
      *
      * @param string $name Module name.
      * @param bool $attributes Enable attribute-based route discovery.
+     *
+     * @return array{
+     *     module: class-string<ModuleInterface>,
+     *     controller: class-string
+     * }
      */
     protected function generateAndLoadHttpModule(
         string $name,
         bool $attributes = false,
-    ): void {
+    ): array {
         $directory = $this->filesystem->createTemporaryDirectory();
 
-        $generator = $this->createModuleGenerator();
+        $namespace = 'NomadRelayGenerated\\Http';
 
-        $result = $generator->generateFiles(
+        $result = $this->createModuleGenerator()->generateFiles(
             name: $name,
             baseDirectory: $directory,
-            baseNamespace: 'NomadRelayGenerated\\Http',
+            baseNamespace: $namespace,
             options: new ModuleGenerationOptions(
                 http: true,
                 attributes: $attributes,
@@ -94,5 +104,59 @@ trait HttpTestTrait
         );
 
         $this->loadFixtures(...$result->paths());
+
+        $moduleClass = sprintf(
+            '%s\\%s\\%sModule',
+            $namespace,
+            $name,
+            $name,
+        );
+
+        $controllerClass = sprintf(
+            '%s\\%s\\Controller\\%sController',
+            $namespace,
+            $name,
+            $name,
+        );
+
+        $this->assertTrue(class_exists($moduleClass, false));
+        $this->assertTrue(class_exists($controllerClass, false));
+
+        $this->assertTrue(
+            is_subclass_of($moduleClass, ModuleInterface::class),
+        );
+
+        return [
+            'module' => $moduleClass,
+            'controller' => $controllerClass,
+        ];
+    }
+
+    /**
+     * Creates a router supporting explicit and discovered module routes.
+     *
+     * Uses the same application container to resolve controllers
+     * and their dependencies.
+     *
+     * @param ContainerInterface $container Application service container.
+     * @param ModuleInterface ...$modules Active module instances.
+     */
+    protected function createModuleRouter(
+        ContainerInterface $container,
+        ModuleInterface ...$modules,
+    ): Router {
+        $provider = $container->get(ControllerRouteProvider::class);
+
+        $this->assertInstanceOf(ControllerRouteProvider::class, $provider);
+
+        $modules = array_values($modules);
+
+        return new Router(
+            modules: $modules,
+            controllerRoutes: new ControllerRouteCollection(
+                $modules,
+                $provider,
+            ),
+        );
     }
 }

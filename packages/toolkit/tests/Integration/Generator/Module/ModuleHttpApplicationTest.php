@@ -31,22 +31,16 @@ final class ModuleHttpApplicationTest extends GeneratorIntegrationTestCase
         string $moduleId,
         string $requestPath,
     ): void {
-        $this->generateAndLoadHttpModule(
+        $generated = $this->generateAndLoadHttpModule(
             name: $name,
             attributes: $attributes,
-        );
-
-        $moduleClass = sprintf(
-            'NomadRelayGenerated\\Http\\%s\\%sModule',
-            $name,
-            $name,
         );
 
         $registry = ModuleRegistry::fromDefinitions(
             definitions: [
                 new ModuleDefinition(
                     id: $moduleId,
-                    moduleClass: $moduleClass,
+                    moduleClass: $generated['module'],
                     origin: ModuleOrigin::Community,
                 ),
             ],

@@ -194,34 +194,37 @@ public function index(Request $request): JsonResponse
 
 ### Route discovery
 
-The generated module discovers route attributes declared
-on both the module and its injected controller.
+Modules generated with `--http --attributes` enable automatic
+controller discovery through the `#[DiscoverControllers]` attribute.
 
 ```php
-public function routes(): iterable
+use NomadRelay\Attribute\Routing\DiscoverControllers;
+use NomadRelay\Modules\AbstractHttpModule;
+
+#[DiscoverControllers]
+final class WeatherModule extends AbstractHttpModule
 {
-    yield from parent::routes();
-    yield from AttributeRouteReader::read($this->controller);
 }
 ```
 
-Applications may add attributed handlers directly to the
-module or to its controller.
+NomadRelay Core discovers eligible controllers in the module's
+`Controller` directory and resolves them through the application's
+PSR-11 container.
 
-Route names must remain unique. Routes with equivalent paths
-and overlapping HTTP methods must not conflict.
+The generated module does not require a controller constructor
+argument or a custom `routes()` implementation.
 
-### Route handler requirements
+Applications may continue declaring attributed route handlers
+directly on the module.
 
-Attribute-based route handlers must:
+Both module and controller routes participate in the same route
+validation process.
 
-- Be public instance methods.
-- Accept exactly one non-nullable Symfony `Request` parameter.
-- Return a non-nullable Symfony `Response` or a subclass.
-- Avoid variadic and reference parameters.
+Route names must remain unique. Equivalent paths with overlapping
+HTTP methods produce a routing conflict.
 
-See the [Core routing documentation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/routing.md)
-for additional routing rules.
+See the [Core controller discovery guide](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.4/docs/architecture/controller-discovery.md)
+for directory conventions, eligibility rules and resolution behavior.
 
 ## Default HTTP endpoint
 
@@ -287,8 +290,15 @@ not checked by the batch writer during a dry run.
 
 ## Dependency injection
 
-Generated HTTP modules receive their controllers through
-constructor injection.
+Controller resolution depends on the selected routing strategy.
+
+| Generation mode | Controller resolution |
+|---|---|
+| `--http` | Constructor injection into the generated module |
+| `--http --attributes` | Automatic discovery and resolution through the Core container |
+
+Modules using explicit routing receive their primary controller
+through constructor injection.
 
 ```php
 public function __construct(
@@ -464,5 +474,20 @@ under the application's control.
 ## Add another controller
 
 Use [make:controller](make-controller.md) to generate an additional
-controller. The module's route provider stays unchanged. Register the
-new action explicitly before trying to reach it over HTTP.
+controller inside an existing module.
+
+```sh
+php bin/console make:controller Forecast --module=Weather --attributes
+```
+
+When the enabled module declares `#[DiscoverControllers]`, Core
+automatically discovers the generated controller during route
+collection.
+
+The generated endpoint is available through `GET /api/weather/forecast`
+when the application uses Core's default routing configuration.
+
+The existing module file remains unchanged.
+
+Modules using explicit routing require manual registration of
+the additional route.

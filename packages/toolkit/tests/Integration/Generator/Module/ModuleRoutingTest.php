@@ -6,10 +6,10 @@ namespace NomadRelay\Toolkit\Tests\Integration\Generator\Module;
 
 use NomadRelay\Attribute\Routing\Route;
 use NomadRelay\Container\ContainerFactory;
+use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Routing\RouteDefinition;
-use NomadRelay\Routing\Router;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
 use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
@@ -28,57 +28,36 @@ final class ModuleRoutingTest extends GeneratorIntegrationTestCase
 {
     use HttpTestTrait;
 
-    /**
-     * Verifies route definitions for each routing strategy.
-     *
-     * @param class-string<RoutesProviderInterface> $expectedModuleType
-     */
-    #[DataProvider('routingProvider')]
-    public function testModuleProvidesControllerRoute(
-        string $name,
-        bool $attributes,
-        string $expectedModuleType,
-        string $expectedRouteName,
-        string $expectedPath,
-    ): void {
-        $this->generateAndLoadHttpModule(
-            name: $name,
-            attributes: $attributes,
-        );
-
-        $moduleClass = sprintf(
-            'NomadRelayGenerated\\Http\\%s\\%sModule',
-            $name,
-            $name,
+    public function testRegistersDiscoveredControllerRouteOnlyOnce(): void
+    {
+        $generated = $this->generateAndLoadHttpModule(
+            name: 'DiscoveryProbe',
+            attributes: true,
         );
 
         $container = new ContainerFactory()->create();
 
-        $module = $container->get($moduleClass);
+        $module = $container->get($generated['module']);
 
-        $this->assertInstanceOf($expectedModuleType, $module);
+        $this->assertInstanceOf(AbstractHttpModule::class, $module);
 
-        $routes = [...$module->routes()];
+        $router = $this->createModuleRouter($container, $module);
+
+        $routes = $router->routes();
 
         $this->assertCount(1, $routes);
-
-        $route = $routes[0];
-
-        $this->assertInstanceOf(RouteDefinition::class, $route);
-        $this->assertSame($expectedRouteName, $route->name);
-        $this->assertSame($expectedPath, $route->path);
-        $this->assertSame(['GET'], $route->methods);
+        $this->assertSame('discoveryprobe.index', $routes[0]->name);
+        $this->assertSame('/api/discoveryprobe', $routes[0]->path);
+        $this->assertSame(['GET'], $routes[0]->methods);
     }
 
     public function testGeneratedHttpRouteReturnsJsonResponse(): void
     {
-        $this->generateAndLoadHttpModule('Station');
-
-        $moduleClass = 'NomadRelayGenerated\\Http\\Station\\StationModule';
+        $generated = $this->generateAndLoadHttpModule('Station');
 
         $container = new ContainerFactory()->create();
 
-        $module = $container->get($moduleClass);
+        $module = $container->get($generated['module']);
 
         $this->assertInstanceOf(RoutesProviderInterface::class, $module);
 
@@ -97,16 +76,14 @@ final class ModuleRoutingTest extends GeneratorIntegrationTestCase
 
     public function testGeneratedHttpControllerDeclaresRouteAttribute(): void
     {
-        $this->generateAndLoadHttpModule(
+        $generated = $this->generateAndLoadHttpModule(
             name: 'Monitor',
             attributes: true,
         );
 
-        $controllerClass = 'NomadRelayGenerated\\Http\\Monitor\\Controller\\MonitorController';
-
         $container = new ContainerFactory()->create();
 
-        $controller = $container->get($controllerClass);
+        $controller = $container->get($generated['controller']);
 
         $this->assertIsObject($controller);
 
@@ -126,16 +103,14 @@ final class ModuleRoutingTest extends GeneratorIntegrationTestCase
 
     public function testGeneratedExplicitHttpControllerDoesNotDeclareRouteAttributes(): void
     {
-        $this->generateAndLoadHttpModule(
+        $generated = $this->generateAndLoadHttpModule(
             name: 'Device',
             attributes: false,
         );
 
-        $controllerClass = 'NomadRelayGenerated\\Http\\Device\\Controller\\DeviceController';
-
         $container = new ContainerFactory()->create();
 
-        $controller = $container->get($controllerClass);
+        $controller = $container->get($generated['controller']);
 
         $this->assertIsObject($controller);
 
@@ -209,7 +184,7 @@ final class ModuleRoutingTest extends GeneratorIntegrationTestCase
 
         $this->assertInstanceOf(AbstractHttpModule::class, $module);
 
-        $router = new Router([$module]);
+        $router = $this->createModuleRouter($container, $module);
 
         $this->assertCount(2, $router->routes());
 
@@ -226,6 +201,45 @@ final class ModuleRoutingTest extends GeneratorIntegrationTestCase
 
         $this->assertSame(200, $moduleResponse->getStatusCode());
         $this->assertSame('{"status":"ok"}', $moduleResponse->getContent());
+    }
+
+    /**
+     * Verifies route definitions for each routing strategy.
+     *
+     * @param class-string<RoutesProviderInterface> $expectedModuleType
+     */
+    #[DataProvider('routingProvider')]
+    public function testModuleProvidesControllerRoute(
+        string $name,
+        bool $attributes,
+        string $expectedModuleType,
+        string $expectedRouteName,
+        string $expectedPath,
+    ): void {
+        $generated = $this->generateAndLoadHttpModule(
+            name: $name,
+            attributes: $attributes,
+        );
+
+        $container = new ContainerFactory()->create();
+
+        $module = $container->get($generated['module']);
+
+        $this->assertInstanceOf($expectedModuleType, $module);
+        $this->assertInstanceOf(ModuleInterface::class, $module);
+
+        $router = $this->createModuleRouter($container, $module);
+
+        $routes = $router->routes();
+
+        $this->assertCount(1, $routes);
+
+        $route = $routes[0];
+
+        $this->assertInstanceOf(RouteDefinition::class, $route);
+        $this->assertSame($expectedRouteName, $route->name);
+        $this->assertSame($expectedPath, $route->path);
+        $this->assertSame(['GET'], $route->methods);
     }
 
     /**

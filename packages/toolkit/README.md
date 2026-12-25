@@ -47,6 +47,7 @@ change during development.
 | HTTP module generation | Available |
 | Attribute-based routing | Available |
 | Generation previews | Available |
+| Automatic controller discovery | Available |
 | Application diagnostics | Planned |
 | Administration tools | Planned |
 
@@ -91,7 +92,16 @@ Add a controller to an existing module or accept the interactive offer to create
 php bin/console make:controller Forecast --module=Weather --attributes --dry-run
 ```
 
-Register additional routes explicitly. See [make:controller](docs/commands/make-controller.md).
+Modules generated with `--http --attributes` automatically discover
+eligible controllers through NomadRelay Core.
+
+Additional controllers generated with `--attributes` are discovered
+without modifying the existing module class.
+
+Modules using explicit routing require manual route registration.
+
+See [make:controller](docs/commands/make-controller.md) for controller
+generation and registration details.
 
 ### Generated HTTP module structure
 
@@ -155,7 +165,7 @@ for package boundaries, design principles and development guidelines.
 
 - PHP 8.4.1 or later within the supported PHP 8.x series.
 - Composer 2.
-- NomadRelay Core.
+- NomadRelay Core `0.1.0-alpha.4` or a compatible later release.
 
 ## Installation
 
