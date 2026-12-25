@@ -10,6 +10,8 @@ use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
 use NomadRelay\Routing\Adapter\Symfony\RouteCollectionAdapter;
+use NomadRelay\Routing\Diagnostic\RouteConflict;
+use NomadRelay\Routing\Diagnostic\RouteConflictDetector;
 use NomadRelay\Routing\Validator\RouteDefinitionValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -65,6 +67,26 @@ final readonly class Router
         RouteDefinitionValidator::validateMethodConflicts($definitions);
 
         return $definitions;
+    }
+
+    /**
+     * Inspects application, module and discovered controller routes
+     * for registration conflicts.
+     *
+     * Collects all detected conflicts without triggering the
+     * standard route validation exceptions.
+     *
+     * Route collection and controller discovery exceptions
+     * are propagated to the caller.
+     *
+     * @return list<RouteConflict> Detected route conflicts
+     *         in registration order.
+     */
+    public function diagnoseRoutes(): array
+    {
+        return new RouteConflictDetector()->detect(
+            $this->routeDefinitions(),
+        );
     }
 
     /**
