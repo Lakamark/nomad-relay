@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Unit\Routing\Validator;
 
 use Generator;
+use LogicException;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
 use NomadRelay\Routing\RouteDefinition;
@@ -44,6 +45,60 @@ final class RouteDefinitionValidatorTest extends TestCase
         );
 
         RouteDefinitionValidator::validateUniqueNames($definitions);
+    }
+
+    public function testStopsAtFirstDuplicateRouteName(): void
+    {
+        $handler = static fn (Request $request): Response => new Response();
+
+        $definitions = static function () use ($handler): Generator {
+            yield new RouteDefinition(
+                name: 'weather.index',
+                path: '/weather',
+                methods: ['GET'],
+                handler: $handler,
+            );
+
+            yield new RouteDefinition(
+                name: 'weather.index',
+                path: '/forecast',
+                methods: ['GET'],
+                handler: $handler,
+            );
+
+            throw new LogicException('Unexpected route consumption.');
+        };
+
+        $this->expectException(DuplicateRouteNameException::class);
+
+        RouteDefinitionValidator::validateUniqueNames($definitions());
+    }
+
+    public function testStopsAtFirstHttpMethodConflict(): void
+    {
+        $handler = static fn (Request $request): Response => new Response();
+
+        $definitions = static function () use ($handler): Generator {
+            yield new RouteDefinition(
+                name: 'weather.index',
+                path: '/weather',
+                methods: ['GET'],
+                handler: $handler,
+            );
+
+            yield new RouteDefinition(
+                name: 'forecast.index',
+                path: '/weather',
+                methods: ['GET'],
+                handler: $handler,
+            );
+
+            throw new LogicException('Unexpected route consumption.');
+        };
+
+        $this->expectException(ConflictingRouteException::class);
+
+        RouteDefinitionValidator::validateMethodConflicts($definitions());
     }
 
     #[DoesNotPerformAssertions]

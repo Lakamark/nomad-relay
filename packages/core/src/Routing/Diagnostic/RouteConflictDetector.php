@@ -9,16 +9,15 @@ use NomadRelay\Routing\RouteDefinition;
 /**
  * Detects conflicts between route definitions.
  *
- * Collects conflicts without interrupting the inspection
- * when an invalid route combination is encountered.
+ * Collects every conflict without interrupting inspection.
  */
 final class RouteConflictDetector
 {
     /**
      * Inspects route definitions in registration order.
      *
-     * Reports every conflicting pair while preserving
-     * the original route definitions.
+     * Preserves both original route definitions
+     * for each detected conflict.
      *
      * @param iterable<RouteDefinition> $definitions Routes to inspect.
      *
@@ -26,45 +25,9 @@ final class RouteConflictDetector
      */
     public function detect(iterable $definitions): array
     {
-        $conflicts = [];
-        $routesByName = [];
-        $routesByPath = [];
-
-        foreach ($definitions as $definition) {
-            foreach ($routesByName[$definition->name] ?? [] as $registered) {
-                $conflicts[] = new RouteConflict(
-                    type: RouteConflictType::DuplicateName,
-                    first: $registered,
-                    second: $definition,
-                );
-            }
-
-            $routesByName[$definition->name][] = $definition;
-
-            $canonicalPath = RouteConflictRules::canonicalizePath(
-                $definition->path,
-            );
-
-            foreach ($routesByPath[$canonicalPath] ?? [] as $registered) {
-                if (
-                    !RouteConflictRules::methodsOverlap(
-                        $registered->methods,
-                        $definition->methods,
-                    )
-                ) {
-                    continue;
-                }
-
-                $conflicts[] = new RouteConflict(
-                    type: RouteConflictType::MethodOverlap,
-                    first: $registered,
-                    second: $definition,
-                );
-            }
-
-            $routesByPath[$canonicalPath][] = $definition;
-        }
-
-        return $conflicts;
+        return iterator_to_array(
+            RouteConflictScanner::scan($definitions),
+            false,
+        );
     }
 }

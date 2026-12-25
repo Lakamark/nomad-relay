@@ -587,4 +587,38 @@ final class RouterTest extends TestBase
             $request->attributes->has('_controller'),
         );
     }
+
+    public function testDuplicateRouteNamesTakePrecedenceOverMethodConflicts(): void
+    {
+        $definitions = [
+            $this->tools->createStaticRoute(
+                name: 'weather.index',
+                path: '/api/weather',
+                body: '',
+            ),
+            $this->tools->createStaticRoute(
+                name: 'forecast.index',
+                path: '/api/weather',
+                body: '',
+            ),
+            $this->tools->createStaticRoute(
+                name: 'weather.index',
+                path: '/api/climate',
+                body: '',
+            ),
+        ];
+
+        $router = new Router(
+            modules: [],
+            applicationRoutes: $definitions,
+        );
+
+        $this->expectException(DuplicateRouteNameException::class);
+
+        $this->expectExceptionMessageIs(
+            'Route name "weather.index" is already registered.',
+        );
+
+        $router->routes();
+    }
 }

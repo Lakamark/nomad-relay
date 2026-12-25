@@ -6,7 +6,8 @@ namespace NomadRelay\Routing\Validator;
 
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
-use NomadRelay\Routing\Diagnostic\RouteConflictRules;
+use NomadRelay\Routing\Diagnostic\RouteConflictScanner;
+use NomadRelay\Routing\Diagnostic\RouteConflictType;
 use NomadRelay\Routing\RouteDefinition;
 
 /**
@@ -26,17 +27,16 @@ final class RouteDefinitionValidator
      */
     public static function validateUniqueNames(iterable $definitions): void
     {
-        $names = [];
+        $conflicts = RouteConflictScanner::scan(
+            $definitions,
+            RouteConflictType::DuplicateName,
+        );
 
-        foreach ($definitions as $definition) {
-            if (isset($names[$definition->name])) {
-                throw new DuplicateRouteNameException(sprintf(
-                    'Route name "%s" is already registered.',
-                    $definition->name,
-                ));
-            }
-
-            $names[$definition->name] = true;
+        foreach ($conflicts as $conflict) {
+            throw new DuplicateRouteNameException(sprintf(
+                'Route name "%s" is already registered.',
+                $conflict->second->name,
+            ));
         }
     }
 
@@ -51,23 +51,18 @@ final class RouteDefinitionValidator
      */
     public static function validateMethodConflicts(iterable $definitions): void
     {
-        $routesByPath = [];
+        $conflicts = RouteConflictScanner::scan(
+            $definitions,
+            RouteConflictType::MethodOverlap,
+        );
 
-        foreach ($definitions as $definition) {
-            $canonicalPath = RouteConflictRules::canonicalizePath($definition->path);
-
-            foreach ($routesByPath[$canonicalPath] ?? [] as $registered) {
-                if (RouteConflictRules::methodsOverlap($registered->methods, $definition->methods)) {
-                    throw new ConflictingRouteException(sprintf(
-                        'Routes "%s" and "%s" accept a common HTTP method on "%s".',
-                        $registered->name,
-                        $definition->name,
-                        $definition->path,
-                    ));
-                }
-            }
-
-            $routesByPath[$canonicalPath][] = $definition;
+        foreach ($conflicts as $conflict) {
+            throw new ConflictingRouteException(sprintf(
+                'Routes "%s" and "%s" accept a common HTTP method on "%s".',
+                $conflict->first->name,
+                $conflict->second->name,
+                $conflict->second->path,
+            ));
         }
     }
 }
