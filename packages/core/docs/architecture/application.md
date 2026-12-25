@@ -30,6 +30,20 @@ An empty registry with no application routes yields a 404. Add
 `applicationRoutes` or supply [middleware definitions](http.md) through
 `middlewares`.
 
+## Share the application router
+
+When a tool needs the router, replace the factory call above with this one.
+
+```php
+$runtime = $container->get(ApplicationFactory::class)->createRuntime($registry);
+$application = $runtime->application;
+$router = $runtime->router;
+```
+
+Both factory methods accept the same arguments and leave the kernel unbooted.
+Each call builds a new pipeline. Keep the returned runtime to inspect the
+router used by that pipeline. See [Application diagnostics](diagnostics.md).
+
 ## Bring an existing PSR-11 container
 
 If the host already supplies `$container`, construct the factory directly.

@@ -46,6 +46,9 @@ for application code and review compatibility before upgrading.
 
 ## Independent tools
 
+[Application diagnostics](diagnostics.md) explains how to share the HTTP
+router with a check and interpret the results.
+
 [Route diagnostics](route-diagnostics.md) reports conflicting registrations
 and their origins before a request reaches a handler.
 
