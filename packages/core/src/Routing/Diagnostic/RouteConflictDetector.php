@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Routing\Diagnostic;
 
 use NomadRelay\Routing\RouteDefinition;
+use NomadRelay\Routing\RouteRegistration;
 
 /**
  * Detects conflicts between route definitions.
@@ -14,12 +15,13 @@ use NomadRelay\Routing\RouteDefinition;
 final class RouteConflictDetector
 {
     /**
-     * Inspects route definitions in registration order.
+     * Inspects route definitions and registrations in registration order.
      *
-     * Preserves both original route definitions
-     * for each detected conflict.
+     * Preserves original route definitions and their origin metadata
+     * when available.
      *
-     * @param iterable<RouteDefinition> $definitions Routes to inspect.
+     * @param iterable<RouteDefinition|RouteRegistration> $definitions
+     *     Route definitions or registrations to inspect.
      *
      * @return list<RouteConflict>
      */

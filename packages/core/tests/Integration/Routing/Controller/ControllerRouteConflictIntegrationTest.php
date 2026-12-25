@@ -11,8 +11,11 @@ use NomadRelay\Routing\Controller\ControllerResolver;
 use NomadRelay\Routing\Controller\ControllerRouteCollection;
 use NomadRelay\Routing\Controller\ControllerRouteProvider;
 use NomadRelay\Routing\Diagnostic\RouteConflictType;
+use NomadRelay\Routing\RouteOriginType;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\Climate\ClimateModule;
+use NomadRelay\Tests\Fixtures\Modules\Climate\Controller\ClimateController;
+use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\ForecastController;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Service\WeatherService;
 use NomadRelay\Tests\Fixtures\Modules\Weather\WeatherModule;
 use NomadRelay\Tests\Support\TestBase;
@@ -78,6 +81,49 @@ final class ControllerRouteConflictIntegrationTest extends TestBase
         $this->assertSame(
             $conflict->first->path,
             $conflict->second->path,
+        );
+
+        $this->assertNotNull($conflict->firstOrigin);
+        $this->assertNotNull($conflict->secondOrigin);
+
+        $this->assertSame(
+            RouteOriginType::Controller,
+            $conflict->firstOrigin->type,
+        );
+
+        $this->assertSame(
+            WeatherModule::class,
+            $conflict->firstOrigin->moduleClass,
+        );
+
+        $this->assertSame(
+            ForecastController::class,
+            $conflict->firstOrigin->controllerClass,
+        );
+
+        $this->assertSame(
+            'index',
+            $conflict->firstOrigin->method,
+        );
+
+        $this->assertSame(
+            RouteOriginType::Controller,
+            $conflict->secondOrigin->type,
+        );
+
+        $this->assertSame(
+            ClimateModule::class,
+            $conflict->secondOrigin->moduleClass,
+        );
+
+        $this->assertSame(
+            ClimateController::class,
+            $conflict->secondOrigin->controllerClass,
+        );
+
+        $this->assertSame(
+            'forecast',
+            $conflict->secondOrigin->method,
         );
 
         $this->expectException(ConflictingRouteException::class);

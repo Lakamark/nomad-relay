@@ -8,6 +8,7 @@ use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
 use NomadRelay\Routing\Diagnostic\RouteConflictType;
 use NomadRelay\Routing\RouteDefinition;
+use NomadRelay\Routing\RouteOriginType;
 use NomadRelay\Routing\Router;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRoutingModule;
@@ -676,6 +677,33 @@ final class RouterTest extends TestBase
 
         $this->assertSame($applicationRoute, $conflicts[1]->first);
         $this->assertSame($duplicatePath, $conflicts[1]->second);
+
+        foreach ($conflicts as $conflict) {
+            $this->assertNotNull($conflict->firstOrigin);
+            $this->assertNotNull($conflict->secondOrigin);
+
+            $this->assertSame(
+                RouteOriginType::Application,
+                $conflict->firstOrigin->type,
+            );
+
+            $this->assertNull($conflict->firstOrigin->moduleClass);
+            $this->assertNull($conflict->firstOrigin->controllerClass);
+            $this->assertNull($conflict->firstOrigin->method);
+
+            $this->assertSame(
+                RouteOriginType::Module,
+                $conflict->secondOrigin->type,
+            );
+
+            $this->assertSame(
+                TestRoutingModule::class,
+                $conflict->secondOrigin->moduleClass,
+            );
+
+            $this->assertNull($conflict->secondOrigin->controllerClass);
+            $this->assertNull($conflict->secondOrigin->method);
+        }
     }
 
     /**
@@ -790,5 +818,67 @@ final class RouterTest extends TestBase
         $this->expectException(DuplicateRouteNameException::class);
 
         $router->routes();
+    }
+
+    /**
+     * Verifies that a shared route definition preserves independent
+     * registration origins across the application and a module.
+     */
+    public function testPreservesIndependentOriginsForSharedRouteDefinition(): void
+    {
+        $definition = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $router = new Router(
+            modules: [
+                new TestRoutingModule([$definition]),
+            ],
+            applicationRoutes: [$definition],
+        );
+
+        $conflicts = $router->diagnoseRoutes();
+
+        $this->assertCount(2, $conflicts);
+
+        $this->assertSame(
+            RouteConflictType::DuplicateName,
+            $conflicts[0]->type,
+        );
+
+        $this->assertSame(
+            RouteConflictType::MethodOverlap,
+            $conflicts[1]->type,
+        );
+
+        foreach ($conflicts as $conflict) {
+            $this->assertSame($definition, $conflict->first);
+            $this->assertSame($definition, $conflict->second);
+
+            $this->assertNotNull($conflict->firstOrigin);
+            $this->assertNotNull($conflict->secondOrigin);
+
+            $this->assertSame(
+                RouteOriginType::Application,
+                $conflict->firstOrigin->type,
+            );
+
+            $this->assertSame(
+                RouteOriginType::Module,
+                $conflict->secondOrigin->type,
+            );
+
+            $this->assertSame(
+                TestRoutingModule::class,
+                $conflict->secondOrigin->moduleClass,
+            );
+
+            $this->assertNotSame(
+                $conflict->firstOrigin,
+                $conflict->secondOrigin,
+            );
+        }
     }
 }

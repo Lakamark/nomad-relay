@@ -10,6 +10,7 @@ use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
 use NomadRelay\Routing\Adapter\Symfony\RouteCollectionAdapter;
+use NomadRelay\Routing\Controller\ControllerRouteCollection;
 use NomadRelay\Routing\Diagnostic\RouteConflict;
 use NomadRelay\Routing\Diagnostic\RouteConflictDetector;
 use NomadRelay\Routing\Validator\RouteDefinitionValidator;
@@ -85,7 +86,7 @@ final readonly class Router
     public function diagnoseRoutes(): array
     {
         return new RouteConflictDetector()->detect(
-            $this->routeDefinitions(),
+            $this->routeDefinitions(withOrigins: true),
         );
     }
 
@@ -182,27 +183,58 @@ final readonly class Router
     }
 
     /**
-     * Yields application routes, active module routes and
-     * automatically discovered controller routes.
+     * Collects application, module and discovered controller routes
+     * in registration order.
      *
-     * Preserves the application and module registration order
-     * before appending discovered controller routes.
+     * Registration metadata is collected only when explicitly
+     * requested for diagnostic inspection.
      *
-     * @return iterable<RouteDefinition>
+     * @param bool $withOrigins Include available registration origins.
+     *
+     * @return ($withOrigins is true
+     *     ? iterable<RouteDefinition|RouteRegistration>
+     *     : iterable<RouteDefinition>)
      */
-    private function routeDefinitions(): iterable
+    private function routeDefinitions(bool $withOrigins = false): iterable
     {
-        yield from $this->applicationRoutes;
+        foreach ($this->applicationRoutes as $route) {
+            yield $withOrigins
+                ? new RouteRegistration(
+                    definition: $route,
+                    origin: RouteOrigin::application(),
+                )
+                : $route;
+        }
 
         foreach ($this->modules as $module) {
-            if ($module instanceof RoutesProviderInterface) {
-                yield from $module->routes();
+            if (!$module instanceof RoutesProviderInterface) {
+                continue;
+            }
+
+            foreach ($module->routes() as $route) {
+                yield $withOrigins
+                    ? new RouteRegistration(
+                        definition: $route,
+                        origin: RouteOrigin::module($module::class),
+                    )
+                    : $route;
             }
         }
 
-        if ($this->controllerRoutes !== null) {
-            yield from $this->controllerRoutes->routes();
+        if ($this->controllerRoutes === null) {
+            return;
         }
+
+        if (
+            $withOrigins
+            && $this->controllerRoutes instanceof ControllerRouteCollection
+        ) {
+            yield from $this->controllerRoutes->registrations();
+
+            return;
+        }
+
+        yield from $this->controllerRoutes->routes();
     }
 
     /**
