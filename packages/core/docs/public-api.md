@@ -31,12 +31,44 @@ application. An internal class can change even if PHP permits direct access.
 | Initialize a module | [ModuleInterface](../src/Contracts/Module/ModuleInterface.php) | A public `load(): void` method |
 | Provide routes explicitly | [RoutesProviderInterface](../src/Contracts/Routing/RoutesProviderInterface.php) | A repeatable `routes(): iterable` producing `RouteDefinition` objects |
 | Discover routes from attributes | [AbstractHttpModule](../src/Modules/AbstractHttpModule.php) and [Route](../src/Attribute/Routing/Route.php) | Public handlers with the [required signature](architecture/routing.md) |
+| Discover HTTP controllers automatically | [DiscoverControllers](../src/Attribute/Routing/DiscoverControllers.php) and [Route](../src/Attribute/Routing/Route.php) | An enabled module and eligible controller classes following the [discovery conventions](architecture/controller-discovery.md) |
 | Add middleware | PSR-15 `MiddlewareInterface` | A community [middleware definition](architecture/http.md) |
 | Replace a default service | PSR-3 logger or one of the four [PSR-17 factory bindings](architecture/container.md) | A compatible instance or PHP-DI definition |
 | Register a command | Symfony Console `Command` or `CommandLoaderInterface` | A named command or loader with declared names and aliases |
 
 A route provider that participates in the module lifecycle also implements
 `ModuleInterface`. Extending `AbstractHttpModule` satisfies both contracts.
+
+## Automatic controller discovery
+
+Applications can enable automatic controller discovery by declaring
+`#[DiscoverControllers]` on a module class.
+
+The application owns the controller implementations, route declarations
+and service configuration. Core handles controller discovery, dependency
+resolution and route collection through its default application factory.
+
+Controllers can use constructor injection without extending a framework
+base class or implementing a controller-specific interface.
+
+The following types form the application-facing discovery API.
+
+| Type | Purpose |
+| --- | --- |
+| `NomadRelay\Attribute\Routing\DiscoverControllers` | Enable controller discovery on a module |
+| `NomadRelay\Attribute\Routing\Route` | Declare an HTTP route on a controller method |
+| `NomadRelay\Exception\Routing\InvalidControllerException` | Report an incompatible controller instance |
+| `NomadRelay\Exception\Routing\InvalidControllerDiscoveryAttributeError` | Report an invalid discovery attribute declaration |
+
+Existing modules retain their routing behavior unless they explicitly
+enable controller discovery.
+
+Prefer the default application factory for automatic discovery.
+Applications assembling a router manually must supply their own
+controller route collection when discovery is required.
+
+See [Discover HTTP controllers](architecture/controller-discovery.md)
+for a complete standalone example.
 
 ## Assemble an application
 

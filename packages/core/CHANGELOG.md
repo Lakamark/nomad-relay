@@ -1,5 +1,60 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Enable automatic HTTP controller discovery through the
+  `#[DiscoverControllers]` module attribute.
+- Discover eligible controllers in module-local `Controller`
+  directories in deterministic order.
+- Resolve discovered controllers and their dependencies through
+  the application PSR-11 container.
+- Collect controller routes lazily and retain successfully collected
+  definitions for the lifetime of the route collection.
+- Support discovered controller routes alongside application routes
+  and explicitly registered module routes.
+- Introduce `InvalidControllerException` and
+  `InvalidControllerDiscoveryAttributeError` for invalid controller
+  resolution and discovery attribute declarations.
+
+### Changed
+
+- Extend the application factory and router to support optional
+  controller route collection.
+- Apply existing route name and HTTP method conflict validation
+  across all route sources.
+
+### Compatibility
+
+- Controller discovery is opt-in.
+- Existing modules retain their routing behavior unless they
+  explicitly enable discovery.
+- Applications using manual controller registration should review
+  overlapping route declarations before enabling discovery.
+- Controller discovery requires neither Toolkit nor Skeleton.
+
+### Documentation
+
+- Add a standalone [controller discovery guide](docs/architecture/controller-discovery.md).
+- Document controller discovery conventions, dependency injection,
+  module activation and route collection behavior.
+
+### Tests
+
+- Cover controller discovery, dependency resolution, route conflicts,
+  HTTP application integration and console route listing.
+- Extend filesystem test coverage for symbolic links and Windows
+  directory junctions.
+
+### Holiday greetings
+
+Happy Holidays from NomadRelay! 🎄
+
+Thank you for following the early development of NomadRelay.
+Wishing you a joyful holiday season and a wonderful new year
+filled with creativity, discovery and new projects.
+
 ## 0.1.0-alpha.3 - 2026-12-22
 
 ### Breaking changes

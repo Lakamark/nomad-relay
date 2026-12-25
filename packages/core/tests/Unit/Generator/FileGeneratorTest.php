@@ -473,18 +473,9 @@ final class FileGeneratorTest extends TestBase
         );
 
         try {
-            $command = sprintf(
-                'cmd.exe /c mklink /J "%s" "%s" 2>&1',
-                $junction,
-                $target,
-            );
-
-            exec($command, $output, $exitCode);
-
-            $this->assertSame(
-                0,
-                $exitCode,
-                implode(PHP_EOL, $output),
+            $this->createWindowsJunction(
+                destination: $target,
+                junction: $junction,
             );
 
             $this->assertNotFalse(readlink($junction));
@@ -544,32 +535,5 @@ final class FileGeneratorTest extends TestBase
         yield 'HTTP wrapper' => ['http://example.invalid/example.php'];
         yield 'Uppercase scheme' => ['PHP://memory'];
         yield 'Custom scheme' => ['custom+test://example.php'];
-    }
-
-    /**
-     * Creates a symbolic link from the temporary test directory.
-     *
-     * The original working directory is restored even when symbolic
-     * link creation fails or the test is skipped.
-     */
-    private function createSymbolicLink(
-        string $destination,
-        string $link,
-    ): void {
-        $workingDirectory = getcwd();
-
-        $this->assertNotFalse($workingDirectory);
-
-        try {
-            $this->assertTrue(chdir($this->directory));
-
-            if (!@symlink($destination, $link)) {
-                $this->markTestSkipped(
-                    'Symbolic link creation is not available.',
-                );
-            }
-        } finally {
-            $this->assertTrue(chdir($workingDirectory));
-        }
     }
 }

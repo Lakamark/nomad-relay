@@ -15,6 +15,8 @@ use NomadRelay\Http\RouterRequestHandler;
 use NomadRelay\Kernel;
 use NomadRelay\Modules\ModuleLoaderFactory;
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Routing\Controller\ControllerRouteCollection;
+use NomadRelay\Routing\Controller\ControllerRouteProvider;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\Router;
 use Psr\Container\ContainerExceptionInterface;
@@ -48,6 +50,7 @@ final readonly class ApplicationFactory
      * @param ServerRequestFactoryInterface $serverRequestFactory PSR-17
      *        server request factory.
      * @param LoggerInterface $logger Logger used for HTTP error reporting.
+     * @param ControllerRouteProvider|null $controllerRoutes Optional controller route provider.
      */
     public function __construct(
         private ModuleLoaderFactory $moduleLoaderFactory,
@@ -56,6 +59,7 @@ final readonly class ApplicationFactory
         private UploadedFileFactoryInterface $uploadedFileFactory,
         private ServerRequestFactoryInterface $serverRequestFactory,
         private LoggerInterface $logger = new NullLogger(),
+        private ?ControllerRouteProvider $controllerRoutes = null,
     ) {
     }
 
@@ -97,9 +101,17 @@ final readonly class ApplicationFactory
 
         $kernel = new Kernel($loader);
 
+        $modules = $loader->modules();
+
         $router = new Router(
-            $loader->modules(),
+            $modules,
             $applicationRoutes,
+            $this->controllerRoutes === null
+                ? null
+                : new ControllerRouteCollection(
+                    $modules,
+                    $this->controllerRoutes,
+                ),
         );
 
         $handler = new RouterRequestHandler(

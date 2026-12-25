@@ -6,6 +6,9 @@ namespace NomadRelay\Tests\Fixtures\Application;
 
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Modules\ModuleLoaderFactory;
+use NomadRelay\Routing\Controller\ControllerDiscovery;
+use NomadRelay\Routing\Controller\ControllerResolver;
+use NomadRelay\Routing\Controller\ControllerRouteProvider;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,6 +35,10 @@ final readonly class ApplicationFactoryFixture
             $this->httpFactory,
             $this->httpFactory,
             $logger,
+            new ControllerRouteProvider(
+                new ControllerDiscovery(),
+                new ControllerResolver($container),
+            ),
         );
     }
 

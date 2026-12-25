@@ -13,6 +13,13 @@ flowchart TD
     Factory --> Loader[Resolved modules]
     Loader --> Kernel[Kernel]
     Loader --> Router[Router]
+    Factory --> Collection[Controller route collection]
+    Collection --> Provider[Controller route provider]
+    Provider --> Discovery[Controller discovery]
+    Provider --> Resolver[Controller resolver]
+    Resolver --> Container
+    Provider --> Reader[Attribute route reader]
+    Router --> Collection
     Factory --> Pipeline[HTTP pipeline]
     Pipeline --> Kernel
     Pipeline --> Router
@@ -29,7 +36,13 @@ for application code and review compatibility before upgrading.
 2. The [registry](modules.md) selects enabled definitions in registration order.
 3. The [application factory](application.md) resolves module objects and assembles the kernel and HTTP pipeline.
 4. [Middleware](http.md) assigns a request ID and boots the kernel before application middleware runs.
-5. The [router](routing.md) matches the request and calls a Symfony HttpFoundation handler. The HTTP bridge returns a PSR-7 response.
+5. The [router](routing.md) collects application routes, active module
+   routes and automatically discovered controller routes.
+6. [Controller discovery](controller-discovery.md) resolves eligible
+   controllers through the application container when required.
+7. The router matches the request and invokes the corresponding
+   Symfony HttpFoundation handler. The HTTP bridge returns a PSR-7
+   response.
 
 ## Independent tools
 
@@ -44,6 +57,7 @@ loader. [File generation](generator.md) also works outside the console.
 | Default PHP-DI assembly and PSR-11 integration | Service definitions, configuration sources and overrides |
 | Module contracts, validation and lifecycle | Module classes, registration order and activation |
 | PSR-15 pipeline and routing | HTTP entry point, request creation, response emission and routes |
+| Controller discovery and dependency resolution | Module opt-in, controller implementations and route declarations |
 | Console factory and generator | Executable scripts, commands, namespaces and destination paths |
 | Constructor injection for application services | [Storage, migrations and mapping](persistence.md) |
 

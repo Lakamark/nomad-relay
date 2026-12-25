@@ -55,6 +55,111 @@ final class FilesystemTools
     }
 
     /**
+     * Attempts to create a symbolic link to a file.
+     *
+     * Relative destinations are resolved from the directory
+     * containing the symbolic link.
+     *
+     * The original working directory is restored regardless
+     * of whether symbolic link creation succeeds.
+     *
+     * @param string $destination Absolute or relative target path.
+     * @param string $link Path of the symbolic link to create.
+     *
+     * @return bool Whether the symbolic link was created.
+     *
+     * @throws RuntimeException If the working directory cannot
+     *                          be retrieved, changed or restored.
+     */
+    public function tryCreateSymbolicLink(
+        string $destination,
+        string $link,
+    ): bool {
+        $workingDirectory = getcwd();
+
+        if ($workingDirectory === false) {
+            throw new RuntimeException(
+                'Unable to retrieve the current working directory.',
+            );
+        }
+
+        $directory = dirname($link);
+
+        if (!@chdir($directory)) {
+            throw new RuntimeException(sprintf(
+                'Unable to change the working directory to "%s".',
+                $directory,
+            ));
+        }
+
+        try {
+            return @symlink($destination, basename($link));
+        } finally {
+            if (!@chdir($workingDirectory)) {
+                throw new RuntimeException(sprintf(
+                    'Unable to restore the working directory to "%s".',
+                    $workingDirectory,
+                ));
+            }
+        }
+    }
+
+    /**
+     * Creates a Windows directory junction for filesystem tests.
+     *
+     * Both paths must originate from trusted test fixtures.
+     * The destination must reference an existing directory.
+     *
+     * @param string $destination Existing target directory.
+     * @param string $junction Path of the junction to create.
+     *
+     * @throws InvalidArgumentException If a supplied path is invalid.
+     * @throws RuntimeException If junction creation is unsupported
+     *                          or the command fails.
+     */
+    public function createWindowsJunction(
+        string $destination,
+        string $junction,
+    ): void {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            throw new RuntimeException(
+                'Windows junctions are only supported on Windows.',
+            );
+        }
+
+        foreach ([$destination, $junction] as $path) {
+            if ($path === '' || strpbrk($path, "\"%!\r\n\0") !== false) {
+                throw new InvalidArgumentException(
+                    'Invalid Windows junction path.',
+                );
+            }
+        }
+
+        if (!is_dir($destination)) {
+            throw new InvalidArgumentException(sprintf(
+                'Junction destination "%s" must be an existing directory.',
+                $destination,
+            ));
+        }
+
+        $command = sprintf(
+            'cmd.exe /d /v:off /c mklink /J "%s" "%s" 2>&1',
+            str_replace('/', '\\', $junction),
+            str_replace('/', '\\', $destination),
+        );
+
+        exec($command, $output, $exitCode);
+
+        if ($exitCode !== 0) {
+            throw new RuntimeException(sprintf(
+                'Unable to create Windows junction "%s": %s',
+                $junction,
+                implode(PHP_EOL, $output),
+            ));
+        }
+    }
+
+    /**
      * Removes a temporary directory owned by this instance.
      *
      * @param string $directory Temporary directory to remove.

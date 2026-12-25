@@ -6,7 +6,7 @@
 .DESCRIPTION
     Installs the full Git archive as a Composer ZIP distribution without
     development dependencies. Checks the archive layout and installed files.
-    The five smoke tests use fixtures from the lab directory next to this
+    The six smoke tests use fixtures from the lab directory next to this
     script, including local fixture changes. The lab is kept for inspection.
 .PARAMETER CorePath
     Core Git repository. Defaults to the parent of the scripts directory.
@@ -153,28 +153,33 @@ try {
 
     Write-Host "`nRunning consumer smoke tests..." -ForegroundColor Cyan
 
-    Write-Host "`n[1/5] Container"
+    Write-Host "`n[1/6] Container"
     Invoke-LabCommand php @('bin/test-container.php')
 
-    Write-Host "`n[2/5] Application service"
+    Write-Host "`n[2/6] Application service"
     Invoke-LabCommand php @('bin/test-service.php')
 
-    Write-Host "`n[3/5] HTTP module"
+    Write-Host "`n[3/6] HTTP module"
     Invoke-LabCommand php @('bin/test-http.php')
 
-    Write-Host "`n[4/5] Logger override"
+    Write-Host "`n[4/6] Controller discovery"
+    Invoke-LabCommand php @('bin/test-controller-discovery.php')
+
+    Write-Host "`n[5/6] Logger override"
     Invoke-LabCommand php @('bin/test-logger.php')
 
-    Write-Host "`n[5/5] Console command"
+    Write-Host "`n[6/6] Console command"
     $output = Invoke-LabCommand php @(
         'bin/console.php', 'app:greet', 'Alex'
     )
+
     $output | Write-Host
+
     if ($output -cnotcontains 'Hello Alex, welcome to NomadeHome!') {
         throw 'Unexpected console greeting.'
     }
 
-    Write-Host "`nAll 5 consumer smoke tests passed." -ForegroundColor Green
+    Write-Host "`nAll 6 consumer smoke tests passed." -ForegroundColor Green
 } finally {
     Pop-Location
 }

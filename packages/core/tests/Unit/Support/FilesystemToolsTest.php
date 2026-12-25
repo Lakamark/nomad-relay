@@ -293,18 +293,9 @@ final class FilesystemToolsTest extends TestCase
                 file_put_contents($targetFile, 'Protected'),
             );
 
-            $command = sprintf(
-                'cmd.exe /c mklink /J "%s" "%s" 2>&1',
-                $junction,
-                $targetDirectory,
-            );
-
-            exec($command, $output, $exitCode);
-
-            $this->assertSame(
-                0,
-                $exitCode,
-                implode(PHP_EOL, $output),
+            $this->filesystem->createWindowsJunction(
+                destination: $targetDirectory,
+                junction: $junction,
             );
 
             $this->assertNotFalse(readlink($junction));
@@ -329,5 +320,42 @@ final class FilesystemToolsTest extends TestCase
 
             $otherFilesystem->cleanup();
         }
+    }
+
+    /**
+     * @throws RandomException
+     */
+    public function testCreatesSymbolicLinkWithRelativeTarget(): void
+    {
+        $directory = $this->filesystem->createTemporaryDirectory();
+
+        $target = $directory . DIRECTORY_SEPARATOR . 'target.php';
+        $link = $directory . DIRECTORY_SEPARATOR . 'link.php';
+
+        $this->assertTrue(touch($target));
+
+        $workingDirectory = getcwd();
+
+        $this->assertNotFalse($workingDirectory);
+
+        $created = $this->filesystem->tryCreateSymbolicLink(
+            destination: 'target.php',
+            link: $link,
+        );
+
+        $this->assertSame($workingDirectory, getcwd());
+
+        if (!$created) {
+            $this->markTestSkipped(
+                'Symbolic link creation is not available.',
+            );
+        }
+
+        $this->assertTrue(is_link($link));
+
+        $this->assertSame(
+            realpath($target),
+            realpath($link),
+        );
     }
 }
