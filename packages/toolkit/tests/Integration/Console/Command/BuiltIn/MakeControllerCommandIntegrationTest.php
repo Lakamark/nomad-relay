@@ -13,6 +13,7 @@ use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Toolkit\Console\Wizard\ControllerWizard;
 use NomadRelay\Toolkit\Console\Wizard\ModuleWizard;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -30,21 +31,25 @@ final class MakeControllerCommandIntegrationTest extends GeneratorIntegrationTes
             new MakeModuleCommand($modules, $root, $namespace),
             new MakeControllerCommand($wizard, $root, $namespace),
         ]);
+
         $this->assertTrue($app->has('make:controller'));
+
         $tester = $this->console->createApplicationTester($app);
-        $this->assertSame(2, $tester->run([
+        $this->assertSame(Command::INVALID, $tester->run([
             'command' => 'make:controller',
             'name' => 'Forecast',
             '--module' => 'Weather',
             '--no-interaction' => true,
         ]));
+
         $this->assertDirectoryDoesNotExist("$root/Weather");
-        $this->assertSame(0, $tester->run([
+        $this->assertSame(Command::SUCCESS, $tester->run([
             'command' => 'make:module',
             'name' => 'Weather',
             '--http' => true,
             '--attributes' => true,
         ]));
+
         $dir = "$root/Weather";
         $parent = "$dir/WeatherModule.php";
         $original = file_get_contents($parent);
@@ -53,29 +58,40 @@ final class MakeControllerCommandIntegrationTest extends GeneratorIntegrationTes
         require_once $parent;
         $container = new ContainerFactory()->create();
         foreach (['Forecast', 'History'] as $name) {
-            $this->assertSame(0, $tester->run([
+            $this->assertSame(Command::SUCCESS, $tester->run([
                 'command' => 'make:controller',
                 'name' => $name,
                 '--module' => 'Weather',
                 '--attributes' => true,
             ]));
+
             require_once "$dir/Controller/{$name}Controller.php";
+
             $class = $namespace . '\\Weather\\Controller\\' . $name . 'Controller';
+
             $this->assertTrue(class_exists($class, false));
+
             $controller = $container->get($class);
+
             $this->assertIsObject($controller);
             $this->assertSame($class, $controller::class);
+
             $routes = [...AttributeRouteReader::read($controller)];
+
             $this->assertCount(1, $routes);
+
             $path = '/api/weather/' . strtolower($name);
+
             $this->assertSame($path, $routes[0]->path);
             $this->assertSame('weather.' . strtolower($name) . '.index', $routes[0]->name);
             $response = ($routes[0]->handler)(Request::create($path));
+
             $this->assertInstanceOf(JsonResponse::class, $response);
             $this->assertSame('[]', $response->getContent());
         }
 
         $this->assertSame($original, file_get_contents($parent));
+
         $module = $container->get($namespace . '\\Weather\\WeatherModule');
         $this->assertInstanceOf(AbstractHttpModule::class, $module);
         $this->assertSame(['/api/weather'], array_column([...$module->routes()], 'path'));
