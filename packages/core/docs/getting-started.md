@@ -21,7 +21,7 @@ Create an empty directory named `dashboard`. Save this as
 Run these commands from `dashboard`.
 
 ```sh
-composer require lakamark/nomad-relay-core:0.1.0-alpha.4
+composer require lakamark/nomad-relay-core:0.1.0-alpha.5
 composer check-platform-reqs --no-dev
 ```
 
