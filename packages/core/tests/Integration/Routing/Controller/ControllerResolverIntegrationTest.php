@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Integration\Routing;
+namespace NomadRelay\Tests\Integration\Routing\Controller;
 
-use NomadRelay\Routing\ControllerResolver;
 use NomadRelay\Exception\Routing\InvalidControllerException;
+use NomadRelay\Routing\Controller\ControllerResolver;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\ForecastController;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\HistoryController;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Service\WeatherService;

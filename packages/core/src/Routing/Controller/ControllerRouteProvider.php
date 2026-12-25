@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Routing;
+namespace NomadRelay\Routing\Controller;
 
 use NomadRelay\Exception\Routing\InvalidControllerException;
 use NomadRelay\Exception\Routing\InvalidRouteHandlerException;
+use NomadRelay\Routing\AttributeRouteReader;
+use NomadRelay\Routing\RouteDefinition;
 use Psr\Container\ContainerExceptionInterface;
 use ReflectionException;
 

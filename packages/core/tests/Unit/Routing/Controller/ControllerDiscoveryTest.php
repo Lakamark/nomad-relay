@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Unit\Routing;
+namespace NomadRelay\Tests\Unit\Routing\Controller;
 
-use NomadRelay\Routing\ControllerDiscovery;
+use NomadRelay\Routing\Controller\ControllerDiscovery;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\ForecastController;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\HistoryController;
@@ -117,7 +117,7 @@ final class ControllerDiscoveryTest extends TestBase
     ): void {
         $directory = $root . '/Controller';
 
-        $fixture = dirname(__DIR__, 2)
+        $fixture = dirname(__DIR__, 3)
             . '/Fixtures/Modules/Weather/Controller/ForecastController.php';
 
         $this->assertFileExists($fixture);

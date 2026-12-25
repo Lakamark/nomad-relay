@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Routing;
+namespace NomadRelay\Routing\Controller;
 
 use DirectoryIterator;
 use ReflectionClass;

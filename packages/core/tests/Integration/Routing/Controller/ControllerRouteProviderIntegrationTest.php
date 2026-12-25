@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Integration\Routing;
+namespace NomadRelay\Tests\Integration\Routing\Controller;
 
-use NomadRelay\Routing\ControllerDiscovery;
-use NomadRelay\Routing\ControllerResolver;
-use NomadRelay\Routing\ControllerRouteProvider;
+use NomadRelay\Routing\Controller\ControllerDiscovery;
+use NomadRelay\Routing\Controller\ControllerResolver;
+use NomadRelay\Routing\Controller\ControllerRouteProvider;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Service\WeatherService;
 use NomadRelay\Tests\Fixtures\Modules\Weather\WeatherModule;
 use NomadRelay\Tests\Support\TestBase;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Unit\Routing;
+namespace NomadRelay\Tests\Unit\Routing\Controller;
 
-use NomadRelay\Routing\ControllerResolver;
+use NomadRelay\Routing\Controller\ControllerResolver;
 use NomadRelay\Tests\Fixtures\Container\TestNotFoundException;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Controller\ForecastController;
 use NomadRelay\Tests\Support\TestBase;
