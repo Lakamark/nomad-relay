@@ -10,64 +10,55 @@ use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
 use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionClass;
+use ReflectionFunction;
 
 /**
  * Tests dependency injection for generated HTTP modules.
  *
- * Verifies that generated modules receive the controller
- * instance resolved by the Core dependency injection container.
+ * Verifies that explicit and automatically discovered routes
+ * use the controller instance resolved by the Core container.
  */
 final class ModuleDependencyInjectionTest extends GeneratorIntegrationTestCase
 {
     use HttpTestTrait;
 
     /**
-     * Verifies controller injection for each routing strategy.
+     * Verifies that the route handler is bound to the controller
+     * instance resolved by the dependency injection container.
      *
      * @param class-string<ModuleInterface> $expectedModuleType
      */
     #[DataProvider('httpModuleProvider')]
-    public function testModuleReceivesControllerFromContainer(
+    public function testRouteHandlerUsesControllerResolvedByContainer(
         string $name,
         bool $attributes,
         string $expectedModuleType,
     ): void {
-        $this->generateAndLoadHttpModule(
+        $generated = $this->generateAndLoadHttpModule(
             name: $name,
             attributes: $attributes,
         );
 
-        $moduleClass = sprintf(
-            'NomadRelayGenerated\\Http\\%s\\%sModule',
-            $name,
-            $name,
-        );
-
-        $controllerClass = sprintf(
-            'NomadRelayGenerated\\Http\\%s\\Controller\\%sController',
-            $name,
-            $name,
-        );
-
         $container = new ContainerFactory()->create();
 
-        $module = $container->get($moduleClass);
-        $controller = $container->get($controllerClass);
+        $module = $container->get($generated['module']);
+        $controller = $container->get($generated['controller']);
 
         $this->assertInstanceOf($expectedModuleType, $module);
         $this->assertIsObject($controller);
-        $this->assertSame($controllerClass, $controller::class);
+        $this->assertSame($generated['controller'], $controller::class);
 
-        $reflection = new ReflectionClass($module);
+        $router = $this->createModuleRouter($container, $module);
 
-        $this->assertTrue($reflection->hasProperty('controller'));
+        $routes = $router->routes();
 
-        $property = $reflection->getProperty('controller');
+        $this->assertCount(1, $routes);
+
+        $handler = new ReflectionFunction($routes[0]->handler);
 
         $this->assertSame(
             $controller,
-            $property->getValue($module),
+            $handler->getClosureThis(),
         );
     }
 

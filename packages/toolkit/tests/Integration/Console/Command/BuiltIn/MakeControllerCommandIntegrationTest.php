@@ -13,6 +13,7 @@ use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Toolkit\Console\Wizard\ControllerWizard;
 use NomadRelay\Toolkit\Console\Wizard\ModuleWizard;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,8 +21,13 @@ use Symfony\Component\HttpFoundation\Request;
 /** Exercises console registration, bundled templates, PHP-DI and actual Core route discovery. */
 final class MakeControllerCommandIntegrationTest extends GeneratorIntegrationTestCase
 {
-    /** Additional controllers expose readable attributes without changing the module's provider. */
-    public function testAdditionalRoutesRequireExplicitRegistration(): void
+    use HttpTestTrait;
+
+    /**
+     * Verifies that additional controllers are automatically discovered
+     * without modifying the existing HTTP module.
+     */
+    public function testAutomaticallyDiscoversAdditionalControllerRoutes(): void
     {
         $root = $this->filesystem->createTemporaryDirectory();
         $namespace = 'GeneratedToolkitConsole';
@@ -92,7 +98,32 @@ final class MakeControllerCommandIntegrationTest extends GeneratorIntegrationTes
         $this->assertSame($original, file_get_contents($parent));
 
         $module = $container->get($namespace . '\\Weather\\WeatherModule');
+
         $this->assertInstanceOf(AbstractHttpModule::class, $module);
-        $this->assertSame(['/api/weather'], array_column([...$module->routes()], 'path'));
+        $this->assertSame([], [...$module->routes()]);
+
+        $router = $this->createModuleRouter($container, $module);
+
+        $routes = $router->routes();
+
+        $this->assertCount(3, $routes);
+
+        $this->assertEqualsCanonicalizing(
+            [
+                '/api/weather',
+                '/api/weather/forecast',
+                '/api/weather/history',
+            ],
+            array_column($routes, 'path'),
+        );
+
+        $this->assertEqualsCanonicalizing(
+            [
+                'weather.index',
+                'weather.forecast.index',
+                'weather.history.index',
+            ],
+            array_column($routes, 'name'),
+        );
     }
 }

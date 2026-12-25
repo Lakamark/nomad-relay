@@ -4,40 +4,19 @@ declare(strict_types=1);
 
 namespace {{ namespace }};
 
-use {{ namespace }}\Controller\{{ moduleName }}Controller;
+use NomadRelay\Attribute\Routing\DiscoverControllers;
 use NomadRelay\Modules\AbstractHttpModule;
-use NomadRelay\Routing\AttributeRouteReader;
-use NomadRelay\Routing\RouteDefinition;
 
 /**
  * Provides the HTTP entry point for the {{ moduleName }} module.
  *
- * Discovers attribute-based routes declared on both the module
- * and its injected controller.
+ * Controllers are discovered automatically through the
+ * application's dependency injection container.
  *
  * Override load() when the module requires initialization
  * during the application boot process.
  */
+#[DiscoverControllers]
 final class {{ className }} extends AbstractHttpModule
 {
-    /**
-     * Creates the module with its HTTP controller.
-     *
-     * @param {{ moduleName }}Controller $controller HTTP request handler.
-     */
-    public function __construct(
-        private readonly {{ moduleName }}Controller $controller,
-    ) {
-    }
-
-    /**
-     * Discovers routes declared on the module and its controller.
-     *
-     * @return iterable<RouteDefinition>
-    */
-    public function routes(): iterable
-    {
-        yield from parent::routes();
-        yield from AttributeRouteReader::read($this->controller);
-    }
 }

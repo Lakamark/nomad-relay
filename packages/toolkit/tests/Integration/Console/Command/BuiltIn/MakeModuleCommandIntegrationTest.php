@@ -10,12 +10,15 @@ use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use Random\RandomException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Filesystem\Path;
 
 final class MakeModuleCommandIntegrationTest extends GeneratorIntegrationTestCase
 {
+    use HttpTestTrait;
+
     /**
      * @throws RandomException
      */
@@ -151,7 +154,11 @@ final class MakeModuleCommandIntegrationTest extends GeneratorIntegrationTestCas
 
         $module->load();
 
-        $routes = [...$module->routes()];
+        $this->assertSame([], [...$module->routes()]);
+
+        $router = $this->createModuleRouter($container, $module);
+
+        $routes = $router->routes();
 
         $this->assertCount(1, $routes);
         $this->assertInstanceOf(RouteDefinition::class, $routes[0]);
