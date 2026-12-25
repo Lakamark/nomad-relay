@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Unit\Routing;
 
-use LogicException;
-use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Contracts\Routing\RouteRegistrationsProviderInterface;
 use NomadRelay\Exception\Routing\ConflictingRouteException;
 use NomadRelay\Exception\Routing\DuplicateRouteNameException;
@@ -15,6 +13,7 @@ use NomadRelay\Routing\RouteOrigin;
 use NomadRelay\Routing\RouteOriginType;
 use NomadRelay\Routing\Router;
 use NomadRelay\Routing\RouteRegistration;
+use NomadRelay\Tests\Fixtures\Modules\FailingRouteRegistrationsModule;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRouteRegistrationsModule;
 use NomadRelay\Tests\Fixtures\Modules\TestRoutingModule;
@@ -953,33 +952,7 @@ final class RouterTest extends TestBase
             body: 'Weather',
         );
 
-        $module = new class ($route) implements
-            ModuleInterface,
-            RouteRegistrationsProviderInterface
-        {
-            public function __construct(
-                private readonly RouteDefinition $route,
-            ) {
-            }
-
-            public function load(): void
-            {
-            }
-
-            /** @return iterable<RouteDefinition> */
-            public function routes(): iterable
-            {
-                yield $this->route;
-            }
-
-            /** @return iterable<RouteRegistration> */
-            public function registrations(): iterable
-            {
-                throw new LogicException(
-                    'Diagnostic metadata must not be requested during normal routing.',
-                );
-            }
-        };
+        $module = new FailingRouteRegistrationsModule($route);
 
         $router = new Router(modules: [$module]);
 

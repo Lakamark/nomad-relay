@@ -7,6 +7,8 @@ namespace NomadRelay\Tests\Unit\Diagnostic;
 use NomadRelay\Contracts\Diagnostic\DiagnosticInterface;
 use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Diagnostic\DiagnosticSeverity;
+use NomadRelay\Tests\Fixtures\Diagnostic\EmptyDiagnostic;
+use NomadRelay\Tests\Fixtures\Diagnostic\LazyDiagnostic;
 use NomadRelay\Tests\Fixtures\Diagnostic\WeatherDiagnostic;
 use NomadRelay\Tests\Fixtures\Modules\Weather\Service\WeatherService;
 use PHPUnit\Framework\TestCase;
@@ -74,54 +76,20 @@ final class DiagnosticInterfaceTest extends TestCase
      */
     public function testAllowsEmptyDiagnosticResults(): void
     {
-        $diagnostic = new class implements DiagnosticInterface {
-            /**
-             * Provides no results when inspection is not applicable.
-             *
-             * @return iterable<DiagnosticResult>
-             */
-            public function inspect(): iterable
-            {
-                return [];
-            }
-        };
-
-        $results = $this->inspectDiagnostic($diagnostic);
+        $results = $this->inspectDiagnostic(
+            new EmptyDiagnostic(),
+        );
 
         $this->assertSame([], $results);
     }
 
     /**
-     * Verifies that a generator-based diagnostic can defer
-     * expensive inspections until their results are requested.
+     * Verifies that inspections are performed lazily
+     * when diagnostic results are requested.
      */
     public function testSupportsLazyDiagnosticInspection(): void
     {
-        $diagnostic = new class implements DiagnosticInterface {
-            public int $inspections = 0;
-
-            /**
-             * Simulates two independent diagnostic inspections.
-             *
-             * @return iterable<DiagnosticResult>
-             */
-            public function inspect(): iterable
-            {
-                ++$this->inspections;
-
-                yield DiagnosticResult::success(
-                    code: 'weather.configuration.valid',
-                    message: 'Weather configuration is valid.',
-                );
-
-                ++$this->inspections;
-
-                yield DiagnosticResult::warning(
-                    code: 'weather.cache.expired',
-                    message: 'Weather cache has expired.',
-                );
-            }
-        };
+        $diagnostic = new LazyDiagnostic();
 
         $results = $diagnostic->inspect();
 
