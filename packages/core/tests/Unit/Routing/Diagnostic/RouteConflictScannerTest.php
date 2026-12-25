@@ -8,6 +8,9 @@ use Generator;
 use LogicException;
 use NomadRelay\Routing\Diagnostic\RouteConflictScanner;
 use NomadRelay\Routing\Diagnostic\RouteConflictType;
+use NomadRelay\Routing\RouteOrigin;
+use NomadRelay\Routing\RouteRegistration;
+use NomadRelay\Tests\Fixtures\Modules\Weather\WeatherModule;
 use NomadRelay\Tests\Support\TestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -116,5 +119,145 @@ final class RouteConflictScannerTest extends TestBase
         }
 
         $this->fail('Expected a duplicate route name conflict.');
+    }
+
+    /**
+     * Verifies that independent registration origins are preserved
+     * when the same route definition is registered multiple times.
+     */
+    public function testPreservesRegistrationOrigins(): void
+    {
+        $definition = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/api/weather',
+            body: '',
+        );
+
+        $applicationOrigin = RouteOrigin::application();
+
+        $moduleOrigin = RouteOrigin::module(
+            WeatherModule::class,
+        );
+
+        $registrations = [
+            new RouteRegistration(
+                definition: $definition,
+                origin: $applicationOrigin,
+            ),
+            new RouteRegistration(
+                definition: $definition,
+                origin: $moduleOrigin,
+            ),
+        ];
+
+        $conflicts = iterator_to_array(
+            RouteConflictScanner::scan($registrations),
+            false,
+        );
+
+        $this->assertCount(2, $conflicts);
+
+        $this->assertSame(
+            RouteConflictType::DuplicateName,
+            $conflicts[0]->type,
+        );
+
+        $this->assertSame(
+            RouteConflictType::MethodOverlap,
+            $conflicts[1]->type,
+        );
+
+        foreach ($conflicts as $conflict) {
+            $this->assertSame($definition, $conflict->first);
+            $this->assertSame($definition, $conflict->second);
+
+            $this->assertSame(
+                $applicationOrigin,
+                $conflict->firstOrigin,
+            );
+
+            $this->assertSame(
+                $moduleOrigin,
+                $conflict->secondOrigin,
+            );
+        }
+    }
+
+    /**
+     * Verifies that a standalone definition can conflict
+     * with a registration carrying origin metadata.
+     */
+    public function testPreservesOnlySecondRegistrationOrigin(): void
+    {
+        $first = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/weather',
+            body: '',
+        );
+
+        $second = $this->tools->createStaticRoute(
+            name: 'forecast.index',
+            path: '/weather',
+            body: '',
+        );
+
+        $origin = RouteOrigin::module(WeatherModule::class);
+
+        $conflicts = iterator_to_array(
+            RouteConflictScanner::scan([
+                $first,
+                new RouteRegistration($second, $origin),
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $conflicts);
+
+        $conflict = $conflicts[0];
+
+        $this->assertSame(RouteConflictType::MethodOverlap, $conflict->type);
+        $this->assertSame($first, $conflict->first);
+        $this->assertSame($second, $conflict->second);
+        $this->assertNull($conflict->firstOrigin);
+        $this->assertSame($origin, $conflict->secondOrigin);
+    }
+
+    /**
+     * Verifies that registration metadata is preserved
+     * when the conflicting route has no origin.
+     */
+    public function testPreservesOnlyFirstRegistrationOrigin(): void
+    {
+        $first = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/weather',
+            body: '',
+        );
+
+        $second = $this->tools->createStaticRoute(
+            name: 'weather.index',
+            path: '/forecast',
+            body: '',
+        );
+
+        $origin = RouteOrigin::application();
+
+        $conflicts = iterator_to_array(
+            RouteConflictScanner::scan([
+                new RouteRegistration($first, $origin),
+                $second,
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $conflicts);
+
+        $conflict = $conflicts[0];
+
+        $this->assertSame(RouteConflictType::DuplicateName, $conflict->type);
+        $this->assertSame($first, $conflict->first);
+        $this->assertSame($second, $conflict->second);
+        $this->assertSame($origin, $conflict->firstOrigin);
+        $this->assertNull($conflict->secondOrigin);
     }
 }
