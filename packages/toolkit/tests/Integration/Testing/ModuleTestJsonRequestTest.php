@@ -185,6 +185,47 @@ final class ModuleTestJsonRequestTest extends TestBase
     }
 
     /**
+     * Verifies that JSON convenience methods preserve query
+     * parameters alongside the encoded request payload.
+     */
+    #[DataProvider('jsonMethodProvider')]
+    public function testJsonMethodsForwardQueryParameters(
+        string $shortcut,
+        string $expectedMethod,
+    ): void {
+        $application = $this->createGreetingApplication();
+
+        $response = $application->{$shortcut}(
+            uri: '/api/greeting/composition',
+            data: [
+                'active' => true,
+            ],
+            query: [
+                'location' => 'Montréal',
+                'page' => 2,
+            ],
+        );
+
+        $this->assertInstanceOf(ResponseInterface::class, $response);
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            json_encode(
+                [
+                    'method' => $expectedMethod,
+                    'query' => [
+                        'location' => 'Montréal',
+                        'page' => '2',
+                    ],
+                    'content' => '{"active":true}',
+                ],
+                JSON_THROW_ON_ERROR,
+            ),
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
      * Provides JSON convenience methods and their expected HTTP verbs.
      *
      * @return iterable<string, array{string, string}>

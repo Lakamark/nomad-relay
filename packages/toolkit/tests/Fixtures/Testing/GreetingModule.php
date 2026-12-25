@@ -98,4 +98,33 @@ final class GreetingModule extends AbstractHttpModule
             'client' => $request->headers->get('X-Client-Name'),
         ]);
     }
+
+    /**
+     * Returns all query parameters received by the HTTP handler.
+     */
+    #[Route('greeting.query', '/api/greeting/query', ['GET'])]
+    public function query(Request $request): JsonResponse
+    {
+        return new JsonResponse([
+            'query' => $request->query->all(),
+        ]);
+    }
+
+    /**
+     * Returns the HTTP method, query parameters and raw request
+     * content for request composition tests.
+     */
+    #[Route(
+        'greeting.composition',
+        '/api/greeting/composition',
+        ['POST', 'PUT', 'PATCH', 'DELETE'],
+    )]
+    public function composition(Request $request): JsonResponse
+    {
+        return new JsonResponse([
+            'method' => $request->getMethod(),
+            'query' => $request->query->all(),
+            'content' => $request->getContent(),
+        ]);
+    }
 }
