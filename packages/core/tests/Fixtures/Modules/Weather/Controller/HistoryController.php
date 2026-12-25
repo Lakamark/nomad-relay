@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Fixtures\Modules\Weather\Controller;
 
 use NomadRelay\Attribute\Routing\Route;
+use NomadRelay\Tests\Fixtures\Modules\Weather\Service\WeatherService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
-/**
- * Provides a secondary attributed controller for
- * controller discovery and routing integration tests.
- */
-final class HistoryController
+final readonly class HistoryController
 {
-    /**
-     * Returns the weather history endpoint response.
-     */
+    public function __construct(
+        private WeatherService $weatherService,
+    ) {
+    }
+
+    public function weatherService(): WeatherService
+    {
+        return $this->weatherService;
+    }
+
     #[Route(
         name: 'weather.history.index',
         path: '/api/weather/history',
@@ -24,6 +28,8 @@ final class HistoryController
     )]
     public function index(Request $request): JsonResponse
     {
-        return new JsonResponse([]);
+        return new JsonResponse([
+            'location' => $this->weatherService->location,
+        ]);
     }
 }
