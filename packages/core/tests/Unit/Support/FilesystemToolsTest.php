@@ -293,18 +293,9 @@ final class FilesystemToolsTest extends TestCase
                 file_put_contents($targetFile, 'Protected'),
             );
 
-            $command = sprintf(
-                'cmd.exe /c mklink /J "%s" "%s" 2>&1',
-                $junction,
-                $targetDirectory,
-            );
-
-            exec($command, $output, $exitCode);
-
-            $this->assertSame(
-                0,
-                $exitCode,
-                implode(PHP_EOL, $output),
+            $this->filesystem->createWindowsJunction(
+                destination: $targetDirectory,
+                junction: $junction,
             );
 
             $this->assertNotFalse(readlink($junction));

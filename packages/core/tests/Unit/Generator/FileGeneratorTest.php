@@ -473,18 +473,9 @@ final class FileGeneratorTest extends TestBase
         );
 
         try {
-            $command = sprintf(
-                'cmd.exe /c mklink /J "%s" "%s" 2>&1',
-                $junction,
-                $target,
-            );
-
-            exec($command, $output, $exitCode);
-
-            $this->assertSame(
-                0,
-                $exitCode,
-                implode(PHP_EOL, $output),
+            $this->createWindowsJunction(
+                destination: $target,
+                junction: $junction,
             );
 
             $this->assertNotFalse(readlink($junction));

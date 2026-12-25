@@ -71,4 +71,29 @@ abstract class TestBase extends TestCase
             );
         }
     }
+
+    /**
+     * Creates a Windows directory junction for filesystem tests.
+     *
+     * Skips the current test when the operating system
+     * does not support Windows junctions.
+     *
+     * @param string $destination Existing target directory.
+     * @param string $junction Path of the junction to create.
+     */
+    protected function createWindowsJunction(
+        string $destination,
+        string $junction,
+    ): void {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $this->markTestSkipped(
+                'Windows junctions are only available on Windows.',
+            );
+        }
+
+        $this->tools->filesystem()->createWindowsJunction(
+            destination: $destination,
+            junction: $junction,
+        );
+    }
 }

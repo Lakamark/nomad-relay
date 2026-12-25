@@ -105,6 +105,61 @@ final class FilesystemTools
     }
 
     /**
+     * Creates a Windows directory junction for filesystem tests.
+     *
+     * Both paths must originate from trusted test fixtures.
+     * The destination must reference an existing directory.
+     *
+     * @param string $destination Existing target directory.
+     * @param string $junction Path of the junction to create.
+     *
+     * @throws InvalidArgumentException If a supplied path is invalid.
+     * @throws RuntimeException If junction creation is unsupported
+     *                          or the command fails.
+     */
+    public function createWindowsJunction(
+        string $destination,
+        string $junction,
+    ): void {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            throw new RuntimeException(
+                'Windows junctions are only supported on Windows.',
+            );
+        }
+
+        foreach ([$destination, $junction] as $path) {
+            if ($path === '' || strpbrk($path, "\"%!\r\n\0") !== false) {
+                throw new InvalidArgumentException(
+                    'Invalid Windows junction path.',
+                );
+            }
+        }
+
+        if (!is_dir($destination)) {
+            throw new InvalidArgumentException(sprintf(
+                'Junction destination "%s" must be an existing directory.',
+                $destination,
+            ));
+        }
+
+        $command = sprintf(
+            'cmd.exe /d /v:off /c mklink /J "%s" "%s" 2>&1',
+            str_replace('/', '\\', $junction),
+            str_replace('/', '\\', $destination),
+        );
+
+        exec($command, $output, $exitCode);
+
+        if ($exitCode !== 0) {
+            throw new RuntimeException(sprintf(
+                'Unable to create Windows junction "%s": %s',
+                $junction,
+                implode(PHP_EOL, $output),
+            ));
+        }
+    }
+
+    /**
      * Removes a temporary directory owned by this instance.
      *
      * @param string $directory Temporary directory to remove.
