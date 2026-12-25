@@ -32,12 +32,13 @@ final readonly class Router
 {
     /**
      * @param list<ModuleInterface> $modules Active modules in boot order.
-     * @param list<RouteDefinition> $applicationRoutes Routes declared
-     *                                                  by the application.
+     * @param list<RouteDefinition> $applicationRoutes Application routes.
+     * @param RoutesProviderInterface|null $controllerRoutes Additional controller routes.
      */
     public function __construct(
         private array $modules,
         private array $applicationRoutes = [],
+        private ?RoutesProviderInterface $controllerRoutes = null,
     ) {
     }
 
@@ -159,8 +160,11 @@ final readonly class Router
     }
 
     /**
-     * Yields application routes first, followed by module
-     * routes in their configured boot order.
+     * Yields application routes, active module routes and
+     * automatically discovered controller routes.
+     *
+     * Preserves the application and module registration order
+     * before appending discovered controller routes.
      *
      * @return iterable<RouteDefinition>
      */
@@ -172,6 +176,10 @@ final readonly class Router
             if ($module instanceof RoutesProviderInterface) {
                 yield from $module->routes();
             }
+        }
+
+        if ($this->controllerRoutes !== null) {
+            yield from $this->controllerRoutes->routes();
         }
     }
 

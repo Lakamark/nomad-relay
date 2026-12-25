@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Container;
 
 use NomadRelay\Application\ApplicationFactory;
+use NomadRelay\Routing\Controller\ControllerRouteProvider;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
@@ -48,7 +49,11 @@ final readonly class CoreServiceDefinitions
 
             // PHP-DI skips optional constructor parameters during autowiring.
             ApplicationFactory::class => autowire()
-                ->constructorParameter('logger', get(LoggerInterface::class)),
+                ->constructorParameter('logger', get(LoggerInterface::class))
+                ->constructorParameter(
+                    'controllerRoutes',
+                    get(ControllerRouteProvider::class),
+                ),
         ];
     }
 }
