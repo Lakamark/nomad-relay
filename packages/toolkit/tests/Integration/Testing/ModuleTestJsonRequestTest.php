@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace NomadRelay\Toolkit\Tests\Integration\Testing;
+
+use JsonException;
+use NomadRelay\Toolkit\Testing\ModuleTestApplication;
+use NomadRelay\Toolkit\Tests\Fixtures\Testing\GreetingModule;
+use NomadRelay\Toolkit\Tests\Support\TestBase;
+
+/**
+ * Tests JSON encoding, header overrides and invalid payloads.
+ */
+final class ModuleTestJsonRequestTest extends TestBase
+{
+    /**
+     * Verifies that JSON requests encode their payload and
+     * automatically provide the appropriate HTTP headers.
+     */
+    public function testDispatchesJsonRequest(): void
+    {
+        $application = ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
+            ],
+        );
+
+        $response = $application->requestJson(
+            method: 'POST',
+            uri: '/api/greeting/json',
+            data: [
+                'location' => 'Montréal',
+                'temperature' => -12,
+                'active' => true,
+            ],
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            <<<'JSON'
+            {
+                "data": {
+                    "location": "Montréal",
+                    "temperature": -12,
+                    "active": true
+                },
+                "contentType": "application/json",
+                "accept": "application/json",
+                "client": null
+            }
+            JSON,
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
+     * Verifies that custom headers are preserved alongside
+     * the default JSON headers.
+     * @throws JsonException
+     */
+    public function testPreservesCustomJsonRequestHeaders(): void
+    {
+        $application = ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
+            ],
+        );
+
+        $response = $application->requestJson(
+            method: 'POST',
+            uri: '/api/greeting/json',
+            data: ['active' => true],
+            headers: [
+                'X-Client-Name' => 'NomadeHome',
+            ],
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            <<<'JSON'
+            {
+                "data": {"active": true},
+                "contentType": "application/json",
+                "accept": "application/json",
+                "client": "NomadeHome"
+            }
+            JSON,
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
+     * Verifies that explicitly supplied headers override
+     * JSON defaults regardless of header name casing.
+     */
+    public function testOverridesDefaultJsonHeadersCaseInsensitively(): void
+    {
+        $application = ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
+            ],
+        );
+
+        $response = $application->requestJson(
+            method: 'POST',
+            uri: '/api/greeting/json',
+            data: ['active' => true],
+            headers: [
+                'content-type' => 'application/vnd.api+json',
+                'accept' => 'application/problem+json',
+            ],
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        $this->assertJsonStringEqualsJsonString(
+            <<<'JSON'
+            {
+                "data": {"active": true},
+                "contentType": "application/vnd.api+json",
+                "accept": "application/problem+json",
+                "client": null
+            }
+            JSON,
+            (string) $response->getBody(),
+        );
+    }
+
+    /**
+     * Verifies that invalid JSON payloads produce an encoding
+     * exception before the request is dispatched.
+     */
+    public function testRejectsInvalidJsonPayload(): void
+    {
+        $application = ModuleTestApplication::create(
+            modules: [
+                'app.greeting' => GreetingModule::class,
+            ],
+        );
+
+        $this->expectException(JsonException::class);
+
+        $application->requestJson(
+            method: 'POST',
+            uri: '/api/greeting/json',
+            data: [
+                'temperature' => NAN,
+            ],
+        );
+    }
+}
