@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Unit\Console\Command\BuiltIn;
 
-use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
 use NomadRelay\Toolkit\Tests\Support\TestBase;
 use Random\RandomException;
 use Symfony\Component\Console\Command\Command;

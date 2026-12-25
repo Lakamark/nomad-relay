@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Generator;
+namespace NomadRelay\Toolkit\Generator\Module;
 
 use Countable;
 use IteratorAggregate;
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
+use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 use Traversable;
 
 /**

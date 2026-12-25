@@ -1,4 +1,4 @@
-# Generate a Community module
+# Community module and controller generation
 
 The module generation subsystem creates standard and HTTP
 Community modules from Twig templates.
@@ -28,7 +28,7 @@ shipped in the installed Toolkit package.
 declare(strict_types=1);
 
 use NomadRelay\Generator\FileGenerator;
-use NomadRelay\Toolkit\Generator\ModuleGenerator;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -113,11 +113,11 @@ flowchart TD
     C --> D[Render Twig templates]
     D --> E[GeneratedFile collection]
     E --> F[ModuleGenerationResult]
-    F --> G{Dry run}
-    G -->|Yes| H[Return preview]
-    G -->|No| I[GeneratedFileWriter]
+    F --> I[GeneratedFileWriter]
     I --> J[Validate destinations]
-    J --> K[Core FileGenerator]
+    J --> G{Dry run}
+    G -->|Yes| H[Return preview]
+    G -->|No| K[Core FileGenerator]
     K --> L[Return generation result]
 ```
 
@@ -131,7 +131,7 @@ from writing any files for that operation.
 describes a single generation request.
 
 ```php
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 
 $options = new ModuleGenerationOptions(
     dryRun: false,
@@ -159,7 +159,7 @@ Use `generateFiles()` when the caller needs access to every
 generated file.
 
 ```php
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 
 $result = $generator->generateFiles(
     name: 'Weather',
@@ -211,7 +211,7 @@ Use `generateFiles()` to inspect the complete result.
 file.
 
 ```php
-use NomadRelay\Toolkit\Generator\GeneratedFile;
+use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 
 $file = new GeneratedFile(
     path: '/project/src/Modules/Weather/WeatherModule.php',
@@ -265,7 +265,7 @@ by `GeneratedFileWriter`.
 ## Preview generation
 
 Dry-run generation validates arguments and renders templates
-without invoking the file writer.
+and checks destination availability without writing files.
 
 ```php
 $result = $generator->generateFiles(
@@ -287,8 +287,8 @@ foreach ($result->paths() as $path) {
 Preview results expose the same file paths and rendered
 contents as a corresponding generation request.
 
-A preview does not verify destination availability,
-filesystem permissions or writer-level path collisions.
+A preview checks for duplicate and occupied destinations.
+It cannot guarantee write permissions or prevent later filesystem changes.
 
 ## Template selection
 
@@ -444,3 +444,27 @@ The generator leaves Composer configuration, module activation and
 database schemas to the application.
 
 [Toolkit architecture](README.md)
+
+## Shared generation lifecycle
+
+`AbstractGenerator` keeps Twig and the batch writer private.
+Concrete readonly generators use the shared argument validator and
+the final protected methods `renderFile()` and `writeFiles()`.
+Each `GenerationContextInterface` implementation provides `template()`,
+`destination()` and `variables()` without touching the filesystem.
+
+`ModuleGenerationContext` selects the standard, HTTP or attribute module
+template. `ControllerGenerationContext` supplies the namespace, class name,
+attribute flag, route name and path. The primary controller uses the lowercase
+module segment alone. Additional controllers append their own lowercase
+segment. Both use the same Twig template.
+
+`ControllerGenerator::generate()` requires an existing module file.
+`ControllerWizard` checks the validated target before offering `ModuleWizard`.
+For a new HTTP module, `ModuleGenerator::generateFiles()` accepts an optional
+controller name to render the entire batch before checking destinations.
+A matching primary name produces one controller. Existing module files
+are never rewritten. The installer owns loader configuration and registration.
+
+See [make:controller](../commands/make-controller.md) for composition,
+cancellation, exit codes and route registration.

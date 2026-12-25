@@ -9,7 +9,8 @@ use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
-use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ServerRequestFactoryInterface;
 
@@ -19,8 +20,10 @@ use Psr\Http\Message\ServerRequestFactoryInterface;
  *
  * Verifies both explicit and attribute-based routing.
  */
-final class ModuleHttpApplicationTest extends ModuleIntegrationTestCase
+final class ModuleHttpApplicationTest extends GeneratorIntegrationTestCase
 {
+    use HttpTestTrait;
+
     #[DataProvider('httpModuleProvider')]
     public function testGeneratedModuleHandlesHttpRequest(
         string $name,

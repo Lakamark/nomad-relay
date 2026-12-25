@@ -6,6 +6,8 @@ namespace NomadRelay\Toolkit\Tests\Support;
 
 use FilesystemIterator;
 use InvalidArgumentException;
+use NomadRelay\Exception\Generator\FileGenerationException;
+use NomadRelay\Generator\FileGenerator;
 use Random\RandomException;
 use RuntimeException;
 use Symfony\Component\Filesystem\Path;
@@ -52,6 +54,29 @@ final class FilesystemTools
         $this->temporaryDirectories[] = $directory;
 
         return $directory;
+    }
+
+    /**
+     * Creates a fixture file within a test directory.
+     *
+     * Missing parent directories are created automatically.
+     * Existing files are never overwritten.
+     *
+     * @param string $path Destination file path.
+     * @param string $contents Fixture contents.
+     *
+     * @throws FileGenerationException If file creation fails.
+     */
+    public function createFile(
+        string $path,
+        string $contents = '',
+    ): void {
+        $generator = new FileGenerator();
+
+        $generator->generate(
+            path: $path,
+            contents: $contents,
+        );
     }
 
     /**

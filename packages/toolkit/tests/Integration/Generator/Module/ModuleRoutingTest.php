@@ -10,8 +10,9 @@ use NomadRelay\Contracts\Routing\RoutesProviderInterface;
 use NomadRelay\Modules\AbstractHttpModule;
 use NomadRelay\Routing\RouteDefinition;
 use NomadRelay\Routing\Router;
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
-use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,8 +24,10 @@ use Symfony\Component\HttpFoundation\Request;
  * Covers explicit route registration, attribute discovery
  * and controller request handling.
  */
-final class ModuleRoutingTest extends ModuleIntegrationTestCase
+final class ModuleRoutingTest extends GeneratorIntegrationTestCase
 {
+    use HttpTestTrait;
+
     /**
      * Verifies route definitions for each routing strategy.
      *
@@ -196,9 +199,7 @@ final class ModuleRoutingTest extends ModuleIntegrationTestCase
             file_put_contents($modulePath, $contents),
         );
 
-        foreach ($result->paths() as $path) {
-            require_once $path;
-        }
+        $this->loadFixtures(...$result->paths());
 
         $container = new ContainerFactory()->create();
 

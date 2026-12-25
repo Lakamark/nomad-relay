@@ -282,7 +282,7 @@ Dry-run mode:
 A successful preview does not guarantee that a subsequent
 write will succeed.
 
-Destination availability and filesystem permissions are
+Destination collisions are checked. Filesystem permissions are
 not checked by the batch writer during a dry run.
 
 ## Dependency injection
@@ -460,3 +460,9 @@ under the application's control.
 - [Module generation architecture](../architecture/generator.md)
 - [Toolkit overview](../../README.md)
 - [NomadRelay Core](https://github.com/Lakamark/nomad-relay-core)
+
+## Add another controller
+
+Use [make:controller](make-controller.md) to generate an additional
+controller. The module's route provider stays unchanged. Register the
+new action explicitly before trying to reach it over HTTP.

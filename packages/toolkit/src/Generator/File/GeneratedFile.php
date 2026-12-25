@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Generator;
+namespace NomadRelay\Toolkit\Generator\File;
 
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 

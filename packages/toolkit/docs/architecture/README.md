@@ -358,7 +358,7 @@ The initial foundation currently provides:
 - Static analysis and coding standards.
 - Monorepo quality check integration.
 
-- [Module generation](generator.md) through Twig and the `make:module` command.
+- [Module and controller generation](generator.md) through Twig, console commands and reusable wizards.
 
 Diagnostics and administration services remain planned capabilities.
 

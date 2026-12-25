@@ -7,7 +7,8 @@ namespace NomadRelay\Toolkit\Tests\Integration\Generator\Module;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Module\ModuleInterface;
 use NomadRelay\Modules\AbstractHttpModule;
-use NomadRelay\Toolkit\Tests\Support\ModuleIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\GeneratorIntegrationTestCase;
+use NomadRelay\Toolkit\Tests\Support\Trait\HttpTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 
@@ -17,8 +18,10 @@ use ReflectionClass;
  * Verifies that generated modules receive the controller
  * instance resolved by the Core dependency injection container.
  */
-final class ModuleDependencyInjectionTest extends ModuleIntegrationTestCase
+final class ModuleDependencyInjectionTest extends GeneratorIntegrationTestCase
 {
+    use HttpTestTrait;
+
     /**
      * Verifies controller injection for each routing strategy.
      *

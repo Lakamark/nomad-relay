@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Tests\Unit\Generator;
+namespace NomadRelay\Toolkit\Tests\Unit\Generator\File;
 
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Toolkit\Generator\GeneratedFile;
+use NomadRelay\Toolkit\Generator\File\GeneratedFile;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;

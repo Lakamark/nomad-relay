@@ -11,6 +11,7 @@ responsible for their configuration and execution environment.
 | Command | Purpose |
 |---|---|
 | [`make:module`](make-module.md) | Generate standard and HTTP Community modules. |
+| [`make:controller`](make-controller.md) | Add a controller or preview a new HTTP module and controller together. |
 
 ## Running commands
 
@@ -28,6 +29,7 @@ Display help for a specific command.
 
 ```sh
 php bin/console make:module --help
+php bin/console make:controller --help
 ```
 
 The console entry point and executable name may differ

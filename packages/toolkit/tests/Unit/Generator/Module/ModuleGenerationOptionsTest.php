@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Toolkit\Tests\Unit\Generator;
+namespace NomadRelay\Toolkit\Tests\Unit\Generator\Module;
 
 use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
-use NomadRelay\Toolkit\Generator\ModuleGenerationOptions;
+use NomadRelay\Toolkit\Generator\Module\ModuleGenerationOptions;
 use PHPUnit\Framework\TestCase;
 
 final class ModuleGenerationOptionsTest extends TestCase
