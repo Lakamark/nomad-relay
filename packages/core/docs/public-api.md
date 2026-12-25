@@ -40,6 +40,23 @@ application. An internal class can change even if PHP permits direct access.
 A route provider that participates in the module lifecycle also implements
 `ModuleInterface`. Extending `AbstractHttpModule` satisfies both contracts.
 
+## Application diagnostics
+
+The following APIs are unreleased. All names are relative to `NomadRelay`.
+
+- Implement `Contracts\Diagnostic\DiagnosticInterface::inspect()` to return
+  an iterable of `Diagnostic\DiagnosticResult` objects.
+- Read `Diagnostic\DiagnosticSeverity` from each result. Invalid input raises
+  `Exception\Diagnostic\InvalidDiagnosticCodeException` or
+  `Exception\Diagnostic\InvalidDiagnosticMessageException`.
+- Use `Application\ApplicationFactory::createRuntime()` to obtain an
+  `Application\ApplicationRuntime` with public readonly `application` and
+  `router` references.
+- Pass the runtime router to `Routing\Diagnostic\RouteConflictDiagnostic`.
+
+See [Application diagnostics](architecture/diagnostics.md) for examples and
+failure handling.
+
 ## Route diagnostics
 
 Use `Router::diagnoseRoutes()` for configured routes or

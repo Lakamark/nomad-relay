@@ -8,6 +8,9 @@ and resolve their dependencies.
 This feature is under development. The example requires a checkout that
 includes route diagnostics. The published Core v0.1.0-alpha.4 predates it.
 
+For a severity, code and generic message per violation, see
+[Application diagnostics](diagnostics.md).
+
 ## Reproduce a conflict
 
 From the monorepo root, run `composer install:core`. Save this example as
