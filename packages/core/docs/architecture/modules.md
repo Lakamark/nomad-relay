@@ -7,6 +7,13 @@ runs during kernel boot. A module can implement
 For attribute-based HTTP handlers, extend `AbstractHttpModule`. Its default
 `load()` is empty and its `routes()` reads attributes from the instance.
 
+Modules can also opt into automatic controller discovery through the
+`DiscoverControllers` attribute. Core resolves eligible controllers
+through the application container when their routes are collected.
+
+See [Discover HTTP controllers](controller-discovery.md) for directory
+conventions, dependency injection and configuration examples.
+
 ## Choose the active set
 
 After creating the [greeting module](../getting-started.md), use this
@@ -63,8 +70,14 @@ flowchart TD
     Enabled -->|Yes| Resolve["Resolve the module through PSR-11"]
     Resolve --> Loader["Loader retains the instance"]
     Loader --> Boot["Kernel boot calls load()"]
-    Loader --> Router["Router receives the same instance at assembly"]
-    Router --> Routes["Read routes when needed from route providers"]
+    Loader --> Router["Router receives the module instance"]
+    Router --> Routes["Collect module routes when needed"]
+    Router --> OptIn{"Controller discovery enabled?"}
+    OptIn -->|No| Ignore["Skip controller discovery"]
+    OptIn -->|Yes| Discover["Discover eligible controllers"]
+    Discover --> Controllers["Resolve controllers through PSR-11"]
+    Controllers --> Attributes["Read controller route attributes"]
+    Attributes --> Collection["Retain discovered routes"]
 ```
 
 Keep constructors suitable for assembly. Put boot-specific initialization
@@ -74,5 +87,31 @@ after changing the active set.
 
 Module origin controls registry rules. All enabled code runs in the same
 PHP process. Only load modules you trust.
+
+## Module activation and controller discovery
+
+Module activation and controller discovery are independent configuration
+decisions.
+
+Registering a module makes its definition available to the registry.
+Enabling it allows the application to resolve and load the module.
+
+The `DiscoverControllers` attribute enables controller discovery for
+that module when the application collects controller routes.
+
+| Module state | Discovery attribute | Controller discovery |
+| --- | --- | --- |
+| Disabled | Absent | Skipped |
+| Disabled | Present | Skipped |
+| Enabled | Absent | Skipped |
+| Enabled | Present | Enabled |
+
+A module can expose its own routes regardless of whether controller
+discovery is enabled, provided the module itself is active.
+
+Controller discovery does not register or enable modules automatically.
+
+After changing the active module set, create a new application to
+reflect the updated registry configuration.
 
 [Application lifecycle](application.md) · [Route discovery](routing.md) · [File generator](generator.md)
