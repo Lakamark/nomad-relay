@@ -327,23 +327,30 @@ by the selected generation mode.
 
 ## HTTP module architecture
 
-Generated HTTP modules separate module initialization,
-route registration and request handling.
+Generated HTTP modules separate module initialization, route
+registration and request handling.
 
-The application container resolves the module and injects
-its controller through the constructor.
+Toolkit supports two routing strategies. Both use the routing
+infrastructure provided by NomadRelay Core.
+
+| Generation mode | Routing strategy | Controller resolution |
+|---|---|---|
+| `--http` | Explicit route definitions | Module constructor injection |
+| `--http --attributes` | Automatic controller discovery | Core controller resolver |
+
+### Routing workflow
 
 ```mermaid
 flowchart TD
-    A[Application container] --> B[HTTP controller]
-    B -->|Constructor injection| C[HTTP module]
-    C --> D{Routing strategy}
-    D -->|Explicit| E[RouteDefinition]
-    D -->|Attributes| F[AttributeRouteReader]
-    F --> E
-    E --> G[Core Router]
-    G --> H[Controller handler]
-    H --> I[JSON response]
+    Module[Generated HTTP module] --> Strategy{Routing strategy}
+    Strategy -->|Explicit| Provider[Module route provider]
+    Strategy -->|Attributes| Discovery[Controller discovery]
+    Discovery --> Resolver[PSR-11 controller resolution]
+    Resolver --> Reader[Attribute route reader]
+    Provider --> Router[Core router]
+    Reader --> Router
+    Router --> Validation[Route validation]
+    Validation --> Handler[Controller handler]
 ```
 
 ### Explicit routing
@@ -351,59 +358,109 @@ flowchart TD
 The generated module implements `ModuleInterface` and
 `RoutesProviderInterface`.
 
-Its `routes()` method creates route definitions and binds
-handlers to the injected controller.
+Its constructor receives the primary controller through dependency
+injection.
+
+The `routes()` method creates route definitions and binds handlers
+to the injected controller.
+
+Additional controller actions require explicit route registration.
 
 ### Attribute-based routing
 
-The generated module extends `AbstractHttpModule`.
-
-Its `routes()` method combines inherited module route
-discovery with controller route discovery.
+The generated module extends `AbstractHttpModule` and declares
+the `#[DiscoverControllers]` attribute.
 
 ```php
-public function routes(): iterable
+use NomadRelay\Attribute\Routing\DiscoverControllers;
+use NomadRelay\Modules\AbstractHttpModule;
+
+#[DiscoverControllers]
+final class WeatherModule extends AbstractHttpModule
 {
-    yield from parent::routes();
-    yield from AttributeRouteReader::read($this->controller);
 }
 ```
 
-Both module and controller attributes can coexist.
+The generated module inherits attribute-based module routing
+from `AbstractHttpModule`.
 
-The Core router remains responsible for detecting duplicate
-route names and conflicting route definitions.
+Core handles controller discovery separately through its controller
+route provider and route collection.
+
+The generated module requires neither a controller constructor
+argument nor a custom `routes()` implementation.
+
+### Controller discovery
+
+For each enabled module that opts into discovery, Core locates
+eligible controller classes in the module's `Controller` directory.
+
+Controllers are processed in deterministic order and resolved
+through the application container.
+
+Core reads route attributes from the resolved controller instances
+and collects their route definitions.
+
+Successfully collected controller routes are retained for the
+lifetime of the controller route collection.
+
+Additional attributed controllers can be generated without
+modifying the existing module class.
+
+See the [Core controller discovery guide](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.4/docs/architecture/controller-discovery.md)
+for discovery conventions and eligibility rules.
+
+### Route validation
+
+Application routes, module routes and discovered controller
+routes share the same Core validation rules.
+
+Module and controller route attributes can coexist.
+
+The Core router detects duplicate route names and conflicting
+route definitions across all route sources.
+
+Avoid manually registering controller routes that are already
+provided through automatic discovery.
 
 ### Dependency injection
 
-Generated controllers use constructor injection through
-the application's dependency injection container.
+Both routing strategies support controller constructor injection.
 
-Concrete dependencies can be resolved through PHP-DI
-autowiring when compatible with the application configuration.
+Concrete dependencies can be resolved through PHP-DI autowiring
+when compatible with the application configuration.
 
 Applications retain ownership of service definitions,
 interface bindings and scalar configuration.
 
-## Batch file writing
+### Runtime independence
 
-`GeneratedFileWriter` validates the complete collection of
-destinations before delegating individual writes to Core.
+Toolkit generates the module and controller source files.
 
-Destination validation rejects:
+Generated HTTP modules rely on NomadRelay Core at runtime.
+Applications can use the generated modules without installing
+Toolkit as a production dependency.
 
-- Existing destination files and directories.
-- Symbolic links at destination paths.
-- Duplicate destination paths.
-- Equivalent canonical paths.
-- Canonical paths differing only by ASCII letter case.
+Automatic controller discovery requires NomadRelay Core
+`0.1.0-alpha.4` or a compatible later release.
 
-Canonicalization is performed using Symfony Filesystem.
+### Existing generated modules
 
-ASCII case-insensitive comparison improves portability
-between filesystems with different case sensitivity rules.
+Updating Toolkit does not rewrite previously generated modules.
 
-Original paths are preserved during filesystem operations.
+Existing modules may continue using their original routing strategy.
+
+When migrating an existing module to automatic controller discovery:
+
+1. Ensure the installed Core version supports controller discovery.
+2. Declare `#[DiscoverControllers]` on the module class.
+3. Verify that controller classes follow the discovery conventions.
+4. Remove redundant controller route registrations.
+5. Remove unused controller constructor dependencies.
+6. Verify the resulting routes and HTTP responses.
+
+Preserve application-specific initialization and manually declared
+routes that are still required.
 
 ### Failure behavior
 
