@@ -21,6 +21,7 @@ and how Toolkit and the planned Skeleton would fit into a deployment.
 | How do I register, enable and initialize a module? | [Modules](architecture/modules.md) |
 | When does the kernel boot? | [Application lifecycle](architecture/application.md) |
 | How do I handle a dynamic URL or a 405? | [Routing](architecture/routing.md) |
+| Which registrations conflict, and where did they come from? | [Route diagnostics](architecture/route-diagnostics.md) |
 | How do I discover and inject HTTP controllers automatically? | [Controller discovery](architecture/controller-discovery.md) |
 | Where do I add PSR-15 middleware or inspect a request ID? | [HTTP](architecture/http.md) |
 | How do I list routes or load a command on demand? | [Console](architecture/console.md) |

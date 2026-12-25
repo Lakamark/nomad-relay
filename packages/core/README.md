@@ -90,6 +90,7 @@ greeting service through a module and a console command.
 | --- | --- |
 | Bind an interface, configure a scalar or replace the default logger | [Container](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/container.md) |
 | Choose which modules run and in what order | [Modules](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/modules.md) |
+| Find conflicting routes and identify their owners | [Route diagnostics](docs/architecture/route-diagnostics.md) (unreleased) |
 | Define routes, read parameters and generate paths | [Routing](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/routing.md) |
 | Add middleware and trace errors | [HTTP](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/http.md) |
 | Register commands or create a file | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |

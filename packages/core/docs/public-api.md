@@ -29,6 +29,7 @@ application. An internal class can change even if PHP permits direct access.
 | Goal | Contract | What your code supplies |
 | --- | --- | --- |
 | Initialize a module | [ModuleInterface](../src/Contracts/Module/ModuleInterface.php) | A public `load(): void` method |
+| Supply registration origins | [RouteRegistrationsProviderInterface](../src/Contracts/Routing/RouteRegistrationsProviderInterface.php) | Repeatable registrations in the same order as `routes()` |
 | Provide routes explicitly | [RoutesProviderInterface](../src/Contracts/Routing/RoutesProviderInterface.php) | A repeatable `routes(): iterable` producing `RouteDefinition` objects |
 | Discover routes from attributes | [AbstractHttpModule](../src/Modules/AbstractHttpModule.php) and [Route](../src/Attribute/Routing/Route.php) | Public handlers with the [required signature](architecture/routing.md) |
 | Discover HTTP controllers automatically | [DiscoverControllers](../src/Attribute/Routing/DiscoverControllers.php) and [Route](../src/Attribute/Routing/Route.php) | An enabled module and eligible controller classes following the [discovery conventions](architecture/controller-discovery.md) |
@@ -38,6 +39,19 @@ application. An internal class can change even if PHP permits direct access.
 
 A route provider that participates in the module lifecycle also implements
 `ModuleInterface`. Extending `AbstractHttpModule` satisfies both contracts.
+
+## Route diagnostics
+
+Use `Router::diagnoseRoutes()` for configured routes or
+`Routing\Diagnostic\RouteConflictDetector::detect()` for an iterable of
+definitions and registrations. Both return a list of `RouteConflict`
+objects classified by `RouteConflictType` in the same diagnostic namespace.
+Each side can have its own optional `Routing\RouteOrigin`.
+
+Use `Routing\RouteRegistration` to associate a definition with an origin.
+Inspect `Routing\RouteOriginType` to distinguish application, module and
+controller registrations. See [Route diagnostics](architecture/route-diagnostics.md)
+for examples and limitations.
 
 ## Automatic controller discovery
 
@@ -101,6 +115,7 @@ you install for the exact annotations.
 | `CoreServiceDefinitions` | Pass overrides to `ContainerFactory::create()` |
 | `ValidatingCommandLoader` | Pass a Symfony loader to `ConsoleFactory::create()` |
 | `DefinitionValidator` | Construct a `ModuleDefinition` |
+| `RouteConflictScanner`, `RouteConflictRules` | Use `Router::diagnoseRoutes()` or `RouteConflictDetector::detect()` |
 | `RouteDefinitionValidator`, `RouteCollectionAdapter` | Use `Router::routes()`, `handle()` or `generateUri()` |
 | `MiddlewareRequestHandler`, `SingleUseRequestHandler` | Pass middleware to `HttpPipeline` or `ApplicationFactory` |
 
