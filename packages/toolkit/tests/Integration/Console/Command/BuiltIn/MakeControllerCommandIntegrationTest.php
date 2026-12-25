@@ -54,8 +54,7 @@ final class MakeControllerCommandIntegrationTest extends GeneratorIntegrationTes
         $parent = "$dir/WeatherModule.php";
         $original = file_get_contents($parent);
         $this->assertIsString($original);
-        require_once "$dir/Controller/WeatherController.php";
-        require_once $parent;
+        $this->loadFixtures("$dir/Controller/WeatherController.php", $parent);
         $container = new ContainerFactory()->create();
         foreach (['Forecast', 'History'] as $name) {
             $this->assertSame(Command::SUCCESS, $tester->run([
@@ -65,7 +64,7 @@ final class MakeControllerCommandIntegrationTest extends GeneratorIntegrationTes
                 '--attributes' => true,
             ]));
 
-            require_once "$dir/Controller/{$name}Controller.php";
+            $this->loadFixture("$dir/Controller/{$name}Controller.php");
 
             $class = $namespace . '\\Weather\\Controller\\' . $name . 'Controller';
 

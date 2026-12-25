@@ -51,7 +51,7 @@ trait HttpTestTrait
             baseNamespace: $namespace,
         );
 
-        require_once $controllerPath;
+        $this->loadFixture($controllerPath);
 
         $className = sprintf(
             '%s\\%s\\Controller\\%sController',
@@ -93,8 +93,6 @@ trait HttpTestTrait
             ),
         );
 
-        foreach ($result->paths() as $path) {
-            require_once $path;
-        }
+        $this->loadFixtures(...$result->paths());
     }
 }

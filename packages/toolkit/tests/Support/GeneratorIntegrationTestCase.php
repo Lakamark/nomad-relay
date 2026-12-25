@@ -7,6 +7,7 @@ namespace NomadRelay\Toolkit\Tests\Support;
 use NomadRelay\Generator\FileGenerator;
 use NomadRelay\Toolkit\Generator\Controller\ControllerGenerator;
 use NomadRelay\Toolkit\Generator\Module\ModuleGenerator;
+use NomadRelay\Toolkit\Tests\Support\Trait\FixtureLoaderTrait;
 use Symfony\Component\Filesystem\Path;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -21,6 +22,8 @@ use Twig\Loader\FilesystemLoader;
  */
 abstract class GeneratorIntegrationTestCase extends TestBase
 {
+    use FixtureLoaderTrait;
+
     /**
      * Creates a Twig environment using bundled generator templates.
      *

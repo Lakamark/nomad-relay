@@ -76,7 +76,7 @@ final class ModuleGenerationTest extends GeneratorIntegrationTestCase
             baseNamespace: 'NomadRelayGenerated\\Modules',
         );
 
-        require_once $path;
+        $this->loadFixture($path);
 
         $className = 'NomadRelayGenerated\\Modules\\Clock\\ClockModule';
 

@@ -57,8 +57,7 @@ final class HttpModuleGenerationTest extends GeneratorIntegrationTestCase
 
         $this->assertFileExists($controllerPath);
 
-        require_once $controllerPath;
-        require_once $path;
+        $this->loadFixtures($controllerPath, $path);
 
         $className = 'NomadRelayGenerated\\Http\\Weather\\WeatherModule';
 
@@ -242,7 +241,7 @@ final class HttpModuleGenerationTest extends GeneratorIntegrationTestCase
 
         $this->assertFileExists($controllerPath);
 
-        require_once $controllerPath;
+        $this->loadFixture($controllerPath);
 
         $className = 'NomadRelayGenerated\\Http\\Climate\\Controller\\ClimateController';
 

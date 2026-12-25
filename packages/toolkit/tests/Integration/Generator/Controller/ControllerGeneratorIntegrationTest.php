@@ -64,7 +64,7 @@ final class ControllerGeneratorIntegrationTest extends GeneratorIntegrationTestC
             file_get_contents($modulePath),
         );
 
-        require_once $controllerPath;
+        $this->loadFixture($controllerPath);
 
         $className = $namespace . '\\Weather\\Controller\\ForecastController';
 
@@ -147,7 +147,7 @@ final class ControllerGeneratorIntegrationTest extends GeneratorIntegrationTestC
             ),
         );
 
-        require_once $controllerPath;
+        $this->loadFixture($controllerPath);
 
         $className = $namespace . '\\Weather\\Controller\\HistoryController';
 

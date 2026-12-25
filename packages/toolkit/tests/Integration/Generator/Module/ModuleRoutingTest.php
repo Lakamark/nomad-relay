@@ -199,9 +199,7 @@ final class ModuleRoutingTest extends GeneratorIntegrationTestCase
             file_put_contents($modulePath, $contents),
         );
 
-        foreach ($result->paths() as $path) {
-            require_once $path;
-        }
+        $this->loadFixtures(...$result->paths());
 
         $container = new ContainerFactory()->create();
 

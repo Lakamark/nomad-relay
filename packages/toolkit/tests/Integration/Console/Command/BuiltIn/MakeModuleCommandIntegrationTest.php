@@ -129,8 +129,7 @@ final class MakeModuleCommandIntegrationTest extends GeneratorIntegrationTestCas
 
         $this->assertFileExists($controllerPath);
 
-        require_once $controllerPath;
-        require_once $path;
+        $this->loadFixtures($controllerPath, $path);
 
         $className = 'NomadRelayGenerated\\Console\\Dashboard\\DashboardModule';
 
