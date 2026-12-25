@@ -44,4 +44,31 @@ abstract class TestBase extends TestCase
             parent::tearDown();
         }
     }
+
+    /**
+     * Creates a symbolic link for filesystem-related tests.
+     *
+     * Skips the current test when symbolic link creation
+     * is unavailable in the execution environment.
+     *
+     * @param string $destination Absolute or relative target path.
+     * @param string $link Path of the symbolic link to create.
+     */
+    protected function createSymbolicLink(
+        string $destination,
+        string $link,
+    ): void {
+        $created = $this->tools
+            ->filesystem()
+            ->tryCreateSymbolicLink(
+                destination: $destination,
+                link: $link,
+            );
+
+        if (!$created) {
+            $this->markTestSkipped(
+                'Symbolic link creation is not available.',
+            );
+        }
+    }
 }

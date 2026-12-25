@@ -55,6 +55,56 @@ final class FilesystemTools
     }
 
     /**
+     * Attempts to create a symbolic link to a file.
+     *
+     * Relative destinations are resolved from the directory
+     * containing the symbolic link.
+     *
+     * The original working directory is restored regardless
+     * of whether symbolic link creation succeeds.
+     *
+     * @param string $destination Absolute or relative target path.
+     * @param string $link Path of the symbolic link to create.
+     *
+     * @return bool Whether the symbolic link was created.
+     *
+     * @throws RuntimeException If the working directory cannot
+     *                          be retrieved, changed or restored.
+     */
+    public function tryCreateSymbolicLink(
+        string $destination,
+        string $link,
+    ): bool {
+        $workingDirectory = getcwd();
+
+        if ($workingDirectory === false) {
+            throw new RuntimeException(
+                'Unable to retrieve the current working directory.',
+            );
+        }
+
+        $directory = dirname($link);
+
+        if (!@chdir($directory)) {
+            throw new RuntimeException(sprintf(
+                'Unable to change the working directory to "%s".',
+                $directory,
+            ));
+        }
+
+        try {
+            return @symlink($destination, basename($link));
+        } finally {
+            if (!@chdir($workingDirectory)) {
+                throw new RuntimeException(sprintf(
+                    'Unable to restore the working directory to "%s".',
+                    $workingDirectory,
+                ));
+            }
+        }
+    }
+
+    /**
      * Removes a temporary directory owned by this instance.
      *
      * @param string $directory Temporary directory to remove.

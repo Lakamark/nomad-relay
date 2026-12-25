@@ -545,31 +545,4 @@ final class FileGeneratorTest extends TestBase
         yield 'Uppercase scheme' => ['PHP://memory'];
         yield 'Custom scheme' => ['custom+test://example.php'];
     }
-
-    /**
-     * Creates a symbolic link from the temporary test directory.
-     *
-     * The original working directory is restored even when symbolic
-     * link creation fails or the test is skipped.
-     */
-    private function createSymbolicLink(
-        string $destination,
-        string $link,
-    ): void {
-        $workingDirectory = getcwd();
-
-        $this->assertNotFalse($workingDirectory);
-
-        try {
-            $this->assertTrue(chdir($this->directory));
-
-            if (!@symlink($destination, $link)) {
-                $this->markTestSkipped(
-                    'Symbolic link creation is not available.',
-                );
-            }
-        } finally {
-            $this->assertTrue(chdir($workingDirectory));
-        }
-    }
 }
