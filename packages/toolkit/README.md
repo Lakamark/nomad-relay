@@ -19,6 +19,7 @@ Available features include:
 - Single-file and multi-file generation.
 - Explicit and attribute-based HTTP routing.
 - Constructor dependency injection.
+- In-process HTTP and JSON tests for Community modules.
 - Generation previews.
 - Destination collision detection.
 - Filesystem overwrite protection.
@@ -48,6 +49,7 @@ change during development.
 | Attribute-based routing | Available |
 | Generation previews | Available |
 | Automatic controller discovery | Available |
+| [HTTP module testing](docs/testing/README.md) | Available |
 | Application diagnostics | Planned |
 | Administration tools | Planned |
 
@@ -129,6 +131,14 @@ module registration and activation.
 See the [make:module command guide](docs/commands/make-module.md)
 for complete examples and configuration requirements.
 
+### Test a module
+
+Use `ModuleTestApplication` to send requests through the Core HTTP pipeline.
+You can test hand-written and generated modules without starting a web server.
+
+[Run the greeting example](docs/testing/module-testing.md) or
+[browse the testing API](docs/testing/README.md).
+
 ## Architecture
 
 Toolkit depends on Core through its public APIs and contracts.
@@ -148,6 +158,7 @@ for package boundaries, design principles and development guidelines.
 
 ### Developer guides
 
+- [Test Community modules](docs/testing/module-testing.md)
 - [Command reference](docs/commands/README.md)
 - [Generate Community modules](docs/commands/make-module.md)
 
