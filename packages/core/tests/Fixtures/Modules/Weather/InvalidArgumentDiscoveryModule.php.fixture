@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace NomadRelay\Tests\Fixtures\Modules\Weather;
+
+use NomadRelay\Attribute\Routing\DiscoverControllers;
+use NomadRelay\Modules\AbstractHttpModule;
+
+#[DiscoverControllers(true)]
+final class InvalidArgumentDiscoveryModule extends AbstractHttpModule
+{
+}
+
+return InvalidArgumentDiscoveryModule::class;
