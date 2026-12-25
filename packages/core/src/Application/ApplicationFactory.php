@@ -64,6 +64,28 @@ final readonly class ApplicationFactory
     }
 
     /**
+     * Creates an HTTP application using the provided module registry,
+     * application routes and middleware definitions.
+     *
+     * @param ModuleRegistry $registry Registered application modules.
+     * @param list<RouteDefinition> $applicationRoutes Application routes.
+     * @param array<array-key, mixed> $middlewares Community middleware
+     *         definitions, provided as a sequentially indexed list
+     *         of MiddlewareDefinition instances.
+     */
+    public function create(
+        ModuleRegistry $registry,
+        array $applicationRoutes = [],
+        array $middlewares = [],
+    ): Application {
+        return $this->createRuntime(
+            registry: $registry,
+            applicationRoutes: $applicationRoutes,
+            middlewares: $middlewares,
+        )->application;
+    }
+
+    /**
      * Creates an application from the registered modules.
      *
      * Validates community middleware definitions before resolving
@@ -82,7 +104,7 @@ final readonly class ApplicationFactory
      *        definitions, provided as a sequentially indexed list
      *        of MiddlewareDefinition instances.
      *
-     * @return Application Assembled application.
+     * @return ApplicationRuntime Assembled application.
      *
      * @throws ContainerExceptionInterface If module resolution fails
      *         through the container.
@@ -90,11 +112,11 @@ final readonly class ApplicationFactory
      *         collection contains invalid definitions, invalid origins,
      *         duplicate identifiers, or is not a list.
      */
-    public function create(
+    public function createRuntime(
         ModuleRegistry $registry,
         array $applicationRoutes = [],
         array $middlewares = [],
-    ): Application {
+    ): ApplicationRuntime {
         $this->validateCommunityMiddlewares($middlewares);
 
         $loader = $this->moduleLoaderFactory->create($registry);
@@ -139,7 +161,10 @@ final readonly class ApplicationFactory
             ),
         );
 
-        return new Application($kernel, $pipeline);
+        return new ApplicationRuntime(
+            application: new Application($kernel, $pipeline),
+            router: $router,
+        );
     }
 
     /**
