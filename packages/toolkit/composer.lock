@@ -4,15 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cdbf1b7c47d6e88517704e52f13ea6b4",
+    "content-hash": "6b51dd0fd1a53814f78463616df23622",
     "packages": [
         {
             "name": "lakamark/nomad-relay-core",
-            "version": "dev-main",
+            "version": "v0.1.0-alpha.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Lakamark/nomad-relay-core.git",
+                "reference": "c67d24b5d34172d5b0a8e9f6fec9a8e139582889"
+            },
             "dist": {
-                "type": "path",
-                "url": "../core",
-                "reference": "f43521e6c0a20a1fba165e85590427ea08a82e22"
+                "type": "zip",
+                "url": "https://api.github.com/repos/Lakamark/nomad-relay-core/zipball/c67d24b5d34172d5b0a8e9f6fec9a8e139582889",
+                "reference": "c67d24b5d34172d5b0a8e9f6fec9a8e139582889",
+                "shasum": ""
             },
             "require": {
                 "nyholm/psr7": "^1.8",
@@ -42,41 +48,13 @@
                     "NomadRelay\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "NomadRelay\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "test:unit": [
-                    "phpunit --testsuite Unit"
-                ],
-                "test:integration": [
-                    "phpunit --testsuite Integration"
-                ],
-                "analyse": [
-                    "phpstan analyse --no-progress"
-                ],
-                "lint": [
-                    "phpcs"
-                ],
-                "fix": [
-                    "phpcbf"
-                ],
-                "check": [
-                    "@test",
-                    "@analyse",
-                    "@lint"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "A lightweight, modular PHP library for building local dashboard applications.",
             "keywords": [
+                "PSR-11",
                 "dashboard",
                 "dependency-injection",
                 "lightweight",
@@ -87,7 +65,6 @@
                 "php-di",
                 "php84",
                 "php85",
-                "psr-11",
                 "psr-15",
                 "psr-17",
                 "psr-7",
@@ -95,10 +72,12 @@
                 "self-hosted",
                 "symfony-components"
             ],
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/Lakamark/nomad-relay-core/issues",
+                "source": "https://github.com/Lakamark/nomad-relay-core/tree/v0.1.0-alpha.5"
+            },
+            "time": "2026-12-25T23:55:05+00:00",
+            "published-time": "2026-12-25T23:56:30+00:00"
         },
         {
             "name": "laravel/serializable-closure",
@@ -4013,7 +3992,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "lakamark/nomad-relay-core": 20
+        "lakamark/nomad-relay-core": 15
     },
     "prefer-stable": false,
     "prefer-lowest": false,
