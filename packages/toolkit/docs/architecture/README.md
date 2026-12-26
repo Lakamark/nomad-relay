@@ -102,7 +102,6 @@ and identify configuration problems.
 Potential capabilities include:
 
 - Registered module inspection.
-- Route inspection.
 - Dependency diagnostics.
 - Configuration validation.
 - Application environment checks.
@@ -357,10 +356,11 @@ The initial foundation currently provides:
 - Core contract availability verification.
 - Static analysis and coding standards.
 - Monorepo quality check integration.
-
 - [Module and controller generation](generator.md) through Twig, console commands and reusable wizards.
+- [Diagnostic execution and reports](diagnostics.md), including Core route checks.
+- [Fake diagnostics](../testing/fake-diagnostics.md) for application tests.
 
-Diagnostics and administration services remain planned capabilities.
+The diagnostic console command and administration services remain planned.
 
 ## Related documentation
 

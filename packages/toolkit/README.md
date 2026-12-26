@@ -50,7 +50,9 @@ change during development.
 | Generation previews | Available |
 | Automatic controller discovery | Available |
 | [HTTP module testing](docs/testing/README.md) | Available |
-| Application diagnostics | Planned |
+| [Diagnostic execution and reports](docs/architecture/diagnostics.md) | Available |
+| [Fake diagnostics](docs/testing/fake-diagnostics.md) | Available |
+| Diagnostic console command | Planned |
 | Administration tools | Planned |
 
 ## Quick start
@@ -158,6 +160,8 @@ for package boundaries, design principles and development guidelines.
 
 ### Developer guides
 
+- [Run application diagnostics](docs/architecture/diagnostics.md)
+- [Test with fake diagnostics](docs/testing/fake-diagnostics.md)
 - [Test Community modules](docs/testing/module-testing.md)
 - [Command reference](docs/commands/README.md)
 - [Generate Community modules](docs/commands/make-module.md)
