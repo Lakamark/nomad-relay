@@ -407,7 +407,7 @@ lifetime of the controller route collection.
 Additional attributed controllers can be generated without
 modifying the existing module class.
 
-See the [Core controller discovery guide](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.4/docs/architecture/controller-discovery.md)
+See the [Core controller discovery guide](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.5/docs/architecture/controller-discovery.md)
 for discovery conventions and eligibility rules.
 
 ### Route validation

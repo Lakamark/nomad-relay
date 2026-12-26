@@ -176,7 +176,7 @@ for package boundaries, design principles and development guidelines.
 
 - PHP 8.4.1 or later within the supported PHP 8.x series.
 - Composer 2.
-- NomadRelay Core `0.1.0-alpha.4` or a compatible later release.
+- NomadRelay Core `0.1.0-alpha.5` or a compatible later release.
 
 ## Installation
 

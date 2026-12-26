@@ -130,7 +130,7 @@ module under its own valid Community identifier, such as `app.weather`.
 Add other modules to the same array to exercise their routes together.
 Use `services` to provide dependencies such as a local substitute for an API client.
 
-For [automatic controller discovery](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.4/docs/architecture/controller-discovery.md),
+For [automatic controller discovery](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.5/docs/architecture/controller-discovery.md),
 declare `#[DiscoverControllers]` on your module and place autoloadable
 controllers directly in its sibling `Controller/` directory. Avoid registering
 the same controller routes manually.

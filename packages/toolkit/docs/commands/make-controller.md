@@ -87,7 +87,7 @@ attributed controllers.
 No changes to `WeatherModule.php` are required.
 
 Controllers must be autoloadable and follow the
-[Core discovery conventions](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.4/docs/architecture/controller-discovery.md).
+[Core discovery conventions](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.5/docs/architecture/controller-discovery.md).
 
 ### Explicit routing
 

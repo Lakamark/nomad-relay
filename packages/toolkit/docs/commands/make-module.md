@@ -223,7 +223,7 @@ validation process.
 Route names must remain unique. Equivalent paths with overlapping
 HTTP methods produce a routing conflict.
 
-See the [Core controller discovery guide](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.4/docs/architecture/controller-discovery.md)
+See the [Core controller discovery guide](https://github.com/Lakamark/nomad-relay-core/blob/v0.1.0-alpha.5/docs/architecture/controller-discovery.md)
 for directory conventions, eligibility rules and resolution behavior.
 
 ## Default HTTP endpoint
