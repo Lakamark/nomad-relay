@@ -55,6 +55,9 @@ jobs:
       - name: Run monorepo and package quality checks
         run: composer check
 
+      - name: Verify standalone Toolkit installations and consumer diagnostics
+        run: composer test:toolkit:standalone
+
   consumer:
     name: Core consumer on Windows PowerShell 5.1
     runs-on: windows-latest

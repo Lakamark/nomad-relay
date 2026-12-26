@@ -13,21 +13,9 @@
     "modular-architecture"
   ],
   "license": "MIT",
-  "repositories": [
-    {
-      "type": "path",
-      "url": "../core",
-      "options": {
-        "symlink": true,
-        "versions": {
-          "lakamark/nomad-relay-core": "dev-main"
-        }
-      }
-    }
-  ],
   "require": {
     "php": "^8.4.1",
-    "lakamark/nomad-relay-core": "^0.1.0-alpha.5 || dev-main@dev",
+    "lakamark/nomad-relay-core": "^0.1.0-alpha.5",
     "symfony/console": "^8.2",
     "symfony/filesystem": "^8.2",
     "twig/twig": "^3.32.1"

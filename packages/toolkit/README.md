@@ -188,8 +188,42 @@ for package boundaries, design principles and development guidelines.
 Toolkit is currently developed within the
 [NomadRelay monorepo](https://github.com/Lakamark/nomad-relay).
 
-Standalone distribution instructions will be provided when the
-first development release becomes available.
+### Installing the alpha in an application
+
+Once Toolkit `0.1.0-alpha.1` is available through your Composer
+repository, merge these entries into your application's existing
+`require` section.
+
+```json
+{
+    "require": {
+        "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.1",
+        "lakamark/nomad-relay-core": "^0.1.0-alpha.5"
+    }
+}
+```
+
+Composer applies the application's stability policy to transitive
+dependencies. Explicitly allowing both alpha releases keeps the
+default stable policy for other packages.
+
+For an existing application with a lock file, run the following
+command from the application root and review the lock file changes.
+
+```sh
+composer update lakamark/nomad-relay-toolkit lakamark/nomad-relay-core
+```
+
+For a new application without a lock file, run `composer install`.
+Toolkit's development tools, including PHPUnit, are not required
+to run diagnostics in the application.
+
+### Standalone Toolkit checkout
+
+From a standalone Toolkit checkout, run `composer install` to use
+the public lock file and install the development tools. Run
+`composer install --no-dev` for runtime dependencies only.
+Neither installation requires a sibling Core checkout.
 
 ### Monorepo development
 
@@ -205,11 +239,15 @@ To install development dependencies for all packages:
 composer install:all
 ```
 
-The current development configuration uses a local Composer path
-repository to resolve NomadRelay Core.
+`composer install:toolkit` generates `composer.local.json` and uses
+Composer's separate `composer.local.lock` in the Toolkit directory.
+The local manifest links Core from `../core` through a symbolic link
+or Windows directory junction. Both local files are ignored by Git.
 
-Composer creates a symbolic link or directory junction to the
-local Core package when supported by the environment.
+Keep `composer.json` and `composer.lock` for standalone installations.
+Running a plain `composer install` inside `packages/toolkit` can replace
+the local Core link. Run `composer install:toolkit` from the monorepo
+root to restore it.
 
 ## Quality checks
 
@@ -223,11 +261,13 @@ Individual checks are also available.
 
 | Command | Purpose |
 |---|---|
-| `composer validate:toolkit` | Validate Composer configuration |
+| `composer validate:toolkit` | Validate the public manifest and lock file |
+| `composer validate:toolkit:local` | Validate the local manifest and lock file |
 | `composer test:toolkit` | Run the test suite |
 | `composer analyse:toolkit` | Run static analysis |
 | `composer lint:toolkit` | Check coding standards |
-| `composer audit:toolkit` | Audit locked dependencies |
+| `composer audit:toolkit` | Audit the public lock file |
+| `composer audit:toolkit:local` | Audit the local lock file |
 
 ### Package-level development
 

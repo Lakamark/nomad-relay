@@ -3,6 +3,12 @@
   "description": "Development monorepo for the NomadRelay ecosystem.",
   "type": "project",
   "license": "MIT",
+  "autoload-dev": {
+    "psr-4": {
+      "NomadRelay\\Monorepo\\Tests\\": "tests/",
+      "NomadRelay\\Monorepo\\Composer\\": "scripts/composer/"
+    }
+  },
   "config": {
     "platform": {
       "php": "8.4.1"
@@ -10,8 +16,12 @@
     "sort-packages": true
   },
   "scripts": {
+    "test:monorepo": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Unit tests/Integration",
+    "test:monorepo:unit": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Unit",
+    "test:monorepo:integration": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Integration",
     "check:monorepo": [
-      "@composer validate --strict"
+      "@composer validate --strict",
+      "@test:monorepo"
     ],
     "install:core": "@composer --working-dir=packages/core install --prefer-dist",
     "validate:core": "@composer --working-dir=packages/core validate --strict",
@@ -25,17 +35,39 @@
       "@composer --working-dir=packages/core check",
       "@audit:core"
     ],
-    "install:toolkit": "@composer --working-dir=packages/toolkit install --prefer-dist",
+    "install:toolkit": [
+      "@php scripts/composer/prepare-toolkit.php",
+      "@putenv COMPOSER=composer.local.json",
+      "@composer --working-dir=packages/toolkit install --prefer-dist",
+      "@putenv COMPOSER"
+    ],
     "validate:toolkit": "@composer --working-dir=packages/toolkit validate --strict",
+    "validate:toolkit:local": [
+      "@putenv COMPOSER=composer.local.json",
+      "@composer --working-dir=packages/toolkit validate --strict --check-lock",
+      "@putenv COMPOSER",
+      "@php -r \"if (!is_file('packages/toolkit/composer.local.lock')) { fwrite(STDERR, 'composer.local.lock not found.' . PHP_EOL); exit(1); }\""
+    ],
     "test:toolkit": "@composer --working-dir=packages/toolkit test",
+    "test:toolkit:standalone": [
+      "@test:monorepo:unit --filter ToolkitPublic",
+      "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Standalone"
+    ],
     "analyse:toolkit": "@composer --working-dir=packages/toolkit analyse",
     "lint:toolkit": "@composer --working-dir=packages/toolkit lint",
     "audit:toolkit": "@composer --working-dir=packages/toolkit audit --locked",
+    "audit:toolkit:local": [
+      "@putenv COMPOSER=composer.local.json",
+      "@composer --working-dir=packages/toolkit audit --locked",
+      "@putenv COMPOSER"
+    ],
     "check:toolkit": [
       "@validate:toolkit",
+      "@validate:toolkit:local",
       "@composer --working-dir=packages/toolkit check-platform-reqs",
       "@composer --working-dir=packages/toolkit check",
-      "@audit:toolkit"
+      "@audit:toolkit",
+      "@audit:toolkit:local"
     ],
     "install:all": [
       "@install:core",
@@ -48,7 +80,10 @@
     ]
   },
   "scripts-descriptions": {
-    "check:monorepo": "Validate the monorepo Composer configuration.",
+    "test:monorepo": "Run the monorepo test suite.",
+    "test:monorepo:unit": "Run monorepo unit tests.",
+    "test:monorepo:integration": "Run monorepo integration tests.",
+    "check:monorepo": "Validate the monorepo Composer configuration and run its tests.",
     "install:core": "Install Core dependencies.",
     "validate:core": "Validate the Core Composer configuration.",
     "test:core": "Run the Core test suite.",
@@ -56,12 +91,15 @@
     "lint:core": "Check Core coding standards.",
     "audit:core": "Audit locked Core dependencies.",
     "check:core": "Run all Core quality checks.",
-    "install:toolkit": "Install Toolkit dependencies.",
+    "install:toolkit": "Generate the local Toolkit manifest and install dependencies with the sibling Core checkout.",
     "validate:toolkit": "Validate the Toolkit Composer configuration.",
+    "validate:toolkit:local": "Validate the local Toolkit manifest and check lock file synchronization.",
     "test:toolkit": "Run the Toolkit test suite.",
+    "test:toolkit:standalone": "Check the public Toolkit manifest and lock file, then run the standalone test suite.",
     "analyse:toolkit": "Run static analysis on Toolkit.",
     "lint:toolkit": "Check Toolkit coding standards.",
     "audit:toolkit": "Audit locked Toolkit dependencies.",
+    "audit:toolkit:local": "Audit dependencies locked in the local Toolkit composer.local.lock file.",
     "check:toolkit": "Run all Toolkit quality checks.",
     "install:all": "Install development dependencies for all packages.",
     "check": "Run quality checks across the monorepo and all packages."
