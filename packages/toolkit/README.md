@@ -52,7 +52,7 @@ change during development.
 | [HTTP module testing](docs/testing/README.md) | Available |
 | [Diagnostic execution and reports](docs/architecture/diagnostics.md) | Available |
 | [Fake diagnostics](docs/testing/fake-diagnostics.md) | Available |
-| Diagnostic console command | Planned |
+| [`diagnostic:run`](docs/commands/diagnostic-run.md) | Available |
 | Administration tools | Planned |
 
 ## Quick start
@@ -163,6 +163,7 @@ for package boundaries, design principles and development guidelines.
 - [Run application diagnostics](docs/architecture/diagnostics.md)
 - [Test with fake diagnostics](docs/testing/fake-diagnostics.md)
 - [Test Community modules](docs/testing/module-testing.md)
+- [Run diagnostics from the console](docs/commands/diagnostic-run.md)
 - [Command reference](docs/commands/README.md)
 - [Generate Community modules](docs/commands/make-module.md)
 
