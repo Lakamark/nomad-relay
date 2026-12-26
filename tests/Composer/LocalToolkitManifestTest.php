@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+namespace NomadRelay\Monorepo\Tests\Composer;
+
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 
 /**
  * Tests local Composer manifest generation outside the distributed packages.

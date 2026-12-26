@@ -10,8 +10,10 @@
     "sort-packages": true
   },
   "scripts": {
+    "test:monorepo": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --do-not-record-test-run-history tests",
     "check:monorepo": [
-      "@composer validate --strict"
+      "@composer validate --strict",
+      "@test:monorepo"
     ],
     "install:core": "@composer --working-dir=packages/core install --prefer-dist",
     "validate:core": "@composer --working-dir=packages/core validate --strict",
@@ -48,7 +50,8 @@
     ]
   },
   "scripts-descriptions": {
-    "check:monorepo": "Validate the monorepo Composer configuration.",
+    "test:monorepo": "Run the monorepo test suite.",
+    "check:monorepo": "Validate the monorepo Composer configuration and run its tests.",
     "install:core": "Install Core dependencies.",
     "validate:core": "Validate the Core Composer configuration.",
     "test:core": "Run the Core test suite.",
