@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Integration\Diagnostic;
 
 use NomadRelay\Diagnostic\DiagnosticSeverity;
+use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\RouteMethodOverlapProvider;
 use NomadRelay\Toolkit\Tests\Support\Diagnostic\DiagnosticIntegrationTestCase;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 
 /**
  * Tests HTTP method overlap and preservation of each conflicting route pair.
@@ -20,7 +21,10 @@ final class RouteMethodOverlapIntegrationTest extends DiagnosticIntegrationTestC
      * @param list<string> $firstMethods
      * @param list<string> $secondMethods
      */
-    #[DataProvider('overlappingRouteMethodsProvider')]
+    #[DataProviderExternal(
+        RouteMethodOverlapProvider::class,
+        'overlappingRouteMethodsProvider',
+    )]
     public function testReportsOverlappingRouteMethods(
         string $firstPath,
         array $firstMethods,
@@ -55,76 +59,6 @@ final class RouteMethodOverlapIntegrationTest extends DiagnosticIntegrationTestC
             'Overlapping route methods detected.',
             $result->message,
         );
-    }
-
-    /**
-     * Provides representative route registrations with overlapping
-     * HTTP methods and equivalent paths.
-     *
-     * @return iterable<string, array{
-     *     string,
-     *     list<string>,
-     *     string,
-     *     list<string>
-     * }>
-     */
-    public static function overlappingRouteMethodsProvider(): iterable
-    {
-        yield 'identical GET routes' => [
-            '/api/weather',
-            ['GET'],
-            '/api/weather',
-            ['GET'],
-        ];
-
-        yield 'identical POST routes' => [
-            '/api/weather',
-            ['POST'],
-            '/api/weather',
-            ['POST'],
-        ];
-
-        yield 'equivalent dynamic parameters' => [
-            '/api/weather/{id}',
-            ['GET'],
-            '/api/weather/{station}',
-            ['GET'],
-        ];
-
-        yield 'multiple equivalent dynamic parameters' => [
-            '/api/weather/{city}/{id}',
-            ['GET'],
-            '/api/weather/{location}/{station}',
-            ['GET'],
-        ];
-
-        yield 'GET implicitly accepts HEAD' => [
-            '/api/weather',
-            ['GET'],
-            '/api/weather',
-            ['HEAD'],
-        ];
-
-        yield 'HEAD conflicts with GET' => [
-            '/api/weather',
-            ['HEAD'],
-            '/api/weather',
-            ['GET'],
-        ];
-
-        yield 'overlapping HTTP method lists' => [
-            '/api/weather',
-            ['GET', 'POST'],
-            '/api/weather',
-            ['POST', 'PUT'],
-        ];
-
-        yield 'unrestricted route overlaps explicit method' => [
-            '/api/weather',
-            [],
-            '/api/weather',
-            ['DELETE'],
-        ];
     }
 
     /**
