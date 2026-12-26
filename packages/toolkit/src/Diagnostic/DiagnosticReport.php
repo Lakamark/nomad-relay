@@ -8,6 +8,8 @@ use Countable;
 use IteratorAggregate;
 use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Diagnostic\DiagnosticSeverity;
+use NomadRelay\Toolkit\Exception\Diagnostic\InvalidDiagnosticResultCollectionException;
+use NomadRelay\Toolkit\Exception\Diagnostic\InvalidDiagnosticResultException;
 use Traversable;
 
 /**
@@ -18,13 +20,25 @@ use Traversable;
 final readonly class DiagnosticReport implements Countable, IteratorAggregate
 {
     /**
-     * Creates a report containing the collected diagnostic results.
+     * Collected diagnostic results in their original order.
+     *
+     * @var list<DiagnosticResult>
+     */
+    public array $results;
+
+    /**
+     * Creates an immutable report containing the supplied results.
      *
      * @param list<DiagnosticResult> $results Collected diagnostic results.
+     *
+     * @throws InvalidDiagnosticResultCollectionException When the collection is not a list.
+     * @throws InvalidDiagnosticResultException When a result is invalid.
      */
-    public function __construct(
-        public array $results,
-    ) {
+    public function __construct(array $results)
+    {
+        $this->validateResultCollection($results);
+
+        $this->results = $this->copyResults($results);
     }
 
     /**
@@ -108,5 +122,53 @@ final readonly class DiagnosticReport implements Countable, IteratorAggregate
         }
 
         return new self($filtered);
+    }
+
+    /**
+     * Validates that the supplied collection uses consecutive
+     * integer keys starting at zero.
+     *
+     * @param array<array-key, mixed> $results
+     *
+     * @throws InvalidDiagnosticResultCollectionException When the collection is not a list.
+     */
+    private function validateResultCollection(array $results): void
+    {
+        if (!array_is_list($results)) {
+            throw new InvalidDiagnosticResultCollectionException(
+                'Diagnostic results must be provided as a zero-based sequential list.',
+            );
+        }
+    }
+
+    /**
+     * Validates diagnostic results and detaches external PHP references
+     * while preserving result instances, order and duplicates.
+     *
+     * @param array<array-key, mixed> $results
+     *
+     * @return list<DiagnosticResult>
+     *
+     * @throws InvalidDiagnosticResultException When a result is invalid.
+     */
+    private function copyResults(array $results): array
+    {
+        $copy = [];
+
+        foreach ($results as $result) {
+            if (!$result instanceof DiagnosticResult) {
+                throw new InvalidDiagnosticResultException(
+                    sprintf(
+                        'Expected a DiagnosticResult at index %d, received %s.',
+                        count($copy),
+                        get_debug_type($result),
+                    ),
+                );
+            }
+
+            $copy[] = $result;
+        }
+
+        return $copy;
     }
 }
