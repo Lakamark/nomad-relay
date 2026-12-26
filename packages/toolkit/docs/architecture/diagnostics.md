@@ -4,6 +4,8 @@ Use `DiagnosticRunner` to run checks in a chosen order and collect their
 results in an immutable `DiagnosticReport`. The application selects the
 checks, decides who may run them and controls how results are displayed.
 
+For command registration and exit codes, see [diagnostic:run](../commands/diagnostic-run.md).
+
 ## Inspect routes and a custom service
 
 Use a monorepo checkout that includes Toolkit diagnostics and Core

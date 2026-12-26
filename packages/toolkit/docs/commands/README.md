@@ -10,6 +10,7 @@ responsible for their configuration and execution environment.
 
 | Command | Purpose |
 |---|---|
+| [`diagnostic:run`](diagnostic-run.md) | Run registered diagnostics and report errors. |
 | [`make:module`](make-module.md) | Generate standard and HTTP Community modules. |
 | [`make:controller`](make-controller.md) | Add a controller or preview a new HTTP module and controller together. |
 
@@ -28,6 +29,7 @@ php bin/console list
 Display help for a specific command.
 
 ```sh
+php bin/console diagnostic:run --help
 php bin/console make:module --help
 php bin/console make:controller --help
 ```
