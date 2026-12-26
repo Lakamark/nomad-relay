@@ -2,46 +2,30 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Monorepo\Tests\Integration\Composer;
+namespace NomadRelay\Monorepo\Tests\Unit\Composer;
 
-use NomadRelay\Monorepo\Tests\Support\Composer\ToolkitManifestTestCase;
+use JsonException;
+use NomadRelay\Monorepo\Composer\ToolkitManifestGenerator;
+use NomadRelay\Monorepo\Tests\Fixtures\Composer\InvalidJsonProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use stdClass;
 
 /**
  * Checks malformed JSON and invalid Core requirements.
  */
-final class ToolkitManifestValidationTest extends ToolkitManifestTestCase
+final class ToolkitManifestValidationTest extends TestCase
 {
     /**
-     * A failed refresh must leave both the invalid input and last valid output intact.
+     * Rejects malformed JSON before any transformation.
      */
-    #[DataProvider('invalidJsonProvider')]
-    public function testPreservesLastValidManifestAfterInvalidJson(string $invalid): void
+    #[DataProviderExternal(InvalidJsonProvider::class, 'invalidJsonProvider')]
+    public function testRejectsInvalidJson(string $invalid): void
     {
-        $this->assertRejectedRefreshPreservesFiles($invalid);
-    }
-
-    /**
-     * Provides malformed JSON documents, including invalid byte sequences.
-     *
-     * @return iterable<string, array{string}>
-     */
-    public static function invalidJsonProvider(): iterable
-    {
-        yield 'empty document' => [''];
-        yield 'whitespace only' => [" \t\r\n"];
-        yield 'truncated object' => ['{"require":{'];
-        yield 'missing value' => ['{"require":}'];
-        yield 'trailing comma' => ['{"require":{},}'];
-        yield 'unquoted key' => ['{require:{}}'];
-        yield 'unterminated string' => ['{"name":"toolkit}'];
-        yield 'invalid escape' => ['{"name":"bad\q"}'];
-        yield 'raw control byte' => ["{\"name\":\"a\x00b\"}"];
-        yield 'invalid UTF-8' => ["{\"name\":\"\xC3\x28\"}"];
-        yield 'trailing content after valid manifest' => [
-            '{"require":{"lakamark/nomad-relay-core":"^0.1.0-alpha.5"}}{}',
-        ];
+        $this->expectException(JsonException::class);
+        (new ToolkitManifestGenerator())->generate($invalid);
     }
 
     /**
@@ -51,7 +35,8 @@ final class ToolkitManifestValidationTest extends ToolkitManifestTestCase
     public function testRejectsInvalidManifestStructure(string $invalid): void
     {
         $this->assertInstanceOf(stdClass::class, json_decode($invalid, flags: JSON_THROW_ON_ERROR));
-        $this->assertRejectedRefreshPreservesFiles($invalid);
+        $this->expectException(RuntimeException::class);
+        (new ToolkitManifestGenerator())->generate($invalid);
     }
 
     /**

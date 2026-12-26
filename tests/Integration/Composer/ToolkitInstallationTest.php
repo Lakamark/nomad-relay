@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace NomadRelay\Monorepo\Tests\Integration\Composer;
 
-use PHPUnit\Framework\TestCase;
+use NomadRelay\Monorepo\Tests\Support\Composer\ComposerCommandTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Exercises the real root install script with two isolated, offline packages.
  */
-final class ToolkitInstallationTest extends TestCase
+final class ToolkitInstallationTest extends ComposerCommandTestCase
 {
     /**
      * Installs the sibling checkout while preserving the public release lock.
@@ -27,7 +27,9 @@ final class ToolkitInstallationTest extends TestCase
         try {
             $files->mkdir([$toolkit, $core, $lab . '/scripts/composer']);
             $files->copy($root . '/composer.json', $lab . '/composer.json');
-            $files->copy($root . '/scripts/composer/prepare-toolkit.php', $lab . '/scripts/composer/prepare-toolkit.php');
+            foreach (['prepare-toolkit.php', 'ToolkitManifestGenerator.php'] as $file) {
+                $files->copy($root . '/scripts/composer/' . $file, $lab . '/scripts/composer/' . $file);
+            }
             $files->dumpFile($core . '/composer.json', json_encode(['name' => $name], JSON_THROW_ON_ERROR));
 
             // A release without downloads gives Composer a real public lock to preserve.
@@ -91,26 +93,5 @@ final class ToolkitInstallationTest extends TestCase
         if (is_link($link)) {
             unlink($link);
         }
-    }
-
-    /**
-     * Runs Composer offline with a private home and a shared output log.
-     */
-    private function runComposer(string $directory, string $arguments): void
-    {
-        $env = getenv();
-        unset($env['COMPOSER'], $env['COMPOSER_VENDOR_DIR']);
-        $env['COMPOSER_HOME'] = $directory . '/.composer-home';
-        $env['COMPOSER_DISABLE_NETWORK'] = '1';
-        $log = $directory . '/composer-output.log';
-        $process = proc_open(
-            'composer --no-interaction --no-plugins ' . $arguments,
-            [1 => ['file', $log, 'w'], 2 => ['redirect', 1]],
-            $pipes,
-            $directory,
-            $env,
-        );
-        $this->assertIsResource($process);
-        $this->assertSame(0, proc_close($process), (string) file_get_contents($log));
     }
 }

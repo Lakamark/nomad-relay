@@ -2,24 +2,23 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Monorepo\Tests\Integration\Composer;
+namespace NomadRelay\Monorepo\Tests\Unit\Composer;
 
-use NomadRelay\Monorepo\Tests\Support\Composer\ToolkitManifestTestCase;
+use NomadRelay\Monorepo\Composer\ToolkitManifestGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Checks local Core priority, duplicate paths and unrelated repositories.
  */
-final class ToolkitRepositoryTest extends ToolkitManifestTestCase
+final class ToolkitRepositoryTest extends TestCase
 {
     /**
      * Registers the sibling Core package as a linked local dependency.
      */
     public function testRegistersLocalCorePathRepository(): void
     {
-        [
-            'manifest' => $manifest,
-        ] = $this->generateLocalManifest();
+        $manifest = $this->generateManifest();
 
         $this->assertArrayHasKey('repositories', $manifest);
         $this->assertCount(1, $manifest['repositories']);
@@ -44,13 +43,8 @@ final class ToolkitRepositoryTest extends ToolkitManifestTestCase
     #[DataProvider('existingCoreRepositoriesProvider')]
     public function testReplacesDuplicateCoreRepositories(array $repositories, array $remaining): void
     {
-        [
-            'publicBefore' => $original,
-            'publicAfter' => $after,
-            'manifest' => $manifest,
-        ] = $this->generateLocalManifest(['repositories' => $repositories]);
+        $manifest = $this->generateManifest($repositories);
 
-        $this->assertSame($original, $after);
 
         $actual = $manifest['repositories'];
         $core = array_shift($actual);
@@ -97,15 +91,8 @@ final class ToolkitRepositoryTest extends ToolkitManifestTestCase
     #[DataProvider('additionalRepositoriesProvider')]
     public function testPreservesAdditionalRepositories(array $repositories): void
     {
-        [
-            'publicBefore' => $original,
-            'publicAfter' => $after,
-            'manifest' => $manifest,
-        ] = $this->generateLocalManifest([
-            'repositories' => $repositories,
-        ]);
+        $manifest = $this->generateManifest($repositories);
 
-        $this->assertSame($original, $after);
         $this->assertArrayHasKey('repositories', $manifest);
 
         $actual = $manifest['repositories'];
@@ -165,5 +152,24 @@ final class ToolkitRepositoryTest extends ToolkitManifestTestCase
             'internal' => $composer,
             'packagist.org' => false,
         ]];
+    }
+
+    /**
+     * Generates a minimal manifest in memory with the requested repository order.
+     *
+     * @param array<array-key, mixed> $repositories
+     * @return array<string, mixed>
+     */
+    private function generateManifest(array $repositories = []): array
+    {
+        $public = ['require' => ['lakamark/nomad-relay-core' => '^0.1.0-alpha.5']];
+        if ($repositories !== []) {
+            $public['repositories'] = $repositories;
+        }
+
+        $generator = new ToolkitManifestGenerator();
+        $json = $generator->generate(json_encode($public, JSON_THROW_ON_ERROR));
+
+        return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
     }
 }
