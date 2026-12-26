@@ -59,9 +59,11 @@
     ],
     "check:toolkit": [
       "@validate:toolkit",
+      "@validate:toolkit:local",
       "@composer --working-dir=packages/toolkit check-platform-reqs",
       "@composer --working-dir=packages/toolkit check",
-      "@audit:toolkit"
+      "@audit:toolkit",
+      "@audit:toolkit:local"
     ],
     "install:all": [
       "@install:core",
