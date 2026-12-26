@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Tests\Integration\Composer;
 
 use NomadRelay\Monorepo\Tests\Fixtures\Composer\InvalidJsonProvider;
-use NomadRelay\Monorepo\Tests\Support\Composer\ComposerCommandTestCase;
+use NomadRelay\Monorepo\Tests\Support\Composer\ToolkitComposerTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use Symfony\Component\Filesystem\Filesystem;
@@ -13,7 +13,7 @@ use Symfony\Component\Filesystem\Filesystem;
 /**
  * Exercises the root Toolkit validation scripts with offline Composer fixtures.
  */
-final class ToolkitValidationTest extends ComposerCommandTestCase
+final class ToolkitValidationTest extends ToolkitComposerTestCase
 {
     /**
      * Accepts a synchronized local lock without relying on a public Toolkit manifest.
@@ -29,6 +29,56 @@ final class ToolkitValidationTest extends ComposerCommandTestCase
         } finally {
             $files->remove($lab);
         }
+    }
+
+    /**
+     * Each command must read its own manifest and leave both file pairs intact.
+     */
+    #[DataProvider('independentValidationProvider')]
+    public function testValidatesManifestsIndependently(
+        string $invalidFile,
+        string $failingCommand,
+        string $passingCommand,
+    ): void {
+        $lab = sys_get_temp_dir() . '/nomadrelay validation ' . bin2hex(random_bytes(8));
+        $toolkit = $lab . '/packages/toolkit';
+        $files = new Filesystem();
+
+        try {
+            $this->createLockedLocalManifest($files, $lab);
+
+            // Start with identical synchronized pairs so only the invalid JSON differs.
+            $files->copy($toolkit . '/composer.local.json', $toolkit . '/composer.json');
+            $files->copy($toolkit . '/composer.local.lock', $toolkit . '/composer.lock');
+            $files->dumpFile($toolkit . '/' . $invalidFile, '{"require":');
+
+            $before = [];
+            foreach (['composer.json', 'composer.lock', 'composer.local.json', 'composer.local.lock'] as $file) {
+                $before[$file] = file_get_contents($toolkit . '/' . $file);
+                $this->assertIsString($before[$file]);
+            }
+
+            $output = $this->runComposer($lab, $failingCommand, expectedStatus: 1);
+            $this->assertStringContainsString($invalidFile, $output);
+            $this->runComposer($lab, $passingCommand);
+
+            foreach ($before as $file => $bytes) {
+                $this->assertSame($bytes, file_get_contents($toolkit . '/' . $file), $file);
+            }
+        } finally {
+            $files->remove($lab);
+        }
+    }
+
+    /**
+     * Pairs each invalid manifest with the command that should reject it.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function independentValidationProvider(): iterable
+    {
+        yield 'invalid public manifest' => ['composer.json', 'validate:toolkit', 'validate:toolkit:local'];
+        yield 'invalid local manifest' => ['composer.local.json', 'validate:toolkit:local', 'validate:toolkit'];
     }
 
     /**
@@ -179,63 +229,5 @@ final class ToolkitValidationTest extends ComposerCommandTestCase
         yield 'incompatible Core constraint' => ['require', $core, '^0.1.0-alpha.5'];
         yield 'removed Core dependency' => ['require', $core, null];
         yield 'new PHP platform requirement' => ['require', 'php', '^8.4.1'];
-    }
-
-    /**
-     * Builds a verified lock once per PHP process for the fixed offline fixture.
-     * Each test gets its own file. Only the original bytes are reused.
-     */
-    private function createLockedLocalManifest(Filesystem $files, string $lab): void
-    {
-        $toolkit = $lab . '/packages/toolkit';
-        static $verifiedLock = null;
-
-        $this->createLocalManifest($files, $lab);
-        $path = $toolkit . '/composer.local.lock';
-
-        if ($verifiedLock !== null) {
-            $files->dumpFile($path, $verifiedLock);
-            return;
-        }
-
-        $this->runComposer($toolkit, 'update --no-install --no-audit --no-scripts', 'composer.local.json');
-        $this->assertFileExists($path);
-        $this->runComposer($toolkit, 'validate --strict --check-lock', 'composer.local.json');
-        $bytes = file_get_contents($path);
-        $this->assertIsString($bytes);
-        $verifiedLock = $bytes;
-    }
-
-    /**
-     * Creates an offline Core checkout and returns the exact local manifest bytes.
-     */
-    private function createLocalManifest(Filesystem $files, string $lab): string
-    {
-        $toolkit = $lab . '/packages/toolkit';
-        $core = $lab . '/packages/core';
-        $name = 'lakamark/nomad-relay-core';
-
-        $files->mkdir([$toolkit, $core]);
-        $files->copy(dirname(__DIR__, 3) . '/composer.json', $lab . '/composer.json');
-        $files->dumpFile($core . '/composer.json', json_encode(['name' => $name], JSON_THROW_ON_ERROR));
-
-        $manifest = [
-            'name' => 'lakamark/nomad-relay-toolkit',
-            'description' => 'Local Toolkit validation fixture.',
-            'license' => 'MIT',
-            'require' => [$name => 'dev-main'],
-            'repositories' => [
-                [
-                    'type' => 'path',
-                    'url' => '../core',
-                    'options' => ['symlink' => true, 'versions' => [$name => 'dev-main']],
-                ],
-                ['packagist.org' => false],
-            ],
-        ];
-        $json = json_encode($manifest, JSON_THROW_ON_ERROR);
-        $files->dumpFile($toolkit . '/composer.local.json', $json);
-
-        return $json;
     }
 }
