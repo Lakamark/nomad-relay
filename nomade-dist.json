@@ -4,6 +4,11 @@
       "prefix": "packages/core",
       "remote": "https://github.com/Lakamark/nomad-relay-core.git",
       "branch": "main"
+    },
+    "toolkit": {
+      "prefix": "packages/toolkit",
+      "remote": "https://github.com/Lakamark/nomad-relay-toolkit.git",
+      "branch": "main"
     }
   }
 }
