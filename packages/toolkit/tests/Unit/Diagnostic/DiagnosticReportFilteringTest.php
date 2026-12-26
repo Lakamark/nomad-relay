@@ -19,6 +19,88 @@ use PHPUnit\Framework\TestCase;
 final class DiagnosticReportFilteringTest extends TestCase
 {
     /**
+     * Verifies that filtering the same report by different severities
+     * produces independent reports while preserving the original
+     * results and their instances.
+     */
+    public function testCreatesIndependentFilteredReports(): void
+    {
+        $success = DiagnosticResultFixture::configurationValid();
+        $info = DiagnosticResultFixture::cacheEnabled();
+        $firstWarning = DiagnosticResultFixture::cacheExpired();
+        $secondWarning = DiagnosticResultFixture::cacheOutdated();
+        $firstError = DiagnosticResultFixture::serviceUnavailable();
+        $secondError = DiagnosticResultFixture::configurationInvalid();
+
+        $results = [
+            $success,
+            $firstWarning,
+            $firstError,
+            $info,
+            $secondWarning,
+            $secondError,
+        ];
+
+        $report = new DiagnosticReport($results);
+
+        $warnings = $report->filterBySeverity(DiagnosticSeverity::Warning);
+        $errors = $report->filterBySeverity(DiagnosticSeverity::Error);
+
+        $this->assertNotSame($report, $warnings);
+        $this->assertNotSame($report, $errors);
+        $this->assertNotSame($warnings, $errors);
+
+        $this->assertSame(
+            [$firstWarning, $secondWarning],
+            $warnings->results,
+        );
+
+        $this->assertSame(
+            [$firstError, $secondError],
+            $errors->results,
+        );
+
+        $this->assertTrue($warnings->hasWarnings());
+        $this->assertFalse($warnings->hasErrors());
+
+        $this->assertTrue($errors->hasErrors());
+        $this->assertFalse($errors->hasWarnings());
+
+        $this->assertSame($results, $report->results);
+        $this->assertCount(6, $report);
+    }
+
+    /**
+     * Verifies that successive filters operate exclusively on the
+     * current report while preserving all previous reports.
+     *
+     * @param list<DiagnosticResult> $results
+     * @param list<DiagnosticResult> $expectedFirst
+     * @param list<DiagnosticResult> $expectedSecond
+     */
+    #[DataProvider('successiveFiltersProvider')]
+    public function testAppliesSuccessiveSeverityFilters(
+        array $results,
+        DiagnosticSeverity $firstSeverity,
+        DiagnosticSeverity $secondSeverity,
+        array $expectedFirst,
+        array $expectedSecond,
+    ): void {
+        $report = new DiagnosticReport($results);
+
+        $first = $report->filterBySeverity($firstSeverity);
+        $second = $first->filterBySeverity($secondSeverity);
+
+        $this->assertNotSame($report, $first);
+        $this->assertNotSame($first, $second);
+        $this->assertNotSame($report, $second);
+
+        $this->assertSame($results, $report->results);
+        $this->assertSame($expectedFirst, $first->results);
+        $this->assertSame($expectedSecond, $second->results);
+    }
+
+    /**
      * Verifies that filtering creates an independent report while
      * preserving result identity, order and duplicate instances.
      *
@@ -42,6 +124,117 @@ final class DiagnosticReportFilteringTest extends TestCase
 
         $this->assertSame($results, $report->results);
         $this->assertCount(count($results), $report);
+    }
+
+    /**
+     * Provides successive severity filters covering identical
+     * severities, different severities and empty reports.
+     *
+     * @return iterable<string, array{
+     *     list<DiagnosticResult>,
+     *     DiagnosticSeverity,
+     *     DiagnosticSeverity,
+     *     list<DiagnosticResult>,
+     *     list<DiagnosticResult>
+     * }>
+     */
+    public static function successiveFiltersProvider(): iterable
+    {
+        $success = DiagnosticResultFixture::configurationValid();
+        $info = DiagnosticResultFixture::cacheEnabled();
+        $firstWarning = DiagnosticResultFixture::cacheExpired();
+        $secondWarning = DiagnosticResultFixture::cacheOutdated();
+        $firstError = DiagnosticResultFixture::serviceUnavailable();
+        $secondError = DiagnosticResultFixture::configurationInvalid();
+
+        $results = [
+            $success,
+            $firstWarning,
+            $firstError,
+            $info,
+            $secondWarning,
+            $secondError,
+        ];
+
+        yield 'success followed by success' => [
+            $results,
+            DiagnosticSeverity::Success,
+            DiagnosticSeverity::Success,
+            [$success],
+            [$success],
+        ];
+
+        yield 'information followed by information' => [
+            $results,
+            DiagnosticSeverity::Info,
+            DiagnosticSeverity::Info,
+            [$info],
+            [$info],
+        ];
+
+        yield 'warning followed by warning' => [
+            $results,
+            DiagnosticSeverity::Warning,
+            DiagnosticSeverity::Warning,
+            [$firstWarning, $secondWarning],
+            [$firstWarning, $secondWarning],
+        ];
+
+        yield 'error followed by error' => [
+            $results,
+            DiagnosticSeverity::Error,
+            DiagnosticSeverity::Error,
+            [$firstError, $secondError],
+            [$firstError, $secondError],
+        ];
+
+        yield 'warning followed by error' => [
+            $results,
+            DiagnosticSeverity::Warning,
+            DiagnosticSeverity::Error,
+            [$firstWarning, $secondWarning],
+            [],
+        ];
+
+        yield 'error followed by warning' => [
+            $results,
+            DiagnosticSeverity::Error,
+            DiagnosticSeverity::Warning,
+            [$firstError, $secondError],
+            [],
+        ];
+
+        yield 'success followed by information' => [
+            $results,
+            DiagnosticSeverity::Success,
+            DiagnosticSeverity::Info,
+            [$success],
+            [],
+        ];
+
+        yield 'empty report remains empty' => [
+            [],
+            DiagnosticSeverity::Warning,
+            DiagnosticSeverity::Error,
+            [],
+            [],
+        ];
+
+        yield 'unmatched first filter remains empty' => [
+            [$success, $info],
+            DiagnosticSeverity::Error,
+            DiagnosticSeverity::Success,
+            [],
+            [],
+        ];
+
+        yield 'repeated filtering preserves duplicate instances' => [
+            [$firstWarning, $success, $firstWarning],
+            DiagnosticSeverity::Warning,
+            DiagnosticSeverity::Warning,
+            [$firstWarning, $firstWarning],
+            [$firstWarning, $firstWarning],
+        ];
     }
 
     /**

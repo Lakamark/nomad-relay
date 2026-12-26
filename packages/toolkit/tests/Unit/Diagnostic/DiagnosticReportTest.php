@@ -10,13 +10,26 @@ use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\DiagnosticResultFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 
 /**
- * Tests report emptiness and result counts.
+ * Tests diagnostic report immutability, emptiness and result counts.
  */
 #[CoversClass(DiagnosticReport::class)]
 final class DiagnosticReportTest extends TestCase
 {
+    /**
+     * Verifies that report properties cannot be reassigned
+     * and that the report cannot be extended.
+     */
+    public function testReportIsFinalAndReadonly(): void
+    {
+        $reflection = new ReflectionClass(DiagnosticReport::class);
+
+        $this->assertTrue($reflection->isFinal());
+        $this->assertTrue($reflection->isReadOnly());
+    }
+
     /**
      * Verifies that report emptiness depends exclusively
      * on the presence of diagnostic results.
