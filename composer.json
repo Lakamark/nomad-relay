@@ -16,7 +16,7 @@
     "sort-packages": true
   },
   "scripts": {
-    "test:monorepo": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests",
+    "test:monorepo": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Unit tests/Integration",
     "test:monorepo:unit": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Unit",
     "test:monorepo:integration": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Integration",
     "check:monorepo": [
@@ -49,6 +49,10 @@
       "@php -r \"if (!is_file('packages/toolkit/composer.local.lock')) { fwrite(STDERR, 'composer.local.lock not found.' . PHP_EOL); exit(1); }\""
     ],
     "test:toolkit": "@composer --working-dir=packages/toolkit test",
+    "test:toolkit:standalone": [
+      "@test:monorepo:unit --filter ToolkitPublic",
+      "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Standalone"
+    ],
     "analyse:toolkit": "@composer --working-dir=packages/toolkit analyse",
     "lint:toolkit": "@composer --working-dir=packages/toolkit lint",
     "audit:toolkit": "@composer --working-dir=packages/toolkit audit --locked",
@@ -91,6 +95,7 @@
     "validate:toolkit": "Validate the Toolkit Composer configuration.",
     "validate:toolkit:local": "Validate the local Toolkit manifest and check lock file synchronization.",
     "test:toolkit": "Run the Toolkit test suite.",
+    "test:toolkit:standalone": "Check the public Toolkit manifest and lock file, then run the standalone test suite.",
     "analyse:toolkit": "Run static analysis on Toolkit.",
     "lint:toolkit": "Check Toolkit coding standards.",
     "audit:toolkit": "Audit locked Toolkit dependencies.",
