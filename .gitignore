@@ -7,6 +7,10 @@
 node_modules/
 vendor/
 
+# Local Toolkit Composer files
+/packages/toolkit/composer.local.json
+/packages/toolkit/composer.local.lock
+
 # Environment
 .env
 .env.*
