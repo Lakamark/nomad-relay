@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1c0a19098d912f5fe2b297153df6de9f",
+    "content-hash": "cdbf1b7c47d6e88517704e52f13ea6b4",
     "packages": [
         {
             "name": "lakamark/nomad-relay-core",

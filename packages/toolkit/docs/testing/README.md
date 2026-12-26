@@ -29,4 +29,9 @@ one application share its services. Supply new service objects when testing
 different configurations. A fresh container cannot isolate a shared database,
 filesystem or external API. Use test-specific services for those dependencies.
 
+## Test application diagnostics
+
+Use [FakeDiagnostic](fake-diagnostics.md) to simulate results and failures
+and verify how often the application inspects a service.
+
 [Testing guide](module-testing.md) · [Toolkit overview](../../README.md)

@@ -27,7 +27,7 @@
   ],
   "require": {
     "php": "^8.4.1",
-    "lakamark/nomad-relay-core": "^0.1.0-alpha.4 || dev-main@dev",
+    "lakamark/nomad-relay-core": "^0.1.0-alpha.5 || dev-main@dev",
     "symfony/console": "^8.2",
     "symfony/filesystem": "^8.2",
     "twig/twig": "^3.32.1"
