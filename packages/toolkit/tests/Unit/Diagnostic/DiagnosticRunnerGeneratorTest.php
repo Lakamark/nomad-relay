@@ -9,6 +9,7 @@ use NomadRelay\Contracts\Diagnostic\DiagnosticInterface;
 use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
 use NomadRelay\Toolkit\Testing\Diagnostic\FakeDiagnostic;
+use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\DiagnosticResultFixture;
 use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\GeneratorDiagnostic;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,20 +30,9 @@ final class DiagnosticRunnerGeneratorTest extends TestCase
         bool $useDiagnosticGenerator,
         bool $useResultGenerator,
     ): void {
-        $success = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
-
-        $warning = DiagnosticResult::warning(
-            code: 'weather.cache.expired',
-            message: 'Weather cache has expired.',
-        );
-
-        $error = DiagnosticResult::error(
-            code: 'weather.service.unavailable',
-            message: 'Weather service is unavailable.',
-        );
+        $success = DiagnosticResultFixture::configurationValid();
+        $warning = DiagnosticResultFixture::cacheExpired();
+        $error = DiagnosticResultFixture::serviceUnavailable();
 
         $diagnostics = [
             $useResultGenerator

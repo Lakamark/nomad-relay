@@ -8,6 +8,7 @@ use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticReport;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
 use NomadRelay\Toolkit\Testing\Diagnostic\FakeDiagnostic;
+use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\DiagnosticResultFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -94,31 +95,19 @@ final class DiagnosticRunnerTest extends TestCase
     public static function singleDiagnosticResultProvider(): iterable
     {
         yield 'successful diagnostic' => [
-            DiagnosticResult::success(
-                code: 'weather.configuration.valid',
-                message: 'Weather configuration is valid.',
-            ),
+            DiagnosticResultFixture::configurationValid(),
         ];
 
         yield 'informational diagnostic' => [
-            DiagnosticResult::info(
-                code: 'weather.cache.enabled',
-                message: 'Weather caching is enabled.',
-            ),
+            DiagnosticResultFixture::cacheEnabled(),
         ];
 
         yield 'warning diagnostic' => [
-            DiagnosticResult::warning(
-                code: 'weather.cache.expired',
-                message: 'Weather cache has expired.',
-            ),
+            DiagnosticResultFixture::cacheExpired(),
         ];
 
         yield 'error diagnostic' => [
-            DiagnosticResult::error(
-                code: 'weather.configuration.invalid',
-                message: 'Weather configuration is invalid.',
-            ),
+            DiagnosticResultFixture::configurationInvalid(),
         ];
     }
 
@@ -130,25 +119,10 @@ final class DiagnosticRunnerTest extends TestCase
      */
     public static function multipleDiagnosticResultsProvider(): iterable
     {
-        $success = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
-
-        $info = DiagnosticResult::info(
-            code: 'weather.cache.enabled',
-            message: 'Weather caching is enabled.',
-        );
-
-        $warning = DiagnosticResult::warning(
-            code: 'weather.cache.expired',
-            message: 'Weather cache has expired.',
-        );
-
-        $error = DiagnosticResult::error(
-            code: 'weather.service.unavailable',
-            message: 'Weather service is unavailable.',
-        );
+        $success = DiagnosticResultFixture::configurationValid();
+        $info = DiagnosticResultFixture::cacheEnabled();
+        $warning = DiagnosticResultFixture::cacheExpired();
+        $error = DiagnosticResultFixture::serviceUnavailable();
 
         yield 'success followed by information' => [
             [$success, $info],

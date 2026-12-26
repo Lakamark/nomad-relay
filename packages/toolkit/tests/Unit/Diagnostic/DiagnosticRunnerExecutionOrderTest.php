@@ -6,6 +6,7 @@ namespace NomadRelay\Toolkit\Tests\Unit\Diagnostic;
 
 use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
+use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\DiagnosticResultFixture;
 use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\RecordingDiagnostic;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,25 +64,10 @@ final class DiagnosticRunnerExecutionOrderTest extends TestCase
      */
     public static function orderedDiagnosticsProvider(): iterable
     {
-        $success = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
-
-        $info = DiagnosticResult::info(
-            code: 'weather.cache.enabled',
-            message: 'Weather caching is enabled.',
-        );
-
-        $warning = DiagnosticResult::warning(
-            code: 'weather.cache.expired',
-            message: 'Weather cache has expired.',
-        );
-
-        $error = DiagnosticResult::error(
-            code: 'weather.service.unavailable',
-            message: 'Weather service is unavailable.',
-        );
+        $success = DiagnosticResultFixture::configurationValid();
+        $info = DiagnosticResultFixture::cacheEnabled();
+        $warning = DiagnosticResultFixture::cacheExpired();
+        $error = DiagnosticResultFixture::serviceUnavailable();
 
         yield 'single results around silent diagnostic' => [
             [$success],

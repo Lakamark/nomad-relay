@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace NomadRelay\Toolkit\Tests\Integration\Testing\Diagnostic;
 
 use LogicException;
-use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
 use NomadRelay\Toolkit\Testing\Diagnostic\FakeDiagnostic;
+use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\DiagnosticResultFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -28,10 +28,7 @@ final class FakeDiagnosticIntegrationTest extends TestCase
     {
         $runner = new DiagnosticRunner();
 
-        $result = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
+        $result = DiagnosticResultFixture::configurationValid();
 
         $first = FakeDiagnostic::withResults($result);
         $second = FakeDiagnostic::withResults($result);
@@ -66,21 +63,11 @@ final class FakeDiagnosticIntegrationTest extends TestCase
     ): void {
         $runner = new DiagnosticRunner();
 
-        $first = FakeDiagnostic::withResults(
-            DiagnosticResult::success(
-                code: 'weather.configuration.valid',
-                message: 'Weather configuration is valid.',
-            ),
-        );
+        $first = FakeDiagnostic::withResults(DiagnosticResultFixture::configurationValid());
 
         $failing = FakeDiagnostic::failing($exception);
 
-        $last = FakeDiagnostic::withResults(
-            DiagnosticResult::warning(
-                code: 'weather.cache.expired',
-                message: 'Weather cache has expired.',
-            ),
-        );
+        $last = FakeDiagnostic::withResults(DiagnosticResultFixture::cacheExpired());
 
         try {
             $runner->run([$first, $failing, $last]);
@@ -106,15 +93,8 @@ final class FakeDiagnosticIntegrationTest extends TestCase
     ): void {
         $runner = new DiagnosticRunner();
 
-        $initialResult = DiagnosticResult::warning(
-            code: 'weather.cache.expired',
-            message: 'Weather cache has expired.',
-        );
-
-        $recoveryResult = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
+        $initialResult = DiagnosticResultFixture::cacheExpired();
+        $recoveryResult = DiagnosticResultFixture::configurationValid();
 
         $first = FakeDiagnostic::withResults($initialResult);
         $failing = FakeDiagnostic::failing($exception);
