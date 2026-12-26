@@ -13,6 +13,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Throwable;
 
 /**
  * Executes application diagnostics and displays their results.
@@ -40,6 +41,10 @@ final class DiagnosticRunCommand extends Command
 
     /**
      * Executes the registered application diagnostics.
+     *
+     * Inspection failures interrupt execution and produce a generic
+     * error message without exposing internal exception details
+     * or displaying an incomplete diagnostic report.
      */
     protected function execute(
         InputInterface $input,
@@ -48,9 +53,15 @@ final class DiagnosticRunCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $hasDiagnostics = false;
 
-        $report = $this->runner->run(
-            $this->registeredDiagnostics($hasDiagnostics),
-        );
+        try {
+            $report = $this->runner->run(
+                $this->registeredDiagnostics($hasDiagnostics),
+            );
+        } catch (Throwable) {
+            $io->error('Diagnostic execution failed.');
+
+            return Command::FAILURE;
+        }
 
         if (!$hasDiagnostics) {
             $io->note('No diagnostics registered.');
