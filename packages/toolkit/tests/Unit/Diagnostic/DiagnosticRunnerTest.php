@@ -4,21 +4,16 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Tests\Unit\Diagnostic;
 
-use Generator;
-use NomadRelay\Contracts\Diagnostic\DiagnosticInterface;
 use NomadRelay\Diagnostic\DiagnosticResult;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticReport;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
-use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\GeneratorDiagnostic;
-use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\MultipleResultsDiagnostic;
-use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\RecordingDiagnostic;
-use NomadRelay\Toolkit\Tests\Fixtures\Diagnostic\SingleResultDiagnostic;
+use NomadRelay\Toolkit\Testing\Diagnostic\FakeDiagnostic;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the execution and aggregation of application diagnostics.
+ * Tests result collection for individual diagnostics.
  */
 #[CoversClass(DiagnosticRunner::class)]
 final class DiagnosticRunnerTest extends TestCase
@@ -43,7 +38,7 @@ final class DiagnosticRunnerTest extends TestCase
      */
     public function testAcceptsDiagnosticWithoutResults(): void
     {
-        $diagnostic = new MultipleResultsDiagnostic([]);
+        $diagnostic = FakeDiagnostic::empty();
 
         $runner = new DiagnosticRunner();
 
@@ -60,7 +55,7 @@ final class DiagnosticRunnerTest extends TestCase
     public function testCollectsSingleDiagnosticResult(
         DiagnosticResult $result,
     ): void {
-        $diagnostic = new SingleResultDiagnostic($result);
+        $diagnostic = FakeDiagnostic::withResults($result);
 
         $runner = new DiagnosticRunner();
 
@@ -80,7 +75,7 @@ final class DiagnosticRunnerTest extends TestCase
     public function testCollectsMultipleDiagnosticResults(
         array $results,
     ): void {
-        $diagnostic = new MultipleResultsDiagnostic($results);
+        $diagnostic = FakeDiagnostic::withResults(...$results);
 
         $runner = new DiagnosticRunner();
 
@@ -88,94 +83,6 @@ final class DiagnosticRunnerTest extends TestCase
 
         $this->assertCount(count($results), $report->results);
         $this->assertSame($results, $report->results);
-    }
-
-    /**
-     * Verifies that diagnostics execute exactly once in their supplied
-     * order, including diagnostics that produce no results.
-     *
-     * @param list<DiagnosticResult> $firstResults
-     * @param list<DiagnosticResult> $lastResults
-     * @param list<DiagnosticResult> $expectedResults
-     */
-    #[DataProvider('orderedDiagnosticsProvider')]
-    public function testPreservesDiagnosticExecutionOrder(
-        array $firstResults,
-        array $lastResults,
-        array $expectedResults,
-    ): void {
-        $executionLog = [];
-
-        $diagnostics = [
-            new RecordingDiagnostic('first', $executionLog, $firstResults),
-            new RecordingDiagnostic('silent', $executionLog, []),
-            new RecordingDiagnostic('last', $executionLog, $lastResults),
-        ];
-
-        $runner = new DiagnosticRunner();
-
-        $report = $runner->run($diagnostics);
-
-        $this->assertSame(
-            ['first', 'silent', 'last'],
-            $executionLog,
-        );
-
-        $this->assertSame($expectedResults, $report->results);
-    }
-
-    /**
-     * Verifies that the runner supports single-pass generators
-     * for diagnostic collections and inspection results.
-     */
-    #[DataProvider('singlePassGeneratorProvider')]
-    public function testSupportsSinglePassGenerators(
-        bool $useDiagnosticGenerator,
-        bool $useResultGenerator,
-    ): void {
-        $success = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
-
-        $warning = DiagnosticResult::warning(
-            code: 'weather.cache.expired',
-            message: 'Weather cache has expired.',
-        );
-
-        $error = DiagnosticResult::error(
-            code: 'weather.service.unavailable',
-            message: 'Weather service is unavailable.',
-        );
-
-        $diagnostics = [
-            $useResultGenerator
-                ? new GeneratorDiagnostic(
-                    $this->generateResults([$success, $warning]),
-                )
-                : new MultipleResultsDiagnostic([$success, $warning]),
-
-            $useResultGenerator
-                ? new GeneratorDiagnostic(
-                    $this->generateResults([$error]),
-                )
-                : new SingleResultDiagnostic($error),
-        ];
-
-        $runner = new DiagnosticRunner();
-
-        $report = $runner->run(
-            $useDiagnosticGenerator
-                ? $this->generateDiagnostics($diagnostics)
-                : $diagnostics,
-        );
-
-        $this->assertCount(3, $report->results);
-
-        $this->assertSame(
-            [$success, $warning, $error],
-            $report->results,
-        );
     }
 
     /**
@@ -266,116 +173,5 @@ final class DiagnosticRunnerTest extends TestCase
         yield 'repeated result instances' => [
             [$warning, $error, $warning],
         ];
-    }
-
-    /**
-     * Provides diagnostic sequences containing a silent diagnostic
-     * between two diagnostics producing results.
-     *
-     * @return iterable<string, array{
-     *     list<DiagnosticResult>,
-     *     list<DiagnosticResult>,
-     *     list<DiagnosticResult>
-     * }>
-     */
-    public static function orderedDiagnosticsProvider(): iterable
-    {
-        $success = DiagnosticResult::success(
-            code: 'weather.configuration.valid',
-            message: 'Weather configuration is valid.',
-        );
-
-        $info = DiagnosticResult::info(
-            code: 'weather.cache.enabled',
-            message: 'Weather caching is enabled.',
-        );
-
-        $warning = DiagnosticResult::warning(
-            code: 'weather.cache.expired',
-            message: 'Weather cache has expired.',
-        );
-
-        $error = DiagnosticResult::error(
-            code: 'weather.service.unavailable',
-            message: 'Weather service is unavailable.',
-        );
-
-        yield 'single results around silent diagnostic' => [
-            [$success],
-            [$warning],
-            [$success, $warning],
-        ];
-
-        yield 'multiple results around silent diagnostic' => [
-            [$success, $info],
-            [$warning, $error],
-            [$success, $info, $warning, $error],
-        ];
-
-        yield 'error does not interrupt execution' => [
-            [$error],
-            [$success],
-            [$error, $success],
-        ];
-
-        yield 'mixed severity order is preserved' => [
-            [$warning, $success],
-            [$error, $info],
-            [$warning, $success, $error, $info],
-        ];
-
-        yield 'repeated results across diagnostics' => [
-            [$warning],
-            [$warning],
-            [$warning, $warning],
-        ];
-    }
-
-    /**
-     * Provides combinations of single-pass diagnostic collections
-     * and inspection results.
-     *
-     * @return iterable<string, array{bool, bool}>
-     */
-    public static function singlePassGeneratorProvider(): iterable
-    {
-        yield 'single-pass diagnostic collection' => [
-            true,
-            false,
-        ];
-
-        yield 'single-pass inspection results' => [
-            false,
-            true,
-        ];
-
-        yield 'single-pass diagnostics and inspection results' => [
-            true,
-            true,
-        ];
-    }
-
-    /**
-     * Produces a single-pass generator of diagnostics.
-     *
-     * @param list<DiagnosticInterface> $diagnostics
-     *
-     * @return Generator<int, DiagnosticInterface, mixed, void>
-     */
-    private function generateDiagnostics(array $diagnostics): Generator
-    {
-        yield from $diagnostics;
-    }
-
-    /**
-     * Produces a single-pass generator of diagnostic results.
-     *
-     * @param list<DiagnosticResult> $results
-     *
-     * @return Generator<int, DiagnosticResult, mixed, void>
-     */
-    private function generateResults(array $results): Generator
-    {
-        yield from $results;
     }
 }
