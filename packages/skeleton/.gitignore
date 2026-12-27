@@ -1,4 +1,41 @@
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+
+# Dependencies
 /vendor/
+/node_modules/
+
+# Environment
 /.env
 /.env.*
 !/.env.example
+!/.env.dist
+
+# Certificates and private keys
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# PHPUnit
+/.phpunit.cache/
+/phpunit.xml
+
+# PHPStan
+/.phpstan.cache/
+/phpstan.neon
+
+# PHP CodeSniffer
+/phpcs.xml
+/.phpcs-cache
+
+# Logs
+*.log
+
+# Operating systems
+.DS_Store
+Thumbs.db
