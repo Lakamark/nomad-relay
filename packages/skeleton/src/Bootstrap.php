@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use InvalidArgumentException;
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
@@ -11,11 +12,13 @@ use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Modules\ModuleDefinition;
+use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Routing\Diagnostic\RouteConflictDiagnostic;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
 use Symfony\Component\Console\Application;
+use UnexpectedValueException;
 
 /** Wire the application's HTTP and console entry points to the same Core runtime. */
 final readonly class Bootstrap
@@ -24,29 +27,30 @@ final readonly class Bootstrap
     private ModuleRegistry $modules;
 
     /**
-     * Register modules before Core constructs the router shared by HTTP and the CLI.
+     * Initialize the application runtime shared by HTTP and console.
      *
-     * @param array<string, array{class: class-string, origin: \NomadRelay\Modules\ModuleOrigin, enabled: bool}>|null $modules
-     *     Override the default configuration for an isolated application instance.
+     * @param array<string, array{
+     *     class: class-string,
+     *     origin: ModuleOrigin,
+     *     enabled: bool
+     * }>|null $modules Optional module configuration override.
      */
     public function __construct(?array $modules = null)
     {
         $modules ??= require dirname(__DIR__) . '/config/modules.php';
-        $this->modules = new ModuleRegistry();
 
-        foreach ($modules as $id => $module) {
-            if (!is_bool($module['enabled'] ?? null)) {
-                throw new \InvalidArgumentException("Module $id requires a boolean enabled flag.");
-            }
-
-            $this->modules->register(new ModuleDefinition($id, $module['class'], $module['origin']));
-            if ($module['enabled']) {
-                $this->modules->enable($id);
-            }
-        }
+        $this->modules = $this->createModuleRegistry($modules);
 
         $container = new ContainerFactory()->create();
-        $this->runtime = $container->get(ApplicationFactory::class)->createRuntime($this->modules);
+        $factory = $container->get(ApplicationFactory::class);
+
+        if (!$factory instanceof ApplicationFactory) {
+            throw new UnexpectedValueException(
+                'The container must provide an ApplicationFactory instance.'
+            );
+        }
+
+        $this->runtime = $factory->createRuntime($this->modules);
     }
 
     /** Build the CLI only when needed and diagnose the application's actual routes. */
@@ -59,5 +63,71 @@ final readonly class Bootstrap
             new RouteListCommand($router),
             new DiagnosticRunCommand(new DiagnosticRunner(), [new RouteConflictDiagnostic($router)]),
         ]);
+    }
+
+    /**
+     * Validate the module configuration and create the module registry.
+     *
+     * Module identifiers and classes are validated by Core.
+     *
+     * @throws InvalidArgumentException If the configuration is malformed.
+     */
+    private function createModuleRegistry(mixed $modules): ModuleRegistry
+    {
+        if (!is_array($modules)) {
+            throw new InvalidArgumentException(
+                'Module configuration must be an array.'
+            );
+        }
+
+        $definitions = [];
+        $enabledModuleIds = [];
+
+        foreach ($modules as $id => $module) {
+            if (!is_string($id)) {
+                throw new InvalidArgumentException(
+                    'Module identifiers must be strings.'
+                );
+            }
+
+            if (!is_array($module)) {
+                throw new InvalidArgumentException(
+                    "Module $id configuration must be an array."
+                );
+            }
+
+            if (!is_string($module['class'] ?? null)) {
+                throw new InvalidArgumentException(
+                    "Module $id requires a class name."
+                );
+            }
+
+            if (!(($module['origin'] ?? null) instanceof ModuleOrigin)) {
+                throw new InvalidArgumentException(
+                    "Module $id requires a valid origin."
+                );
+            }
+
+            if (!is_bool($module['enabled'] ?? null)) {
+                throw new InvalidArgumentException(
+                    "Module $id requires a boolean enabled flag."
+                );
+            }
+
+            $definitions[] = new ModuleDefinition(
+                $id,
+                $module['class'],
+                $module['origin']
+            );
+
+            if ($module['enabled']) {
+                $enabledModuleIds[] = $id;
+            }
+        }
+
+        return ModuleRegistry::fromDefinitions(
+            $definitions,
+            $enabledModuleIds
+        );
     }
 }
