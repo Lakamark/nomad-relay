@@ -1,5 +1,7 @@
 # Application configuration
 
+These APIs are available starting with Core `v0.1.0-alpha.6`.
+
 NomadRelay Core provides an immutable, typed application configuration
 through `ApplicationConfig`.
 
