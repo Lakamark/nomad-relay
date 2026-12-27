@@ -49,6 +49,7 @@ final readonly class EnvironmentLoader
      *     file cannot be read or contains invalid syntax.
      */
     public function load(
+        #[SensitiveParameter]
         string $projectDirectory,
         #[SensitiveParameter]
         ?array $systemEnvironment = null,
@@ -82,8 +83,10 @@ final readonly class EnvironmentLoader
      * @throws InvalidEnvironmentFileException If the file
      *     cannot be read or contains invalid syntax.
      */
-    private function loadFile(string $path): array
-    {
+    private function loadFile(
+        #[SensitiveParameter]
+        string $path
+    ): array {
         if (!is_file($path)) {
             return [];
         }

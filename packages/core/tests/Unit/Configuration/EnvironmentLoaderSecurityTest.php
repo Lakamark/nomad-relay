@@ -163,7 +163,7 @@ final class EnvironmentLoaderSecurityTest extends EnvironmentLoaderTestCase
 
             $this->fail('A malformed environment file must be rejected.');
         } catch (InvalidEnvironmentFileException $exception) {
-            $arguments = $this->extractLoaderTraceArguments($exception);
+            $arguments = $this->extractEnvironmentTraceArguments($exception);
 
             $this->assertNotEmpty(
                 $arguments,
@@ -174,6 +174,66 @@ final class EnvironmentLoaderSecurityTest extends EnvironmentLoaderTestCase
                 $sensitiveValue,
                 json_encode($arguments, JSON_THROW_ON_ERROR),
                 'Sensitive system variables must be redacted from loader traces.'
+            );
+        } finally {
+            ini_set('zend.exception_ignore_args', $previousSetting);
+        }
+    }
+
+    /**
+     * Ensure application directory paths are not exposed through
+     * environment loader or exception factory arguments.
+     *
+     * PHP source file locations remain available for debugging.
+     */
+    #[DataProvider('environmentFilenames')]
+    public function testDoesNotExposeEnvironmentPathsInStackTrace(
+        string $filename,
+    ): void {
+        $this->writeEnvironmentFile(
+            $filename,
+            'APP_NAME="Unclosed value'
+        );
+
+        $loader = new EnvironmentLoader();
+
+        $previousSetting = ini_set('zend.exception_ignore_args', '0');
+
+        if ($previousSetting === false) {
+            throw new RuntimeException(
+                'Unable to enable exception argument collection.'
+            );
+        }
+
+        try {
+            $loader->load(
+                projectDirectory: $this->directory,
+                systemEnvironment: [],
+            );
+
+            $this->fail('A malformed environment file must be rejected.');
+        } catch (InvalidEnvironmentFileException $exception) {
+            $arguments = $this->extractEnvironmentTraceArguments(
+                $exception
+            );
+
+            $this->assertNotEmpty(
+                $arguments,
+                'Environment stack frames must contain inspectable arguments.'
+            );
+
+            $this->assertStringNotContainsString(
+                basename($this->directory),
+                json_encode($arguments, JSON_THROW_ON_ERROR),
+                'Application directory paths must not appear in trace arguments.'
+            );
+
+            $this->assertSame(
+                sprintf(
+                    'Invalid syntax in environment file "%s".',
+                    $filename
+                ),
+                $exception->getMessage()
             );
         } finally {
             ini_set('zend.exception_ignore_args', $previousSetting);
@@ -316,18 +376,26 @@ final class EnvironmentLoaderSecurityTest extends EnvironmentLoaderTestCase
     }
 
     /**
-     * Extract arguments belonging exclusively to EnvironmentLoader
-     * stack frames to avoid inspecting PHPUnit's internal frames.
+     * Extract arguments from environment loading and exception
+     * factory stack frames.
+     *
+     * PHPUnit internals and unrelated application frames are
+     * excluded from the inspection.
      *
      * @return list<array<array-key, mixed>>
      */
-    private function extractLoaderTraceArguments(
+    private function extractEnvironmentTraceArguments(
         InvalidEnvironmentFileException $exception,
     ): array {
         $arguments = [];
 
+        $classes = [
+            EnvironmentLoader::class,
+            InvalidEnvironmentFileException::class,
+        ];
+
         foreach ($exception->getTrace() as $frame) {
-            if (($frame['class'] ?? null) !== EnvironmentLoader::class) {
+            if (!in_array($frame['class'] ?? null, $classes, true)) {
                 continue;
             }
 

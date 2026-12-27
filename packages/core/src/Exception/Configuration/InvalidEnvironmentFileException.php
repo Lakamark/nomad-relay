@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Exception\Configuration;
 
 use RuntimeException;
+use SensitiveParameter;
 
 /**
  * Indicates that an application environment file cannot
@@ -12,6 +13,9 @@ use RuntimeException;
  *
  * Exception messages identify the affected file without
  * exposing its contents or absolute filesystem path.
+ *
+ * Filesystem path arguments are marked as sensitive to prevent
+ * accidental disclosure through exception stack traces.
  */
 final class InvalidEnvironmentFileException extends RuntimeException
 {
@@ -21,8 +25,10 @@ final class InvalidEnvironmentFileException extends RuntimeException
      *
      * @param string $path Path to the affected environment file.
      */
-    public static function invalidSyntax(string $path): self
-    {
+    public static function invalidSyntax(
+        #[SensitiveParameter]
+        string $path,
+    ): self {
         return new self(
             sprintf(
                 'Invalid syntax in environment file "%s".',
@@ -37,8 +43,10 @@ final class InvalidEnvironmentFileException extends RuntimeException
      *
      * @param string $path Path to the affected environment file.
      */
-    public static function unreadableFile(string $path): self
-    {
+    public static function unreadableFile(
+        #[SensitiveParameter]
+        string $path,
+    ): self {
         return new self(
             sprintf(
                 'Unable to read environment file "%s".',
