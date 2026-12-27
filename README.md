@@ -33,7 +33,7 @@ information displays and shared interfaces.
 | Project  | Responsibility                                     | Status  |
 |----------|----------------------------------------------------|---------|
 | Core     | Application foundations and modular infrastructure | Alpha   |
-| Toolkit  | Development, diagnostics and administration tools  | In development |
+| Toolkit  | Development, diagnostics and administration tools  | Alpha   |
 | Skeleton | Starter project with application conventions       | Preview |
 
 ### Core
@@ -55,9 +55,11 @@ and application-specific environment configuration.
 
 ### Toolkit
 
-[NomadRelay Toolkit](packages/toolkit/README.md) is in development.
-Its package setup and integration test are available in the monorepo.
-Code generation, diagnostics and administration commands are planned.
+[NomadRelay Toolkit](packages/toolkit/README.md) provides generators for
+Community modules and controllers, application diagnostics and test helpers.
+
+[Toolkit repository](https://github.com/Lakamark/nomad-relay-toolkit)
+· [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit)
 
 ### Skeleton
 
@@ -69,7 +71,7 @@ endpoint and a console for inspecting modules, routes and diagnostics.
 
 NomadRelay is under active development.
 
-Core is available as an alpha release for evaluation. Public APIs,
+Core and Toolkit are available as alpha releases for evaluation. Public APIs,
 package boundaries and application conventions may change before
 the first stable release.
 
