@@ -1,0 +1,38 @@
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+
+# Composer dependencies
+/vendor/
+
+# Local Composer configuration
+/composer.local.json
+/composer.local.lock
+
+# Environment
+.env
+.env.*
+!.env.example
+!/.env.dist
+
+# Certificates and private keys
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Logs
+*.log
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# PHPUnit cache
+/.phpunit.cache/
+
+# PHPStan cache
+/.phpstan.cache/

@@ -103,5 +103,8 @@
     "check:toolkit": "Run all Toolkit quality checks.",
     "install:all": "Install development dependencies for all packages.",
     "check": "Run quality checks across the monorepo and all packages."
+  },
+  "require-dev": {
+    "ext-zip": "*"
   }
 }

@@ -234,6 +234,23 @@ contents.
 Archive metadata, timestamps and commit references may differ
 between otherwise equivalent distributions.
 
+### Toolkit archive contents
+
+A Git clone of Toolkit includes the tests, documentation, development
+configuration and public `composer.lock`. Use a clone to run the test
+suite with the locked development dependencies.
+
+When Git builds an archive, it applies the `export-ignore` rules in
+`packages/toolkit/.gitattributes`. The ZIP contains `composer.json`,
+`LICENSE`, `README.md` and all tracked files under `src/` and `templates/`.
+The module generator needs the Twig templates at runtime. The public
+lock file stays in Git so contributors can reproduce the development
+installation.
+
+If Toolkit needs another runtime directory, update the archive test
+and review the export rules together. See
+[Validate the Toolkit archive](../development/getting-started.md#validate-the-toolkit-archive).
+
 ## Consumer validation
 
 Package validation should include installation in an independent
