@@ -57,4 +57,13 @@ $routes = new CommandTester($disabled->console()->find('route:list'));
 checkSkeleton($routes->execute([]) === 0, 'route:list failed.');
 checkSkeleton(!str_contains($routes->getDisplay(), '/api/status'), 'Disabled route appears in the CLI.');
 
+// A string such as "false" must never activate a module through PHP truthiness.
+$modules['nomadrelay.status']['enabled'] = 'false';
+try {
+    new Bootstrap($modules);
+    throw new RuntimeException('Accepted a non-boolean activation flag.');
+} catch (InvalidArgumentException $error) {
+    checkSkeleton(str_contains($error->getMessage(), 'nomadrelay.status'), $error->getMessage());
+}
+
 echo "Skeleton HTTP and console checks passed.\n";
