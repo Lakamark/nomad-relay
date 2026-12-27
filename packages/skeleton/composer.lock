@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "86b253af63a41cae32f48e76670c25f3",
+    "content-hash": "2b89762729aed9883d6f258047274da2",
     "packages": [
         {
             "name": "lakamark/nomad-relay-core",
-            "version": "v0.1.0-alpha.5",
+            "version": "v0.1.0-alpha.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Lakamark/nomad-relay-core.git",
-                "reference": "c67d24b5d34172d5b0a8e9f6fec9a8e139582889"
+                "reference": "913117ca116a397c99e76249ea6c015b5a1cfb00"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Lakamark/nomad-relay-core/zipball/c67d24b5d34172d5b0a8e9f6fec9a8e139582889",
-                "reference": "c67d24b5d34172d5b0a8e9f6fec9a8e139582889",
+                "url": "https://api.github.com/repos/Lakamark/nomad-relay-core/zipball/913117ca116a397c99e76249ea6c015b5a1cfb00",
+                "reference": "913117ca116a397c99e76249ea6c015b5a1cfb00",
                 "shasum": ""
             },
             "require": {
@@ -74,10 +74,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Lakamark/nomad-relay-core/issues",
-                "source": "https://github.com/Lakamark/nomad-relay-core/tree/v0.1.0-alpha.5"
+                "source": "https://github.com/Lakamark/nomad-relay-core/tree/v0.1.0-alpha.6"
             },
-            "time": "2026-12-25T23:55:05+00:00",
-            "published-time": "2026-12-25T23:56:30+00:00"
+            "time": "2026-12-27T22:54:32+00:00",
+            "published-time": "2026-12-27T22:56:20+00:00"
         },
         {
             "name": "lakamark/nomad-relay-toolkit",
