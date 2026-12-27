@@ -32,6 +32,7 @@ final class ToolkitArchiveTest extends TestCase
             $this->assertSame(array_keys($expected), array_keys($actual));
 
             foreach ($expected as $name => $objectId) {
+                $this->assertNotSame('.gitkeep', basename($name), $name);
                 $this->assertSame($objectId, $actual[$name], 'Modified archive entry: ' . $name);
             }
         } finally {

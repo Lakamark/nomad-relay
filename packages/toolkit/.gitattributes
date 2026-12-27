@@ -36,3 +36,5 @@
 /phpcs.xml.dist export-ignore
 /composer.lock export-ignore
 /CONTRIBUTING.md export-ignore
+/CHANGELOG.md export-ignore
+/SECURITY.md export-ignore

@@ -8,7 +8,8 @@ It builds on the public contracts and infrastructure provided by
 
 ## Development status
 
-NomadRelay Toolkit is under active development.
+NomadRelay Toolkit is in alpha. See the [changelog](https://github.com/Lakamark/nomad-relay-toolkit/blob/main/CHANGELOG.md)
+and the [security policy](https://github.com/Lakamark/nomad-relay-toolkit/security/policy).
 
 `make:module` supports
 standard Community modules and HTTP modules with injectable
@@ -190,8 +191,8 @@ Toolkit is currently developed within the
 
 ### Installing the alpha in an application
 
-Once Toolkit `0.1.0-alpha.1` is available through your Composer
-repository, merge these entries into your application's existing
+Once Toolkit `0.1.0-alpha.1` is available on [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit),
+merge these entries into your application's existing
 `require` section.
 
 ```json
