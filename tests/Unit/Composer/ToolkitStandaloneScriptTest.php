@@ -12,25 +12,27 @@ use PHPUnit\Framework\TestCase;
 final class ToolkitStandaloneScriptTest extends TestCase
 {
     /**
-     * Run public dependency checks before the isolated installation suite.
+     * Run public dependency checks before the isolated Toolkit
+     * installation suite, excluding standalone Skeleton tests.
      */
     public function testStandaloneCommandRunsPublicChecksThenInstallationSuite(): void
     {
         $json = file_get_contents(dirname(__DIR__, 3) . '/composer.json');
         $this->assertIsString($json);
+
         $manifest = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(
             [
                 '@test:monorepo:unit --filter ToolkitPublic',
                 '@php packages/toolkit/vendor/bin/phpunit --no-configuration '
-                . '--bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Standalone',
+                . '--bootstrap tests/bootstrap.php --do-not-record-test-run-history '
+                . 'tests/Standalone/Composer',
             ],
             $manifest['scripts']['test:toolkit:standalone'] ?? null,
-            'The standalone command must run public checks followed by the isolated installation suite.',
+            'The standalone command must run public checks followed by the isolated Toolkit installation suite.',
         );
     }
-
     /**
      * Keep standalone installations out of routine monorepo test discovery.
      */
