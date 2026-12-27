@@ -29,11 +29,32 @@ foreach ([['POST', '/api/status', 405], ['GET', '/missing', 404]] as [$method, $
 }
 
 $console = $bootstrap->console();
-checkSkeleton($console->has('module:list'), 'Missing module:list.');
+/** Check that the CLI exposes the configured origin and activation state. */
+function checkStatusModule(Bootstrap $bootstrap, string $state): void
+{
+    $tester = new CommandTester($bootstrap->console()->find('module:list'));
+    checkSkeleton($tester->execute([]) === 0, 'module:list failed.');
+    $output = $tester->getDisplay();
+    checkSkeleton(preg_match('/nomadrelay\.status\s+built-in\s+' . $state . '\b/', $output) === 1, $output);
+}
+
+checkStatusModule($bootstrap, 'enabled');
 foreach (['route:list' => '/api/status', 'diagnostic:run' => 'route.conflicts.none'] as $command => $expected) {
     $tester = new CommandTester($console->find($command));
     checkSkeleton($tester->execute([]) === 0, "$command failed.");
     checkSkeleton(str_contains($tester->getDisplay(), $expected), $tester->getDisplay());
 }
+
+// Change a private copy of the configuration without editing the application.
+$modules = require dirname(__DIR__) . '/config/modules.php';
+$modules['nomadrelay.status']['enabled'] = false;
+$disabled = new Bootstrap($modules);
+checkStatusModule($disabled, 'disabled');
+$response = $disabled->runtime->application->handle(new ServerRequest('GET', '/api/status'));
+checkSkeleton($response->getStatusCode() === 404, 'Disabled module still serves its route.');
+
+$routes = new CommandTester($disabled->console()->find('route:list'));
+checkSkeleton($routes->execute([]) === 0, 'route:list failed.');
+checkSkeleton(!str_contains($routes->getDisplay(), '/api/status'), 'Disabled route appears in the CLI.');
 
 echo "Skeleton HTTP and console checks passed.\n";
