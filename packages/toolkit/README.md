@@ -1,5 +1,12 @@
 # NomadRelay Toolkit
 
+[![Packagist](https://poser.pugx.org/lakamark/nomad-relay-toolkit/v/unstable)](https://packagist.org/packages/lakamark/nomad-relay-toolkit)
+[![Downloads](https://poser.pugx.org/lakamark/nomad-relay-toolkit/downloads)](https://packagist.org/packages/lakamark/nomad-relay-toolkit)
+![PHP](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Alpha](https://img.shields.io/badge/status-alpha-orange)
+![PHPStan](https://img.shields.io/badge/PHPStan-level%20max-345995)
+
 NomadRelay Toolkit is a collection of reusable development,
 diagnostic and administration tools for NomadRelay applications.
 
@@ -8,7 +15,8 @@ It builds on the public contracts and infrastructure provided by
 
 ## Development status
 
-NomadRelay Toolkit is under active development.
+NomadRelay Toolkit is in alpha. See the [changelog](https://github.com/Lakamark/nomad-relay-toolkit/blob/main/CHANGELOG.md)
+and the [security policy](https://github.com/Lakamark/nomad-relay-toolkit/security/policy).
 
 `make:module` supports
 standard Community modules and HTTP modules with injectable
@@ -190,8 +198,8 @@ Toolkit is currently developed within the
 
 ### Installing the alpha in an application
 
-Once Toolkit `0.1.0-alpha.1` is available through your Composer
-repository, merge these entries into your application's existing
+Once Toolkit `0.1.0-alpha.1` is available on [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit),
+merge these entries into your application's existing
 `require` section.
 
 ```json

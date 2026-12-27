@@ -3,12 +3,12 @@
 *Give existing devices a second life.*
 
 [![Core CI on main](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Lakamark/nomad-relay-core/actions/workflows/ci.yml)
-[![Latest Packagist version including pre-releases](https://img.shields.io/packagist/vpre/lakamark/nomad-relay-core.svg)](https://packagist.org/packages/lakamark/nomad-relay-core)
-[![Total downloads on Packagist](https://img.shields.io/packagist/dt/lakamark/nomad-relay-core.svg)](https://packagist.org/packages/lakamark/nomad-relay-core)
-![PHP 8.4.1 or later in 8.x](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
-[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Packagist](https://poser.pugx.org/lakamark/nomad-relay-core/v/unstable)](https://packagist.org/packages/lakamark/nomad-relay-core)
+[![Downloads](https://poser.pugx.org/lakamark/nomad-relay-core/downloads)](https://packagist.org/packages/lakamark/nomad-relay-core)
+![PHP](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Alpha](https://img.shields.io/badge/status-alpha-orange)
-![PHPStan level max](https://img.shields.io/badge/PHPStan-level%20max-345995)
+![PHPStan](https://img.shields.io/badge/PHPStan-level%20max-345995)
 
 > [!WARNING]
 > **NomadRelay Core is in alpha.** We do not recommend using it in production.
