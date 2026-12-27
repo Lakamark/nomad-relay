@@ -6,8 +6,8 @@ namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
 use App\Bootstrap;
 use InvalidArgumentException;
-use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Modules\ModuleOrigin;
+use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,17 +16,20 @@ use PHPUnit\Framework\TestCase;
 final class BootstrapTest extends TestCase
 {
     /**
-     * Ensures an application can start without registered modules.
+     * Ensures an application without registered modules starts
+     * successfully and returns HTTP 404 for the status endpoint.
      */
     public function testAcceptsEmptyModuleConfiguration(): void
     {
         $bootstrap = new Bootstrap([]);
 
-        $this->assertInstanceOf(
-            ApplicationRuntime::class,
-            $bootstrap->runtime
-        );
+        $request = new ServerRequest('GET', '/api/status');
+
+        $response = $bootstrap->runtime->application->handle($request);
+
+        $this->assertSame(404, $response->getStatusCode());
     }
+
 
     /**
      * Ensures module identifiers must be strings.
@@ -34,7 +37,7 @@ final class BootstrapTest extends TestCase
     public function testRejectsNumericModuleIdentifier(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Module identifiers must be strings.');
+        $this->expectExceptionMessageIs('Module identifiers must be strings.');
 
         new Bootstrap([
             123 => [],
@@ -47,7 +50,7 @@ final class BootstrapTest extends TestCase
     public function testRejectsInvalidModuleConfiguration(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIs(
             'Module example.module configuration must be an array.'
         );
 
@@ -62,7 +65,7 @@ final class BootstrapTest extends TestCase
     public function testRejectsMissingModuleClass(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIs(
             'Module example.module requires a class name.'
         );
 
@@ -77,7 +80,7 @@ final class BootstrapTest extends TestCase
     public function testRejectsInvalidModuleOrigin(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIs(
             'Module example.module requires a valid origin.'
         );
 
@@ -96,7 +99,7 @@ final class BootstrapTest extends TestCase
     public function testRejectsNonBooleanEnabledFlag(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIs(
             'Module example.module requires a boolean enabled flag.'
         );
 
