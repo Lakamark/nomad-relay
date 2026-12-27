@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Introduce immutable application configuration through `ApplicationConfig`.
+- Add a typed `Environment` enum supporting local, development, testing,
+  staging and production environments.
+- Validate application names, boolean values and timezone identifiers.
+- Normalize application locales and optional regional variants.
+- Reject debug mode in production, including when the environment
+  is omitted.
+- Introduce `InvalidConfigurationException` for invalid application settings.
+- Register application configuration in the default dependency injection
+  container with support for application-provided overrides.
+- Document [application configuration](docs/architecture/configuration.md)
+  and constructor injection.
+
+### Tests
+
+- Cover configuration defaults, normalization and validation rules.
+- Verify configuration sharing and isolation between containers.
+- Verify configuration injection into application services and
+  Community modules.
+
 ## 0.1.0-alpha.5 - 2026-12-25
 
 ### Added
