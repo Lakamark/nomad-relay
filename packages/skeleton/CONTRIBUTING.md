@@ -61,16 +61,30 @@ network or process-wide environment changes.
 
 ## Quality checks
 
-Run the following commands before submitting changes.
+Run all application quality checks before submitting changes.
+
+```sh
+composer check
+```
+
+Individual checks can also be executed independently.
 
 ```sh
 composer validate --strict
+composer check-platform-reqs
 composer test
-composer test:phpunit
 composer analyse
-composer cs
-composer audit
+composer lint
+composer audit --locked
 ```
+
+Automatically fix supported coding standard violations when needed.
+
+```sh
+composer lint:fix
+```
+
+Review generated changes before committing them.
 
 Do not suppress analysis errors or security advisories without
 documenting and reviewing the reason.

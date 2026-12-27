@@ -6,7 +6,9 @@ use App\Bootstrap;
 use Nyholm\Psr7\ServerRequest;
 use Symfony\Component\Console\Tester\CommandTester;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+$skeletonDirectory = dirname(__DIR__, 3) . '/packages/skeleton';
+
+require $skeletonDirectory . '/vendor/autoload.php';
 
 /** Fail even when PHP assertions are disabled in the local environment. */
 function checkSkeleton(bool $passed, string $message): void
@@ -46,7 +48,7 @@ foreach (['route:list' => '/api/status', 'diagnostic:run' => 'route.conflicts.no
 }
 
 // Change a private copy of the configuration without editing the application.
-$modules = require dirname(__DIR__) . '/config/modules.php';
+$modules = require $skeletonDirectory . '/config/modules.php';
 $modules['nomadrelay.status']['enabled'] = false;
 $disabled = new Bootstrap($modules);
 checkStatusModule($disabled, 'disabled');

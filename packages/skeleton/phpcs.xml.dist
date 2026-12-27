@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<ruleset name="NomadRelay Skeleton">
+    <description>NomadRelay Skeleton coding standards.</description>
+
+    <arg name="extensions" value="php"/>
+    <arg name="encoding" value="UTF-8"/>
+    <arg name="colors"/>
+
+    <file>src</file>
+    <file>config</file>
+    <file>public</file>
+    <file>tests</file>
+
+    <rule ref="PSR12"/>
+</ruleset>
