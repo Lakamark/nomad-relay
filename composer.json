@@ -6,7 +6,8 @@
   "autoload-dev": {
     "psr-4": {
       "NomadRelay\\Monorepo\\Tests\\": "tests/",
-      "NomadRelay\\Monorepo\\Composer\\": "scripts/composer/"
+      "NomadRelay\\Monorepo\\Composer\\": "scripts/composer/",
+      "NomadRelay\\Monorepo\\Release\\": "scripts/release/"
     }
   },
   "config": {
