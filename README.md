@@ -34,7 +34,7 @@ information displays and shared interfaces.
 |----------|----------------------------------------------------|---------|
 | Core     | Application foundations and modular infrastructure | Alpha   |
 | Toolkit  | Development, diagnostics and administration tools  | In development |
-| Skeleton | Starter project with application conventions       | Planned |
+| Skeleton | Starter project with application conventions       | Preview |
 
 ### Core
 
@@ -61,11 +61,9 @@ Code generation, diagnostics and administration commands are planned.
 
 ### Skeleton
 
-NomadRelay Skeleton is planned as a starting point for applications
-built with Core and Toolkit.
-
-It will provide application conventions, configuration examples,
-bootstrap files and entry points that developers can customize.
+[NomadRelay Skeleton](packages/skeleton/README.md) is a starter application
+using the published Core and Toolkit packages. It provides an HTTP status
+endpoint and a console for inspecting modules, routes and diagnostics.
 
 ## Project status
 
@@ -107,7 +105,7 @@ own public API, tests and technical documentation.
 
 ### Development dependencies
 
-From the repository root, install dependencies for both packages.
+From the repository root, install dependencies for all packages.
 
 ```sh
 composer install:all
@@ -125,11 +123,12 @@ Run the available quality checks.
 composer check
 ```
 
-To check one package at a time, run either command below.
+To check one package at a time, run the corresponding command below.
 
 ```sh
 composer check:core
 composer check:toolkit
+composer check:skeleton
 ```
 
 ### Package distribution
