@@ -53,7 +53,7 @@
     "test:toolkit": "@composer --working-dir=packages/toolkit test",
     "test:toolkit:standalone": [
       "@test:monorepo:unit --filter ToolkitPublic",
-      "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Standalone"
+      "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Standalone/Composer"
     ],
     "analyse:toolkit": "@composer --working-dir=packages/toolkit analyse",
     "lint:toolkit": "@composer --working-dir=packages/toolkit lint",
@@ -72,10 +72,18 @@
       "@audit:toolkit:local"
     ],
     "install:skeleton": "@composer --working-dir=packages/skeleton install --prefer-dist",
+    "validate:skeleton": "@composer --working-dir=packages/skeleton validate --strict",
+    "test:skeleton": "@composer --working-dir=packages/skeleton test",
+    "test:skeleton:standalone": [
+      "@php tests/Standalone/Skeleton/smoke.php",
+      "@php packages/skeleton/vendor/bin/phpunit --no-configuration --bootstrap tests/Standalone/Skeleton/bootstrap.php --do-not-record-test-run-history tests/Standalone/Skeleton"
+    ],
+    "analyse:skeleton": "@composer --working-dir=packages/skeleton analyse",
+    "lint:skeleton": "@composer --working-dir=packages/skeleton lint",
+    "audit:skeleton": "@composer --working-dir=packages/skeleton audit --locked",
     "check:skeleton": [
-      "@composer --working-dir=packages/skeleton validate --strict",
-      "@composer --working-dir=packages/skeleton check-platform-reqs",
-      "@composer --working-dir=packages/skeleton test"
+      "@composer --working-dir=packages/skeleton check",
+      "@test:skeleton:standalone"
     ],
     "install:all": [
       "@install:core",
@@ -112,8 +120,14 @@
     "audit:toolkit": "Audit locked Toolkit dependencies.",
     "audit:toolkit:local": "Audit dependencies locked in the local Toolkit composer.local.lock file.",
     "check:toolkit": "Run all Toolkit quality checks.",
-    "install:skeleton": "Install the standalone Skeleton application.",
-    "check:skeleton": "Validate Skeleton and test its HTTP and console entry points.",
+    "install:skeleton": "Install Skeleton dependencies.",
+    "validate:skeleton": "Validate the Skeleton Composer configuration.",
+    "test:skeleton": "Run the Skeleton application test suite.",
+    "test:skeleton:standalone": "Verify the default Skeleton HTTP and console behavior.",
+    "analyse:skeleton": "Run static analysis on Skeleton.",
+    "lint:skeleton": "Check Skeleton coding standards.",
+    "audit:skeleton": "Audit locked Skeleton dependencies.",
+    "check:skeleton": "Run all Skeleton quality checks and standalone tests.",
     "install:all": "Install development dependencies for all packages.",
     "check": "Run quality checks across the monorepo and all packages."
   },
