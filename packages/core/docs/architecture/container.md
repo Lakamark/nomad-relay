@@ -15,11 +15,46 @@ specific object.
 | `Psr\Http\Message\StreamFactoryInterface` | Same factory |
 | `Psr\Http\Message\UploadedFileFactoryInterface` | Same factory |
 | `Psr\Log\LoggerInterface` | Shared `Psr\Log\NullLogger` |
+| `NomadRelay\Configuration\ApplicationConfig` | Shared immutable configuration using the application defaults |
 
 PHP-DI can autowire concrete classes such as `ModuleRegistry`,
 `ModuleLoaderFactory` and `ConsoleFactory`. Bind application interfaces
 explicitly. The four HTTP aliases above cover the factories used by Core.
 Overriding one interface leaves the other aliases intact.
+
+## Application configuration
+
+The container provides a shared `ApplicationConfig` instance using
+the default application settings.
+
+Applications can supply their own validated configuration during
+container creation.
+
+```php
+use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Container\ContainerFactory;
+
+$config = ApplicationConfig::fromEnvironment([
+    'APP_NAME' => 'NomadeHome',
+    'APP_ENV' => 'local',
+    'APP_DEBUG' => 'true',
+]);
+
+$container = new ContainerFactory()->create([
+    ApplicationConfig::class => $config,
+]);
+```
+
+Services and modules can request `ApplicationConfig` through
+constructor injection.
+
+Each container receives an independent default configuration.
+Explicitly supplying the same instance to multiple containers
+shares that instance.
+
+See [application configuration](configuration.md) for supported
+settings, validation rules and usage examples.
+
 
 ## Supply application definitions
 

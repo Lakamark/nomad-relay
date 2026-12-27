@@ -6,7 +6,9 @@ request handlers and console commands through explicit factories. The
 
 ```mermaid
 flowchart TD
-    Host[Application bootstrap] --> Container[PSR-11 container]
+    Host[Application bootstrap] --> Config[Application configuration]
+    Config --> Container[PSR-11 container]
+    Host --> Container
     Host --> Registry[Module registry]
     Container --> Factory[Application factory]
     Registry --> Factory
@@ -66,6 +68,7 @@ loader. [File generation](generator.md) also works outside the console.
 | Controller discovery and dependency resolution | Module opt-in, controller implementations and route declarations |
 | Console factory and generator | Executable scripts, commands, namespaces and destination paths |
 | Constructor injection for application services | [Storage, migrations and mapping](persistence.md) |
+| [Typed application configuration](configuration.md), defaults and validation | Environment sources, application-specific settings and overrides |
 
 The planned Skeleton would supply defaults for the application column and
 register selected Toolkit commands. Core has no dependency on either project.

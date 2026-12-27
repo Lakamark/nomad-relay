@@ -40,6 +40,26 @@ application. An internal class can change even if PHP permits direct access.
 A route provider that participates in the module lifecycle also implements
 `ModuleInterface`. Extending `AbstractHttpModule` satisfies both contracts.
 
+## Application configuration
+
+Applications can create an immutable configuration from an explicit
+array of environment values using `ApplicationConfig::fromEnvironment()`.
+
+| Type | Purpose |
+| --- | --- |
+| `NomadRelay\Configuration\ApplicationConfig` | Expose validated application settings |
+| `NomadRelay\Configuration\Environment` | Represent supported application environments |
+| `NomadRelay\Exception\Configuration\InvalidConfigurationException` | Report invalid application settings |
+
+The default container provides a shared configuration instance.
+Applications may supply their own validated instance through
+`ContainerFactory::create()`.
+
+Environment loading and application-specific configuration remain
+the responsibility of the host application.
+
+See [application configuration](architecture/configuration.md).
+
 ## Application diagnostics
 
 Available since `v0.1.0-alpha.5`. All names are relative to `NomadRelay`.
@@ -109,6 +129,7 @@ the application boundary and inject the services each module needs.
 | Area | Entry points |
 | --- | --- |
 | [Container](architecture/container.md) | `Container\ContainerFactory` returns a PSR-11 container |
+| [Configuration](architecture/configuration.md) | `Configuration\ApplicationConfig`, `Configuration\Environment` |
 | [Application](architecture/application.md) | `Application\ApplicationFactory`, `Application\Application`, `Kernel`, `Kernel\KernelState` |
 | [Modules](architecture/modules.md) | `Modules\ModuleRegistry`, `ModuleDefinition`, `ModuleOrigin`, `ModuleLoaderFactory` and `ModuleLoader` in the same namespace |
 | [Routing](architecture/routing.md) | `Routing\Router`, `Routing\RouteDefinition`, `Routing\AttributeRouteReader` |
