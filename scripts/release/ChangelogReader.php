@@ -80,7 +80,20 @@ final readonly class ChangelogReader
      */
     public function latestVersion(string $contents): ?ReleaseVersion
     {
-        $latest = null;
+        $releases = $this->releases($contents);
+
+        return reset($releases) ?: null;
+    }
+
+    /**
+     * Validate the entire history and index releases by one-based source line.
+     *
+     * @return array<int, ReleaseVersion>
+     * @throws InvalidChangelogException If the history is invalid.
+     */
+    public function releases(string $contents): array
+    {
+        $releases = [];
         $previous = null;
 
         /** @var array<string, int> $seenVersions */
@@ -117,11 +130,11 @@ final readonly class ChangelogReader
 
             $seenVersions[$version->value] = $lineNumber;
 
-            $latest ??= $version;
+            $releases[$lineNumber] = $version;
             $previous = $version;
         }
 
-        return $latest;
+        return $releases;
     }
 
     /**
@@ -133,12 +146,18 @@ final readonly class ChangelogReader
     public function hasUnreleasedSection(string $contents): bool
     {
         foreach ($this->visibleLines($contents) as $line) {
-            if (preg_match(self::UNRELEASED_HEADING_PATTERN, $line) === 1) {
+            if ($this->isUnreleasedHeading($line)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /** Match the pending heading on a single visible line. */
+    public function isUnreleasedHeading(string $line): bool
+    {
+        return preg_match(self::UNRELEASED_HEADING_PATTERN, $line) === 1;
     }
 
     /**
@@ -235,7 +254,7 @@ final readonly class ChangelogReader
      *
      * @return iterable<int, string>
      */
-    private function visibleLines(string $contents): iterable
+    public function visibleLines(string $contents): iterable
     {
         $fence = null;
 

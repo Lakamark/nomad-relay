@@ -199,6 +199,9 @@ work separately.
 
 ## Package distribution and releases
 
+Use the [release preparation guide](docs/release-preparation.md) to preview
+and update a package changelog and its installation examples before distribution.
+
 A merge into `main` does not publish a package. For each affected package,
 maintainers follow the [distribution workflow](docs/architecture/distribution.md).
 

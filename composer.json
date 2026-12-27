@@ -17,6 +17,7 @@
     "sort-packages": true
   },
   "scripts": {
+    "release:prepare": "@php scripts/release/prepare.php",
     "test:monorepo": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Unit tests/Integration",
     "test:monorepo:unit": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Unit",
     "test:monorepo:integration": "@php packages/toolkit/vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php --do-not-record-test-run-history tests/Integration",
@@ -89,6 +90,7 @@
     ]
   },
   "scripts-descriptions": {
+    "release:prepare": "Prepare a package changelog and current installation references. Preview with --dry-run.",
     "test:monorepo": "Run the monorepo test suite.",
     "test:monorepo:unit": "Run monorepo unit tests.",
     "test:monorepo:integration": "Run monorepo integration tests.",
