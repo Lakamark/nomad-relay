@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Unit\Container;
 
+use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Configuration\Environment;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Tests\Fixtures\Container\TemperatureConverter;
@@ -169,6 +171,76 @@ final class ContainerFactoryTest extends TestCase
         $this->assertSame(
             $defaultFactory,
             $container->get(UploadedFileFactoryInterface::class),
+        );
+    }
+
+    /**
+     * Ensure the container provides a default application configuration
+     * when no custom configuration is supplied.
+     */
+    public function testProvidesDefaultApplicationConfiguration(): void
+    {
+        $container = $this->factory->create();
+
+        $config = $container->get(ApplicationConfig::class);
+
+        $this->assertInstanceOf(ApplicationConfig::class, $config);
+        $this->assertSame('NomadRelay', $config->name);
+        $this->assertSame(Environment::Production, $config->environment);
+        $this->assertFalse($config->debug);
+        $this->assertSame('America/Toronto', $config->timezone->getName());
+        $this->assertSame('en', $config->locale);
+    }
+
+    /**
+     * Ensure an application can provide its own validated configuration.
+     */
+    public function testAcceptsCustomApplicationConfiguration(): void
+    {
+        $config = ApplicationConfig::fromEnvironment([
+            'APP_NAME' => 'NomadeHome',
+            'APP_ENV' => 'local',
+            'APP_DEBUG' => 'true',
+            'APP_TIMEZONE' => 'Europe/Paris',
+            'APP_LOCALE' => 'fr_CA',
+        ]);
+
+        $container = $this->factory->create([
+            ApplicationConfig::class => $config,
+        ]);
+
+        $this->assertSame(
+            $config,
+            $container->get(ApplicationConfig::class)
+        );
+    }
+
+    /**
+     * Ensure repeated configuration requests return the same
+     * immutable instance within a container.
+     */
+    public function testSharesApplicationConfigurationWithinContainer(): void
+    {
+        $container = $this->factory->create();
+
+        $first = $container->get(ApplicationConfig::class);
+        $second = $container->get(ApplicationConfig::class);
+
+        $this->assertSame($first, $second);
+    }
+
+    /**
+     * Ensure independent containers do not share their default
+     * application configuration instances.
+     */
+    public function testIsolatesApplicationConfigurationBetweenContainers(): void
+    {
+        $first = $this->factory->create();
+        $second = $this->factory->create();
+
+        $this->assertNotSame(
+            $first->get(ApplicationConfig::class),
+            $second->get(ApplicationConfig::class)
         );
     }
 }
