@@ -69,14 +69,22 @@
       "@audit:toolkit",
       "@audit:toolkit:local"
     ],
+    "install:skeleton": "@composer --working-dir=packages/skeleton install --prefer-dist",
+    "check:skeleton": [
+      "@composer --working-dir=packages/skeleton validate --strict",
+      "@composer --working-dir=packages/skeleton check-platform-reqs",
+      "@composer --working-dir=packages/skeleton test"
+    ],
     "install:all": [
       "@install:core",
-      "@install:toolkit"
+      "@install:toolkit",
+      "@install:skeleton"
     ],
     "check": [
       "@check:monorepo",
       "@check:core",
-      "@check:toolkit"
+      "@check:toolkit",
+      "@check:skeleton"
     ]
   },
   "scripts-descriptions": {
@@ -101,6 +109,8 @@
     "audit:toolkit": "Audit locked Toolkit dependencies.",
     "audit:toolkit:local": "Audit dependencies locked in the local Toolkit composer.local.lock file.",
     "check:toolkit": "Run all Toolkit quality checks.",
+    "install:skeleton": "Install the standalone Skeleton application.",
+    "check:skeleton": "Validate Skeleton and test its HTTP and console entry points.",
     "install:all": "Install development dependencies for all packages.",
     "check": "Run quality checks across the monorepo and all packages."
   },
