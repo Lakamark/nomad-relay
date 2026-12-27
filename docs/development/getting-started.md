@@ -12,6 +12,7 @@ the [Core getting started guide](../../packages/core/docs/getting-started.md).
 - PHP 8.4.1 or later within the PHP 8.x series.
 - Composer 2.
 - PHP extensions required by the package development dependencies.
+- PHP ZIP extension (`ext-zip`) for the Toolkit archive test.
 
 The development workflow supports Windows and Linux.
 
@@ -271,14 +272,31 @@ in the following environments.
 | Linux | 8.5 |
 | Windows | 8.5 |
 
-Each environment runs `composer install:all` followed by
-`composer check`.
+Each environment runs `composer install:all`, `composer check` and
+`composer test:toolkit:standalone`.
 
 A separate Windows PowerShell 5.1 job validates Core in an isolated
 consumer application.
 
 Package publication is not performed by the quality-check workflow.
 
+## Validate the Toolkit archive
+
+After installing the development dependencies, run the standalone
+suite from the monorepo root.
+
+```sh
+composer test:toolkit:standalone
+```
+
+`ToolkitArchiveTest` builds a temporary ZIP from `HEAD:packages/toolkit`.
+Commit changes to the package on your working branch before testing.
+Staged and unstaged changes to the package are excluded.
+
+The test compares the case-sensitive file list and the contents of
+each entry against the [Toolkit archive contents](../architecture/distribution.md#toolkit-archive-contents)
+in the same commit. It checks the local Git export. Inspect the
+downloaded archive separately when verifying a published release.
 
 ## Working on an individual package
 
