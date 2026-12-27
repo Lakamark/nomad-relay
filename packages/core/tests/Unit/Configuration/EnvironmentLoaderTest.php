@@ -6,8 +6,6 @@ namespace NomadRelay\Tests\Unit\Configuration;
 
 use NomadRelay\Configuration\EnvironmentLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 /**
  * Verifies environment loading using isolated temporary
@@ -16,55 +14,8 @@ use RuntimeException;
  * Tests explicitly supply system variables to remain independent
  * of the current machine and process environment.
  */
-final class EnvironmentLoaderTest extends TestCase
+final class EnvironmentLoaderTest extends EnvironmentLoaderTestCase
 {
-    private string $directory;
-
-    /**
-     * Create an isolated application directory for each test.
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->directory = sys_get_temp_dir()
-            . DIRECTORY_SEPARATOR
-            . 'nomad-relay-environment-'
-            . bin2hex(random_bytes(16));
-
-        if (!mkdir($this->directory, 0700)) {
-            throw new RuntimeException(
-                'Unable to create the temporary environment directory.'
-            );
-        }
-    }
-
-
-    /**
-     * Remove temporary environment files and the isolated
-     * application directory after each test.
-     */
-    protected function tearDown(): void
-    {
-        try {
-            if (!isset($this->directory) || !is_dir($this->directory)) {
-                return;
-            }
-
-            foreach (['.env', '.env.local', '.env.example'] as $filename) {
-                $path = $this->directory . DIRECTORY_SEPARATOR . $filename;
-
-                if (is_file($path)) {
-                    unlink($path);
-                }
-            }
-
-            rmdir($this->directory);
-        } finally {
-            parent::tearDown();
-        }
-    }
-
     /**
      * Ensure applications can load without environment files
      * when no system variables are supplied.
@@ -1010,26 +961,5 @@ final class EnvironmentLoaderTest extends TestCase
                 'APP_DEBUG' => 'true',
             ],
         ];
-    }
-
-    /**
-     * Create an environment file inside the isolated application
-     * directory without modifying the actual project environment.
-     *
-     * @throws RuntimeException If the file cannot be written.
-     */
-    private function writeEnvironmentFile(
-        string $filename,
-        string $contents,
-    ): void {
-        $path = $this->directory . DIRECTORY_SEPARATOR . $filename;
-
-        $written = file_put_contents($path, $contents);
-
-        if ($written === false || $written !== strlen($contents)) {
-            throw new RuntimeException(
-                'Unable to write the temporary environment file: ' . $filename
-            );
-        }
     }
 }
