@@ -1,5 +1,12 @@
 # NomadRelay Toolkit
 
+[![Packagist](https://poser.pugx.org/lakamark/nomad-relay-toolkit/v/unstable)](https://packagist.org/packages/lakamark/nomad-relay-toolkit)
+[![Downloads](https://poser.pugx.org/lakamark/nomad-relay-toolkit/downloads)](https://packagist.org/packages/lakamark/nomad-relay-toolkit)
+![PHP](https://img.shields.io/badge/PHP-%5E8.4.1-777BB4)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Alpha](https://img.shields.io/badge/status-alpha-orange)
+![PHPStan](https://img.shields.io/badge/PHPStan-level%20max-345995)
+
 NomadRelay Toolkit is a collection of reusable development,
 diagnostic and administration tools for NomadRelay applications.
 
