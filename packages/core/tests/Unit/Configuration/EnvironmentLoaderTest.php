@@ -33,6 +33,47 @@ final class EnvironmentLoaderTest extends EnvironmentLoaderTestCase
     }
 
     /**
+     * Ensure successful environment loading preserves the
+     * application's previously registered PHP error handler.
+     */
+    public function testRestoresPreviousErrorHandlerAfterSuccessfulRead(): void
+    {
+        $this->writeEnvironmentFile('.env', 'APP_NAME=NomadeHome');
+
+        $loader = new EnvironmentLoader();
+
+        $handler = static fn (): bool => true;
+
+        set_error_handler($handler);
+
+        try {
+            $environment = $loader->load(
+                projectDirectory: $this->directory,
+                systemEnvironment: [],
+            );
+
+            $this->assertSame(
+                ['APP_NAME' => 'NomadeHome'],
+                $environment
+            );
+
+            $currentHandler = set_error_handler(
+                static fn (): bool => true
+            );
+
+            restore_error_handler();
+
+            $this->assertSame(
+                $handler,
+                $currentHandler,
+                'The previous error handler must be restored after a successful read.'
+            );
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
      * Ensure explicitly supplied system environment variables
      * are preserved without normalization or type conversion.
      *

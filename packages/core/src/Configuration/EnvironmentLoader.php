@@ -91,11 +91,7 @@ final readonly class EnvironmentLoader
             return [];
         }
 
-        $contents = file_get_contents($path);
-
-        if ($contents === false) {
-            throw InvalidEnvironmentFileException::unreadableFile($path);
-        }
+        $contents = $this->readFile($path);
 
         $dotenv = new Dotenv();
 
@@ -114,5 +110,43 @@ final readonly class EnvironmentLoader
         }
 
         return $environment;
+    }
+
+    /**
+     * Read an environment file without propagating filesystem
+     * warnings that may expose sensitive filesystem paths.
+     *
+     * The previous PHP error handler is always restored after
+     * the read operation, including when an exception occurs.
+     *
+     * @throws InvalidEnvironmentFileException If the file cannot
+     *     be read without filesystem warnings.
+     */
+    private function readFile(
+        #[SensitiveParameter]
+        string $path,
+    ): string {
+        $warningRaised = false;
+
+        set_error_handler(
+            static function () use (&$warningRaised): bool {
+                $warningRaised = true;
+
+                return true;
+            },
+            E_WARNING
+        );
+
+        try {
+            $contents = file_get_contents($path);
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($contents === false || $warningRaised) {
+            throw InvalidEnvironmentFileException::unreadableFile($path);
+        }
+
+        return $contents;
     }
 }
