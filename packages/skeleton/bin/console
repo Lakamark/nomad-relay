@@ -3,8 +3,16 @@
 
 declare(strict_types=1);
 
-use App\Bootstrap;
+use Symfony\Component\Console\Application;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-exit(new Bootstrap()->console()->run());
+$console = require dirname(__DIR__) . '/bootstrap/console.php';
+
+if (!$console instanceof Application) {
+    throw new UnexpectedValueException(
+        'The console bootstrap must return an Application instance.'
+    );
+}
+
+exit($console->run());

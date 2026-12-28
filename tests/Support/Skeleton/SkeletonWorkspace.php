@@ -95,4 +95,20 @@ final readonly class SkeletonWorkspace
     {
         $this->files->remove($this->directory);
     }
+
+    /**
+     * Prepare an autoload entry point that reuses the installed
+     * Skeleton dependencies without copying the vendor directory.
+     */
+    public function prepareAutoloader(): void
+    {
+        $autoload = $this->skeleton . '/vendor/autoload.php';
+
+        $this->files->dumpFile(
+            $this->directory . '/vendor/autoload.php',
+            "<?php\n\nreturn require "
+            . var_export($autoload, true)
+            . ";\n",
+        );
+    }
 }
