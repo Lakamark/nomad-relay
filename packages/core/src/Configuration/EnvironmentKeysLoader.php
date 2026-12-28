@@ -26,9 +26,9 @@ final readonly class EnvironmentKeysLoader
      *
      * @return EnvironmentKeys The declared environment keys.
      *
-     * @throws EnvironmentKeysLoadException If the configuration path
-     *     does not reference an existing regular file or the file
-     *     does not return an EnvironmentKeys instance.
+     * @throws EnvironmentKeysLoadException If the configuration file
+     *     is missing, fails the readability check or returns
+     *     an incompatible value.
      */
     public function load(string $configurationFile): EnvironmentKeys
     {
@@ -36,12 +36,59 @@ final readonly class EnvironmentKeysLoader
             throw EnvironmentKeysLoadException::invalidFilePath();
         }
 
-        $keys = require $configurationFile;
+        $this->assertReadableFile($configurationFile);
+
+        // Execute the configuration without exposing loader-local variables.
+        $keys = self::executeConfigurationFile($configurationFile);
 
         if (!$keys instanceof EnvironmentKeys) {
             throw EnvironmentKeysLoadException::invalidReturnType();
         }
 
         return $keys;
+    }
+
+    /**
+     * Verify that the configuration file can be opened for reading.
+     *
+     * The temporary error handler is restricted to the opening
+     * attempt and restored before configuration execution.
+     *
+     * @param string $configurationFile Path to the configuration file.
+     *
+     * @throws EnvironmentKeysLoadException If the file cannot be opened.
+     */
+    private function assertReadableFile(string $configurationFile): void
+    {
+        set_error_handler(
+            static fn (): bool => true,
+            E_WARNING
+        );
+
+        try {
+            $stream = fopen($configurationFile, 'rb');
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($stream === false) {
+            throw EnvironmentKeysLoadException::unreadableFile();
+        }
+
+        fclose($stream);
+    }
+
+    /**
+     * Execute the configuration file in an isolated variable scope.
+     *
+     * The configuration path is intentionally retrieved through
+     * func_get_arg() to avoid exposing named parameters or the
+     * loader instance to the included PHP file.
+     *
+     * @return mixed The value returned by the configuration file.
+     */
+    private static function executeConfigurationFile(): mixed
+    {
+        return require func_get_arg(0);
     }
 }

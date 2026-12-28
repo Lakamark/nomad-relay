@@ -94,6 +94,46 @@ final class EnvironmentKeysLoaderTest extends TestCase
     }
 
     /**
+     * Ensure PHP configuration files cannot implicitly access
+     * internal variables belonging to the environment keys loader.
+     */
+    #[DataProvider('internalLoaderVariables')]
+    public function testIsolatesConfigurationFromLoaderScope(
+        string $visibilityMarker,
+    ): void {
+        $configurationFile = self::FIXTURES_DIRECTORY . 'scope.php';
+
+        $this->assertFileExists($configurationFile);
+
+        $loader = new EnvironmentKeysLoader();
+
+        $keys = $loader->load($configurationFile);
+
+        $this->assertNotContains(
+            $visibilityMarker,
+            $keys->optional(),
+            'Configuration files must not inherit internal loader variables.'
+        );
+    }
+
+    /**
+     * Provides markers identifying inherited execution context
+     * that must remain inaccessible to configuration files.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function internalLoaderVariables(): iterable
+    {
+        yield 'loader instance is not accessible' => [
+            'LOADER_INSTANCE_VISIBLE',
+        ];
+
+        yield 'no local variables are inherited' => [
+            'LOADER_VARIABLES_VISIBLE',
+        ];
+    }
+
+    /**
      * Provides paths that do not reference existing regular files.
      *
      * @return iterable<string, array{string}>
