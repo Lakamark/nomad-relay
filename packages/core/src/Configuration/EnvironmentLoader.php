@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace NomadRelay\Configuration;
 
+use Dotenv\Parser\EntryParser;
+use Dotenv\Parser\Lines;
+use Dotenv\Parser\Value;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Configuration\InvalidEnvironmentFileException;
 use NomadRelay\Exception\Configuration\InvalidEnvironmentKeyException;
 use SensitiveParameter;
-use Symfony\Component\Dotenv\Dotenv;
-use Symfony\Component\Dotenv\Exception\FormatException;
 
 /**
  * Loads environment variables for a NomadRelay application.
@@ -107,11 +108,16 @@ final readonly class EnvironmentLoader
      * Missing files are ignored to support applications
      * configured without local environment files.
      *
+     * Interpolation reads earlier assignments in the same file only.
+     *
      * Every parsed variable must be recognized by the Core
      * or explicitly registered by the application.
      *
      * Variable names are validated before environment sources
      * are merged to preserve the origin of configuration errors.
+     *
+     * Parser exceptions are converted into application-specific
+     * exceptions without exposing sensitive file contents.
      *
      * @return array<string, string>
      *
@@ -130,32 +136,7 @@ final readonly class EnvironmentLoader
 
         $contents = $this->readFile($path);
 
-        $dotenv = new Dotenv();
-
-        try {
-            $variables = $dotenv->parse($contents, $path);
-        } catch (FormatException) {
-            throw InvalidEnvironmentFileException::invalidSyntax($path);
-        }
-
-        $environment = [];
-
-        foreach ($variables as $name => $value) {
-            if (!is_string($name) || !is_string($value)) {
-                throw InvalidEnvironmentFileException::invalidSyntax($path);
-            }
-
-            if (!$this->keys->isAllowed($name)) {
-                throw InvalidEnvironmentKeyException::unknownVariable(
-                    $name,
-                    basename($path)
-                );
-            }
-
-            $environment[$name] = $value;
-        }
-
-        return $environment;
+        return $this->parseFile($contents, $path);
     }
 
     /**
@@ -296,5 +277,91 @@ final readonly class EnvironmentLoader
                 );
             }
         }
+    }
+
+    /**
+     * Parse logical assignments independently from the process environment.
+     * Only earlier declarations in this file can supply an interpolated value.
+     *
+     * @return array<string, string>
+     * @throws InvalidEnvironmentFileException If an assignment is malformed.
+     * @throws InvalidEnvironmentKeyException If a name is unregistered.
+     */
+    private function parseFile(
+        #[SensitiveParameter]
+        string $contents,
+        #[SensitiveParameter]
+        string $path,
+    ): array {
+        $entries = [];
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $contents));
+
+        foreach (Lines::process($lines) as $line) {
+            if (preg_match('/\A[ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*=(?![ \t])/', $line) !== 1) {
+                throw InvalidEnvironmentFileException::invalidSyntax($path);
+            }
+
+            $entry = EntryParser::parse($line)->success()->getOrElse(null);
+            $value = $entry?->getValue()->getOrElse(null);
+
+            if ($entry === null || $value === null) {
+                throw InvalidEnvironmentFileException::invalidSyntax($path);
+            }
+
+            $entries[] = [$entry->getName(), $value];
+        }
+
+        $variables = [];
+
+        foreach ($entries as [$name, $value]) {
+            if (!$this->keys->isAllowed($name)) {
+                throw InvalidEnvironmentKeyException::unknownVariable($name, basename($path));
+            }
+
+            $variables[$name] = $this->interpolate($value, $variables, $path);
+        }
+
+        return $variables;
+    }
+
+    /**
+     * Expand active references once, preserving quoted and escaped dollars.
+     * The parser reports UTF-8 character positions from right to left.
+     *
+     * @param array<string, string> $variables
+     * @throws InvalidEnvironmentFileException If a braced expression is unsupported.
+     */
+    private function interpolate(
+        #[SensitiveParameter]
+        Value $value,
+        #[SensitiveParameter]
+        array $variables,
+        #[SensitiveParameter]
+        string $path,
+    ): string {
+        $text = $value->getChars();
+        $end = mb_strlen($text, 'UTF-8');
+        $parts = [];
+        $pattern = '/\A\$(?:\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^{}$]*))?\}|([A-Za-z_][A-Za-z0-9_]*))/u';
+
+        foreach ($value->getVars() as $offset) {
+            $part = mb_substr($text, $offset, $end - $offset, 'UTF-8');
+            $end = $offset;
+
+            if (preg_match($pattern, $part, $match, PREG_UNMATCHED_AS_NULL) === 1) {
+                $name = $match[1] ?? $match[3];
+                $resolved = $variables[$name] ?? '';
+                $replacement = $resolved === '' ? ($match[2] ?? '') : $resolved;
+                $part = $replacement . substr($part, strlen($match[0]));
+            } elseif (str_starts_with($part, '${')) {
+                throw InvalidEnvironmentFileException::invalidSyntax($path);
+            }
+
+            $parts[] = $part;
+        }
+
+        $parts[] = mb_substr($text, 0, $end, 'UTF-8');
+
+        return implode('', array_reverse($parts));
     }
 }
