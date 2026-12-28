@@ -8,8 +8,10 @@ use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Modules\ModuleRegistryView;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Support\TestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Console\Command\Command;
 
 /**
@@ -208,5 +210,70 @@ final class ModuleListCommandTest extends TestBase
         $this->assertFalse(
             $registry->isEnabled('community.test'),
         );
+    }
+
+    /**
+     * Verifies that the command can inspect registered modules
+     * through a read-only registry view.
+     *
+     * @param bool $enabled Initial module activation state.
+     * @param string $expectedStatus Expected status in the console output.
+     */
+    #[DataProvider('moduleRegistryViewProvider')]
+    public function testListsModulesThroughReadOnlyRegistryView(
+        bool $enabled,
+        string $expectedStatus,
+    ): void {
+        $registry = ModuleRegistry::fromDefinitions(
+            definitions: [
+                new ModuleDefinition(
+                    id: 'community.weather',
+                    moduleClass: TestModule::class,
+                    origin: ModuleOrigin::Community,
+                ),
+            ],
+            enabledModuleIds: $enabled ? ['community.weather'] : [],
+        );
+
+        $view = new ModuleRegistryView($registry);
+
+        $command = new ModuleListCommand(
+            registry: $view,
+        );
+
+        $tester = $this->tools
+            ->console()
+            ->createCommandTester($command);
+
+        $result = $tester->run();
+
+        $this->assertSame(
+            Command::SUCCESS,
+            $result->statusCode,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/community\.weather\s+community\s+' . $expectedStatus . '\b/',
+            $result->getOutput(),
+        );
+    }
+
+    /**
+     * Provides module activation states and their expected
+     * representation in the module listing command.
+     *
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function moduleRegistryViewProvider(): iterable
+    {
+        yield 'enabled module through read-only view' => [
+            true,
+            'enabled',
+        ];
+
+        yield 'disabled module through read-only view' => [
+            false,
+            'disabled',
+        ];
     }
 }

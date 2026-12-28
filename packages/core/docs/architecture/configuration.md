@@ -489,3 +489,4 @@ arrays, configuration objects or the contents of environment files.
 - [Modules](modules.md)
 - [Date and time](datetime.md)
 - [Public API](../public-api.md)
+- [Application bridge](application-bridge.md)

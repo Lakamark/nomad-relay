@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Assemble application runtimes with the optional `ApplicationBootstrapper`
+  and register application services through `ApplicationProviderInterface`.
+- Inspect modules through `ModuleRegistryView` and the optional
+  `ApplicationRuntime::$modules` property. Existing two-argument runtime
+  construction remains supported.
+- Accept read-only registry views in `ModuleListCommand`.
+- Report reserved configuration overrides and incompatible application
+  factories through dedicated bridge exceptions.
+
 ## 0.1.0-alpha.8 - 2026-12-28
 
 ### Added

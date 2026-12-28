@@ -47,6 +47,7 @@ final class DocumentationUpdater
             ],
             'docs/troubleshooting.md' => $install,
             'docs/architecture/configuration.md' => [self::MARKERS => $new],
+            'docs/architecture/application-bridge.md' => [self::MARKERS => $new],
             'docs/public-api.md' => [
                 self::MARKERS => $new,
                 "`v$old`. A branch name" => "`v$new`. A branch name",

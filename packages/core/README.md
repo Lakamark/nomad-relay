@@ -97,6 +97,7 @@ greeting service through a module and a console command.
 | Add middleware and trace errors | [HTTP](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/http.md) |
 | Register commands or create a file | [Console](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/console.md) · [Generation](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/generator.md) |
 | Reject ambiguous local timestamps | [Date and time](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/datetime.md) |
+| Assemble an application using environment settings, modules and services | [Application bridge](docs/architecture/application-bridge.md) |
 
 PHP-DI provides the default PSR-11 container. Applications with an existing
 container can [assemble the HTTP application directly](https://github.com/Lakamark/nomad-relay-core/blob/main/docs/architecture/application.md).

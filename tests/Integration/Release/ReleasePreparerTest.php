@@ -41,7 +41,8 @@ final class ReleasePreparerTest extends ComposerCommandTestCase
             'docs/installation.md' => "$install\nCheck that Composer lists `v0.1.0-alpha.5`.",
             'docs/public-api.md' => "`v0.1.0-alpha.5`. A branch name can move.\n## Application configuration (unreleased)\n"
                 . "\nAvailable since `v0.1.0-alpha.5`.\n",
-            'docs/architecture/configuration.md' => "# Application configuration (unreleased)\r\n\r\nGuide.\r\n",
+                'docs/architecture/configuration.md' => "# Application configuration (unreleased)\r\n\r\nGuide.\r\n",
+                'docs/architecture/application-bridge.md' => "# Application bridge\r\n\r\nThis feature is unreleased.\r\n",
             ] as $path => $contents
         ) {
             $this->files->dumpFile($this->core . $path, $contents);
@@ -61,7 +62,7 @@ final class ReleasePreparerTest extends ComposerCommandTestCase
         $arguments = self::COMMAND . ' -- --date=2026-12-27';
         $before = $this->snapshot();
         $preview = $this->runComposer($this->root, $arguments . ' --dry-run');
-        $this->assertStringContainsString('7 files would change', $preview);
+        $this->assertStringContainsString('8 files would change', $preview);
         $this->assertSame($before, $this->snapshot());
 
         $this->runComposer($this->root, $arguments);
@@ -70,12 +71,18 @@ final class ReleasePreparerTest extends ComposerCommandTestCase
             "## 0.1.0-alpha.6 - 2026-12-27\r\n\r\n- Add settings.\r\n\r\n## " . self::OLD
         );
         $this->assertStringEqualsFile(
+            $this->core . 'docs/architecture/application-bridge.md',
+            "# Application bridge\r\n\r\n"
+            . "This feature is available starting with Core `v0.1.0-alpha.6`.\r\n"
+        );
+
+        $this->assertStringEqualsFile(
             $this->core . 'docs/architecture/configuration.md',
             "# Application configuration\r\n\r\nThese APIs are available starting with Core `v0.1.0-alpha.6`."
             . "\r\n\r\nGuide.\r\n"
         );
         $after = $this->snapshot();
-        $this->assertCount(7, array_diff_assoc($after, $before));
+        $this->assertCount(8, array_diff_assoc($after, $before));
         $this->assertStringContainsString('Available since `v0.1.0-alpha.5`.', $after['docs/public-api.md']);
         $this->runComposer($this->root, $arguments, expectedStatus: 1);
         $this->assertSame($after, $this->snapshot());
