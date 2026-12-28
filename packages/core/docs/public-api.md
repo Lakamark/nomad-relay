@@ -71,6 +71,38 @@ The parser is internal. Applications should depend on the loader.
 
 See [loading environment files](architecture/configuration.md#loading-environment-files).
 
+### Loading environment key declarations
+
+This feature is unreleased.
+
+Applications may load environment key declarations from a trusted
+PHP configuration file.
+
+| Type | Purpose |
+| --- | --- |
+| `NomadRelay\Configuration\EnvironmentKeysLoader` | Load environment key declarations from a PHP configuration file |
+| `NomadRelay\Exception\Configuration\EnvironmentKeysLoadException` | Report configuration file loading and return type failures |
+
+`EnvironmentKeysLoader::load(string $configurationFile)` returns an
+`EnvironmentKeys` instance that can be passed directly to the
+`EnvironmentLoader` constructor.
+
+The application determines the configuration file path and remains
+responsible for its contents.
+
+The loader executes configuration files in an isolated local variable
+scope. Configuration files must contain trusted PHP code.
+
+Invalid key declarations raise `InvalidEnvironmentKeyException`.
+Exceptions originating from the configuration file propagate to the
+caller.
+
+Applications should depend on the public `load()` method and the
+documented exception types. Internal file access and execution
+mechanisms may change between releases.
+
+See [loading key declarations from a PHP file](architecture/configuration.md#loading-key-declarations-from-a-php-file).
+
 ## Application diagnostics
 
 Available since `v0.1.0-alpha.5`. All names are relative to `NomadRelay`.

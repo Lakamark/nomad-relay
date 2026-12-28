@@ -7,6 +7,7 @@ namespace NomadRelay\Tests\Integration\Configuration;
 use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Configuration\Environment;
 use NomadRelay\Configuration\EnvironmentKeys;
+use NomadRelay\Configuration\EnvironmentKeysLoader;
 use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Tests\Unit\Configuration\Environment\EnvironmentLoaderTestCase;
@@ -31,6 +32,66 @@ final class EnvironmentLoaderIntegrationTest extends EnvironmentLoaderTestCase
         $this->assertSame('NomadeHome', $config->name);
         $this->assertSame('demo', $values['WEATHER_API_KEY']);
         $this->assertSame('Québec', $values['WEATHER_CITY']);
+    }
+
+    /**
+     * Verify that PHP environment key declarations integrate with
+     * environment file loading, system variable precedence and
+     * typed application configuration.
+     */
+    public function testLoadsApplicationEnvironmentFromPhpKeyDeclarations(): void
+    {
+        $configurationFile = dirname(__DIR__, 2)
+            . '/Fixtures/Configuration/EnvironmentKeys/mixed.php';
+
+        $this->assertFileExists($configurationFile);
+
+        $this->writeEnvironmentFile(
+            '.env',
+            <<<'ENV'
+        APP_NAME=NomadRelay
+        APP_ENV=development
+        APP_DEBUG=false
+        WEATHER_API_KEY=demo-default
+        WEATHER_API_URL=https://weather.example.com
+        ENV
+        );
+
+        $this->writeEnvironmentFile(
+            '.env.local',
+            <<<'ENV'
+        APP_NAME=NomadeHome
+        APP_DEBUG=true
+        WEATHER_API_KEY=demo-local
+        OPENAI_MODEL=demo-model
+        ENV
+        );
+
+        $keys = new EnvironmentKeysLoader()->load($configurationFile);
+
+        $values = new EnvironmentLoader($keys)->load(
+            $this->directory,
+            [
+                'APP_ENV' => 'testing',
+                'WEATHER_API_KEY' => 'demo-system',
+            ]
+        );
+
+        $config = ApplicationConfig::fromEnvironment($values);
+
+        $this->assertSame('NomadeHome', $config->name);
+        $this->assertSame('testing', $config->environment->value);
+        $this->assertTrue($config->debug);
+
+        $this->assertSame('demo-system', $values['WEATHER_API_KEY']);
+
+        $this->assertSame(
+            'https://weather.example.com',
+            $values['WEATHER_API_URL']
+        );
+
+        $this->assertSame('demo-model', $values['OPENAI_MODEL']);
+        $this->assertArrayNotHasKey('OPENAI_API_KEY', $values);
     }
 
     /**
