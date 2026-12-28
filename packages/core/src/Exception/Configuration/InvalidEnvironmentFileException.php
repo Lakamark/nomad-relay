@@ -9,7 +9,7 @@ use SensitiveParameter;
 
 /**
  * Indicates that an application environment file cannot
- * be loaded or contains invalid syntax.
+ * be read, exceeds the size limit or contains invalid syntax.
  *
  * Exception messages identify the affected file without
  * exposing its contents or absolute filesystem path.
@@ -19,6 +19,23 @@ use SensitiveParameter;
  */
 final class InvalidEnvironmentFileException extends RuntimeException
 {
+    /**
+     * Report the configured byte limit without exposing the directory or contents.
+     */
+    public static function tooLarge(
+        #[SensitiveParameter]
+        string $path,
+        int $maximumBytes,
+    ): self {
+        return new self(
+            sprintf(
+                'Environment file "%s" exceeds the maximum size of %d bytes.',
+                basename($path),
+                $maximumBytes
+            )
+        );
+    }
+
     /**
      * Create an exception for an environment file containing
      * invalid dotenv syntax.

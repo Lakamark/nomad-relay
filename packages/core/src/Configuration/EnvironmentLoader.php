@@ -23,6 +23,9 @@ use SensitiveParameter;
  */
 final readonly class EnvironmentLoader
 {
+    /** Maximum raw size of each environment file before parsing (128 KiB). */
+    private const int MAX_FILE_BYTES = 131072;
+
     /**
      * Create an environment loader with an optional collection
      * of application-specific environment registrations.
@@ -64,7 +67,7 @@ final readonly class EnvironmentLoader
      * @return array<string, string>
      *
      * @throws InvalidEnvironmentFileException If an environment
-     *     file cannot be read or contains invalid syntax.
+     *     file cannot be read, exceeds 128 KiB or contains invalid syntax.
      * @throws InvalidEnvironmentKeyException If an environment
      *     file contains an unregistered variable.
      * @throws InvalidConfigurationException If a required
@@ -119,7 +122,7 @@ final readonly class EnvironmentLoader
      * @return array<string, string>
      *
      * @throws InvalidEnvironmentFileException If the file
-     *     cannot be read or contains invalid syntax.
+     *     cannot be read, exceeds 128 KiB or contains invalid syntax.
      * @throws InvalidEnvironmentKeyException If the file contains
      *     an unregistered environment variable.
      */
@@ -144,7 +147,7 @@ final readonly class EnvironmentLoader
      * the read operation, including when an exception occurs.
      *
      * @throws InvalidEnvironmentFileException If the file cannot
-     *     be read without filesystem warnings.
+     *     be read without filesystem warnings or exceeds 128 KiB.
      */
     private function readFile(
         #[SensitiveParameter]
@@ -162,13 +165,18 @@ final readonly class EnvironmentLoader
         );
 
         try {
-            $contents = file_get_contents($path);
+            // One extra byte distinguishes an exact fit from a truncated file.
+            $contents = file_get_contents($path, length: self::MAX_FILE_BYTES + 1);
         } finally {
             restore_error_handler();
         }
 
         if ($contents === false || $warningRaised) {
             throw InvalidEnvironmentFileException::unreadableFile($path);
+        }
+
+        if (strlen($contents) > self::MAX_FILE_BYTES) {
+            throw InvalidEnvironmentFileException::tooLarge($path, self::MAX_FILE_BYTES);
         }
 
         return $contents;
