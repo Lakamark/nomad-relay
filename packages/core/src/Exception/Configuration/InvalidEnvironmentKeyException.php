@@ -105,4 +105,27 @@ final class InvalidEnvironmentKeyException extends InvalidArgumentException
             )
         );
     }
+
+    /**
+     * Create an exception for an unregistered environment variable
+     * declared in a runtime environment file.
+     *
+     * Only the variable name and filename are included.
+     * The variable value is never included in the exception message.
+     *
+     * @param string $name Unknown environment variable name.
+     * @param string $filename Environment filename without its directory.
+     */
+    public static function unknownVariable(
+        string $name,
+        string $filename,
+    ): self {
+        return new self(
+            sprintf(
+                'Unknown environment variable "%s" in "%s".',
+                $name,
+                $filename
+            )
+        );
+    }
 }
