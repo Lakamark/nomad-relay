@@ -15,6 +15,7 @@ use NomadRelay\Http\RouterRequestHandler;
 use NomadRelay\Kernel;
 use NomadRelay\Modules\ModuleLoaderFactory;
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Modules\ModuleRegistryView;
 use NomadRelay\Routing\Controller\ControllerRouteCollection;
 use NomadRelay\Routing\Controller\ControllerRouteProvider;
 use NomadRelay\Routing\RouteDefinition;
@@ -97,6 +98,10 @@ final readonly class ApplicationFactory
      *
      * The application is assembled without booting its kernel.
      *
+     *  The runtime exposes a read-only view of the supplied module
+     *  registry. Changes to the registry remain visible through the
+     *  view without rebuilding the application or its routes.
+     *
      * @param ModuleRegistry $registry Application module registry.
      * @param list<RouteDefinition> $applicationRoutes Routes declared
      *        by the application.
@@ -164,6 +169,7 @@ final readonly class ApplicationFactory
         return new ApplicationRuntime(
             application: new Application($kernel, $pipeline),
             router: $router,
+            modules: new ModuleRegistryView($registry),
         );
     }
 

@@ -30,24 +30,20 @@ final class DefinitionValidator
      *         or the module class is incompatible or non-instantiable.
      * @throws ReflectionException If the module class cannot be reflected.
      */
+
     public static function validate(string $id, string $moduleClass): void
     {
         if (preg_match('/\A[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*\z/', $id) !== 1) {
-            throw new InvalidModuleDefinitionException(sprintf(
-                'Invalid module identifier "%s". Expected vendor.module.',
-                $id,
-            ));
+            throw InvalidModuleDefinitionException::invalidIdentifier($id);
         }
 
         if (
             !is_a($moduleClass, ModuleInterface::class, true)
             || !new ReflectionClass($moduleClass)->isInstantiable()
         ) {
-            throw new InvalidModuleDefinitionException(sprintf(
-                'Module class "%s" must be instantiable and implement %s.',
-                $moduleClass,
-                ModuleInterface::class,
-            ));
+            throw InvalidModuleDefinitionException::invalidModuleClass(
+                $moduleClass
+            );
         }
     }
 }

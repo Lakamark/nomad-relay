@@ -9,7 +9,7 @@ It makes no version-to-version compatibility guarantee for pre-release builds.
 Core uses the format `MAJOR.MINOR.PATCH` with a pre-release suffix for
 evaluation builds. The first published tag was `v0.1.0-alpha.1`. Subsequent
 alpha builds for the same target increment the suffix, for example
-`v0.1.0-alpha.8`. A branch name can move as commits land.
+`v0.1.0-alpha.9`. A branch name can move as commits land.
 
 Until the first stable release, review the [changelog](../CHANGELOG.md)
 for breaking changes even when only the alpha number changes. After
@@ -103,6 +103,36 @@ mechanisms may change between releases.
 
 See [loading key declarations from a PHP file](architecture/configuration.md#loading-key-declarations-from-a-php-file).
 
+## Application bridge
+
+This feature is available starting with Core `v0.1.0-alpha.9`.
+
+All names are relative to `NomadRelay`.
+
+- Call `Bridge\ApplicationBootstrapper::createRuntime()` with a project
+  directory and optional environment values, key declarations, module
+  configuration and a single application provider.
+- Implement `Contracts\Bridge\ApplicationProviderInterface::register()`
+  to return service definitions using the resolved environment and a
+  read-only `Modules\ModuleRegistryView`.
+- Inspect the registry through `find()`, `isEnabled()`, `definitions()`
+  and `enabledDefinitions()`.
+- Pass a `Modules\ModuleRegistry` or `Modules\ModuleRegistryView` to
+  `Console\Command\BuiltIn\ModuleListCommand`.
+
+The bridge and `Application\ApplicationFactory` populate the readonly
+`Application\ApplicationRuntime::$modules` property. Direct construction
+with only the application and router remains supported and leaves
+`$modules` set to `null`.
+
+The bridge reserves `Configuration\ApplicationConfig::class`. A provider
+that defines this service, even as `null`, triggers
+`Exception\Bridge\ReservedServiceOverrideException`. If the container
+returns an incompatible application factory, the bridge throws
+`Exception\Bridge\InvalidApplicationFactoryException`.
+
+See [Application bridge](architecture/application-bridge.md) for examples.
+
 ## Application diagnostics
 
 Available since `v0.1.0-alpha.5`. All names are relative to `NomadRelay`.
@@ -174,6 +204,7 @@ the application boundary and inject the services each module needs.
 | [Container](architecture/container.md) | `Container\ContainerFactory` returns a PSR-11 container |
 | [Configuration](architecture/configuration.md) | `Configuration\ApplicationConfig`, `Configuration\Environment` |
 | [Application](architecture/application.md) | `Application\ApplicationFactory`, `Application\Application`, `Kernel`, `Kernel\KernelState` |
+| [Application bridge](architecture/application-bridge.md) | `Bridge\ApplicationBootstrapper`, `Contracts\Bridge\ApplicationProviderInterface`, `Modules\ModuleRegistryView` |
 | [Modules](architecture/modules.md) | `Modules\ModuleRegistry`, `ModuleDefinition`, `ModuleOrigin`, `ModuleLoaderFactory` and `ModuleLoader` in the same namespace |
 | [Routing](architecture/routing.md) | `Routing\Router`, `Routing\RouteDefinition`, `Routing\AttributeRouteReader` |
 | [HTTP](architecture/http.md) | `Http\HttpPipeline`, `Http\RouterRequestHandler`, `Http\Middleware\MiddlewareDefinition` and `Http\Middleware\MiddlewareOrigin` |
@@ -193,6 +224,7 @@ you install for the exact annotations.
 
 | Implementation detail | Application-facing alternative |
 | --- | --- |
+| `Bridge\ModuleRegistryFactory` | Pass module configuration to `Bridge\ApplicationBootstrapper::createRuntime()` |
 | `CoreServiceDefinitions` | Pass overrides to `ContainerFactory::create()` |
 | `ValidatingCommandLoader` | Pass a Symfony loader to `ConsoleFactory::create()` |
 | `DefinitionValidator` | Construct a `ModuleDefinition` |

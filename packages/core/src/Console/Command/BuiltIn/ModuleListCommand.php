@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Console\Command\BuiltIn;
 
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Modules\ModuleRegistryView;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -23,10 +24,13 @@ final class ModuleListCommand extends Command
     /**
      * Creates the built-in module listing command.
      *
-     * @param ModuleRegistry $registry Registry to inspect.
+     * Accepts either an application module registry or its
+     * read-only view for module inspection.
+     *
+     * @param ModuleRegistry|ModuleRegistryView $registry Registry to inspect.
      */
     public function __construct(
-        private readonly ModuleRegistry $registry,
+        private readonly ModuleRegistry|ModuleRegistryView $registry,
     ) {
         parent::__construct();
     }
