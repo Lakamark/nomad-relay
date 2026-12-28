@@ -25,6 +25,18 @@ final class BootstrapEnvironmentTest extends TestCase
     private string $defaultEnvironment;
 
     /**
+     * Community module configuration used to observe
+     * application settings during bootstrap.
+     */
+    private const array PROBE_MODULES = [
+        'example.environment' => [
+            'class' => EnvironmentProbeModule::class,
+            'origin' => ModuleOrigin::Community,
+            'enabled' => true,
+        ],
+    ];
+
+    /**
      * Create an isolated application directory containing the
      * default environment key declarations distributed by
      * the Skeleton.
@@ -120,6 +132,62 @@ final class BootstrapEnvironmentTest extends TestCase
     }
 
     /**
+     * Ensure independent Bootstrap instances retain their own
+     * application configuration within the same PHP process.
+     *
+     * Both applications are constructed before either application
+     * is booted to detect configuration leaking between instances.
+     */
+    public function testBootstrapInstancesKeepIndependentConfigurations(): void
+    {
+        $home = new Bootstrap(
+            modules: self::PROBE_MODULES,
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                'APP_NAME' => 'NomadeHome',
+                'APP_ENV' => 'development',
+                'APP_DEBUG' => 'true',
+                'APP_LOCALE' => 'fr-CA',
+            ],
+        );
+
+        $office = new Bootstrap(
+            modules: self::PROBE_MODULES,
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                'APP_NAME' => 'NomadeOffice',
+                'APP_ENV' => 'production',
+                'APP_DEBUG' => 'false',
+                'APP_LOCALE' => 'en-GB',
+            ],
+        );
+
+        $home->runtime->application->boot();
+
+        $homeConfig = EnvironmentProbeModule::$loadedConfig;
+
+        $this->assertInstanceOf(ApplicationConfig::class, $homeConfig);
+
+        EnvironmentProbeModule::$loadedConfig = null;
+
+        $office->runtime->application->boot();
+
+        $officeConfig = EnvironmentProbeModule::$loadedConfig;
+
+        $this->assertInstanceOf(ApplicationConfig::class, $officeConfig);
+
+        $this->assertNotSame($homeConfig, $officeConfig);
+
+        $this->assertSame('NomadeHome', $homeConfig->name);
+        $this->assertSame('fr_CA', $homeConfig->locale);
+        $this->assertTrue($homeConfig->debug);
+
+        $this->assertSame('NomadeOffice', $officeConfig->name);
+        $this->assertSame('en_GB', $officeConfig->locale);
+        $this->assertFalse($officeConfig->debug);
+    }
+
+    /**
      * Ensure environment sources are resolved according to Core
      * precedence rules before configuration is injected into
      * a community module.
@@ -152,13 +220,7 @@ final class BootstrapEnvironmentTest extends TestCase
         }
 
         $bootstrap = new Bootstrap(
-            modules: [
-                'example.environment' => [
-                    'class' => EnvironmentProbeModule::class,
-                    'origin' => ModuleOrigin::Community,
-                    'enabled' => true,
-                ],
-            ],
+            modules: self::PROBE_MODULES,
             projectDirectory: $this->directory,
             systemEnvironment: $systemEnvironment,
         );
