@@ -14,7 +14,9 @@ use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Tests\Fixtures\Bridge\ConflictingApplicationProvider;
+use NomadRelay\Tests\Fixtures\Bridge\DashboardApplicationProvider;
 use NomadRelay\Tests\Fixtures\Bridge\WeatherApplicationProvider;
+use NomadRelay\Tests\Fixtures\Configuration\DashboardModule;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Support\ConsoleTools;
@@ -229,6 +231,55 @@ final class ApplicationBootstrapperTest extends TestCase
             $second->router->handle(
                 Request::create('/api/status', 'GET')
             )->getContent()
+        );
+    }
+
+    /**
+     * Verifies that the application configuration resolved by the
+     * bridge is injected into services consumed by enabled modules.
+     *
+     * @param string $applicationName Expected application name.
+     */
+    #[DataProvider('applicationConfigurationProvider')]
+    public function testInjectsResolvedApplicationConfigurationIntoModule(
+        string $applicationName,
+    ): void {
+        $provider = new DashboardApplicationProvider();
+
+        $modules = [
+            'community.dashboard' => [
+                'class' => DashboardModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => true,
+            ],
+        ];
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $runtime = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                'APP_NAME' => $applicationName,
+            ],
+            modules: $modules,
+            provider: $provider,
+        );
+
+        $module = $provider->module();
+
+        $this->assertNotNull($module);
+
+        $this->assertNull(
+            $module->loadedApplicationName(),
+            'The module must not be booted during runtime construction.'
+        );
+
+        $runtime->application->boot();
+
+        $this->assertSame(
+            $applicationName,
+            $module->loadedApplicationName(),
+            'The module must receive the resolved application configuration.'
         );
     }
 
@@ -553,6 +604,23 @@ final class ApplicationBootstrapperTest extends TestCase
 
         yield 'null service definition' => [
             null,
+        ];
+    }
+
+    /**
+     * Provides application names distinct from the Core default
+     * to detect missing configuration injection.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function applicationConfigurationProvider(): iterable
+    {
+        yield 'custom application name' => [
+            'NomadeHome',
+        ];
+
+        yield 'alternative application name' => [
+            'WeatherDashboard',
         ];
     }
 }
