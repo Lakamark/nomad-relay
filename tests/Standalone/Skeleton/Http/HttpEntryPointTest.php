@@ -28,13 +28,8 @@ final class HttpEntryPointTest extends TestCase
         $this->workspace = new SkeletonWorkspace();
 
         $this->workspace->prepare();
-
+        $this->workspace->prepareAutoloader();
         $this->workspace->copy('public/index.php');
-
-        $this->workspace->copyFixture(
-            dirname(__DIR__) . '/Fixtures/Http/Autoload.php',
-            'vendor/autoload.php',
-        );
     }
 
     /**
@@ -62,10 +57,7 @@ final class HttpEntryPointTest extends TestCase
 
         $result = $runner->run(
             dirname(__DIR__) . '/Fixtures/Http/EntryPointRunner.php',
-            [
-                $this->workspace->directory,
-                $this->workspace->skeleton,
-            ],
+            [$this->workspace->directory],
         );
 
         $this->assertSame(

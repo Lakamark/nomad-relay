@@ -13,7 +13,7 @@ use Symfony\Component\Filesystem\Filesystem;
 final readonly class SkeletonWorkspace
 {
     public string $directory;
-    public string $skeleton;
+    private string $skeleton;
 
     private Filesystem $files;
 
@@ -53,22 +53,6 @@ final readonly class SkeletonWorkspace
         $this->files->copy(
             $this->skeleton . '/' . $path,
             $this->directory . '/' . $path,
-        );
-    }
-
-    /**
-     * Copy a test fixture to a workspace-relative destination.
-     *
-     * @param string $source Absolute fixture path.
-     * @param string $destination Relative workspace path.
-     */
-    public function copyFixture(
-        string $source,
-        string $destination,
-    ): void {
-        $this->files->copy(
-            $source,
-            $this->directory . '/' . $destination,
         );
     }
 
