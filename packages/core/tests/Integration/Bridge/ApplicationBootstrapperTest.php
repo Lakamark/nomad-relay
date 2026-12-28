@@ -9,9 +9,11 @@ use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Tests\Fixtures\Bridge\WeatherApplicationProvider;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Verifies application runtime construction through the optional bridge.
@@ -199,6 +201,63 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that application providers receive resolved environment
+     * values and can register services consumed by enabled modules.
+     *
+     * @param string|null $localLocation Optional local weather location.
+     * @param array<string, string> $systemEnvironment Explicit system values.
+     * @param string $expectedLocation Expected HTTP response content.
+     */
+    #[DataProvider('applicationServiceProviderDataProvider')]
+    public function testRegistersApplicationServicesDuringBootstrap(
+        ?string $localLocation,
+        array $systemEnvironment,
+        string $expectedLocation,
+    ): void {
+        if ($localLocation !== null) {
+            $contents = "WEATHER_LOCATION=$localLocation\n";
+
+            $this->assertSame(
+                strlen($contents),
+                file_put_contents(
+                    $this->directory . '/.env.local',
+                    $contents
+                )
+            );
+        }
+
+        $keys = new EnvironmentKeys(
+            required: ['WEATHER_API_KEY'],
+            optional: ['WEATHER_LOCATION'],
+        );
+
+        $modules = [
+            'lakamark.weather' => [
+                'class' => AttributedHttpModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => true,
+            ],
+        ];
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $runtime = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: $systemEnvironment,
+            environmentKeys: $keys,
+            modules: $modules,
+            provider: new WeatherApplicationProvider(),
+        );
+
+        $request = Request::create('/api/status', 'GET');
+
+        $response = $runtime->router->handle($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame($expectedLocation, $response->getContent());
+    }
+
+    /**
      * Provides invalid environment values from each supported source.
      *
      * @return iterable<string, array{
@@ -242,6 +301,44 @@ final class ApplicationBootstrapperTest extends TestCase
         yield 'disabled module exposes no routes' => [
             false,
             [],
+        ];
+    }
+
+    /**
+     * Provides weather configuration scenarios covering local values,
+     * system overrides and application-specific fallback values.
+     *
+     * @return iterable<string, array{
+     *     string|null,
+     *     array<string, string>,
+     *     string
+     * }>
+     */
+    public static function applicationServiceProviderDataProvider(): iterable
+    {
+        yield 'location from local environment' => [
+            'Montreal',
+            [
+                'WEATHER_API_KEY' => 'demo-key',
+            ],
+            'Montreal',
+        ];
+
+        yield 'system location overrides local environment' => [
+            'Montreal',
+            [
+                'WEATHER_API_KEY' => 'demo-key',
+                'WEATHER_LOCATION' => 'Paris',
+            ],
+            'Paris',
+        ];
+
+        yield 'provider fallback without optional location' => [
+            null,
+            [
+                'WEATHER_API_KEY' => 'demo-key',
+            ],
+            'Quebec',
         ];
     }
 }

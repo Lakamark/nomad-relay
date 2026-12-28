@@ -10,6 +10,7 @@ use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Container\ContainerFactory;
+use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use SensitiveParameter;
@@ -37,6 +38,8 @@ final readonly class ApplicationBootstrapper
      * @param EnvironmentKeys $environmentKeys Application-specific
      *      required and optional environment key declarations.
      * @param array<array-key, mixed> $modules Application module configuration.
+     * @param ApplicationProviderInterface|null $provider Optional application
+     *      provider supplying additional service definitions.
      *
      * @throws InvalidConfigurationException If application settings are invalid.
      * @throws UnexpectedValueException If the container does not
@@ -50,6 +53,7 @@ final readonly class ApplicationBootstrapper
         ?array $systemEnvironment = null,
         EnvironmentKeys $environmentKeys = new EnvironmentKeys(),
         array $modules = [],
+        ?ApplicationProviderInterface $provider = null,
     ): ApplicationRuntime {
         $environment = new EnvironmentLoader($environmentKeys)->load(
             $projectDirectory,
@@ -60,9 +64,14 @@ final readonly class ApplicationBootstrapper
 
         $registry = new ModuleRegistryFactory()->create($modules);
 
-        $container = new ContainerFactory()->create([
-            ApplicationConfig::class => $config,
-        ]);
+        $services = $provider?->register(
+            $environment,
+            new ModuleRegistryView($registry),
+        ) ?? [];
+
+        $container = new ContainerFactory()->create(
+            [ApplicationConfig::class => $config] + $services
+        );
 
         $factory = $container->get(ApplicationFactory::class);
 
