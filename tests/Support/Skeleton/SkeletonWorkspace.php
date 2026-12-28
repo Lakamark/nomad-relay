@@ -44,19 +44,6 @@ final readonly class SkeletonWorkspace
     }
 
     /**
-     * Copy a Skeleton file while preserving its relative path.
-     *
-     * @param string $path Relative Skeleton file path.
-     */
-    public function copy(string $path): void
-    {
-        $this->files->copy(
-            $this->skeleton . '/' . $path,
-            $this->directory . '/' . $path,
-        );
-    }
-
-    /**
      * Configure the activation state of the default status
      * module without modifying the distributed Skeleton.
      */
@@ -66,9 +53,19 @@ final readonly class SkeletonWorkspace
 
         $modules['nomadrelay.status']['enabled'] = $enabled;
 
-        $this->files->dumpFile(
-            $this->directory . '/config/modules.php',
-            "<?php\n\nreturn " . var_export($modules, true) . ";\n",
+        $this->writeModuleConfiguration($modules);
+    }
+
+    /**
+     * Copy a Skeleton file while preserving its relative path.
+     *
+     * @param string $path Relative Skeleton file path.
+     */
+    public function copy(string $path): void
+    {
+        $this->files->copy(
+            $this->skeleton . '/' . $path,
+            $this->directory . '/' . $path,
         );
     }
 
@@ -93,6 +90,22 @@ final readonly class SkeletonWorkspace
             "<?php\n\nreturn require "
             . var_export($autoload, true)
             . ";\n",
+        );
+    }
+
+    /**
+     * Write a custom module configuration into the isolated workspace.
+     *
+     * Configuration values are preserved without validation or
+     * normalization to support invalid configuration scenarios.
+     *
+     * @param array<array-key, mixed> $modules Module configuration.
+     */
+    public function writeModuleConfiguration(array $modules): void
+    {
+        $this->files->dumpFile(
+            $this->directory . '/config/modules.php',
+            "<?php\n\nreturn " . var_export($modules, true) . ";\n",
         );
     }
 }

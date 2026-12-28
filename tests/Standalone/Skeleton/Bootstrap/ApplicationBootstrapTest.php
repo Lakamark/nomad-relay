@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
+use App\Modules\BuiltIn\StatusModule;
 use NomadRelay\Application\ApplicationRuntime;
+use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
 use Nyholm\Psr7\ServerRequest;
@@ -85,6 +87,43 @@ final class ApplicationBootstrapTest extends TestCase
     }
 
     /**
+     * Verifies that the shared bootstrap rejects non-boolean
+     * module activation flags without coercing their values.
+     *
+     * @param mixed $enabled Invalid module activation flag.
+     */
+    #[DataProvider('invalidModuleActivationProvider')]
+    public function testRejectsNonBooleanModuleActivation(
+        mixed $enabled,
+    ): void {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepare();
+
+            $workspace->writeModuleConfiguration([
+                'nomadrelay.status' => [
+                    'class' => StatusModule::class,
+                    'origin' => ModuleOrigin::BuiltIn,
+                    'enabled' => $enabled,
+                ],
+            ]);
+
+            $this->expectException(
+                InvalidModuleDefinitionException::class
+            );
+
+            $this->expectExceptionMessageIs(
+                'Module nomadrelay.status requires a boolean enabled flag.'
+            );
+
+            require $workspace->directory . '/bootstrap/app.php';
+        } finally {
+            $workspace->remove();
+        }
+    }
+
+    /**
      * Provides status module activation states and their
      * corresponding HTTP response status codes.
      *
@@ -101,5 +140,24 @@ final class ApplicationBootstrapTest extends TestCase
             false,
             404,
         ];
+    }
+
+    /**
+     * Provides invalid module activation flags that must
+     * never be implicitly converted to boolean values.
+     *
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidModuleActivationProvider(): iterable
+    {
+        yield 'string false' => ['false'];
+
+        yield 'string true' => ['true'];
+
+        yield 'integer zero' => [0];
+
+        yield 'integer one' => [1];
+
+        yield 'null activation flag' => [null];
     }
 }
