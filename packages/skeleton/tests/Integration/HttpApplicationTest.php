@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
-use App\Bootstrap;
+use NomadRelay\Application\Application;
+use NomadRelay\Bridge\ApplicationBootstrapper;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
 
@@ -23,8 +24,7 @@ final class HttpApplicationTest extends TestCase
     public function testUnknownRouteReturnsNotFound(): void
     {
         // Arrange
-        $bootstrap = new Bootstrap([]);
-        $application = $bootstrap->runtime->application;
+        $application = $this->createApplication();
 
         $request = new ServerRequest('GET', '/example/missing');
 
@@ -40,8 +40,7 @@ final class HttpApplicationTest extends TestCase
      */
     public function testUnknownRouteReturnsJsonError(): void
     {
-        $bootstrap = new Bootstrap([]);
-        $application = $bootstrap->runtime->application;
+        $application = $this->createApplication();
 
         $request = new ServerRequest('GET', '/example/missing');
         $response = $application->handle($request);
@@ -55,5 +54,21 @@ final class HttpApplicationTest extends TestCase
             '{"error":"Not found"}',
             (string) $response->getBody()
         );
+    }
+
+    /**
+     * Creates an isolated application without registered modules
+     * or application-specific service definitions.
+     *
+     * The integration test directory keeps the application independent
+     * of the Skeleton's project-level environment files.
+     */
+    private function createApplication(): Application
+    {
+        return new ApplicationBootstrapper()->createRuntime(
+            projectDirectory: __DIR__,
+            systemEnvironment: [],
+            modules: [],
+        )->application;
     }
 }
