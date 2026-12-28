@@ -6,7 +6,10 @@ namespace NomadRelay\Bridge;
 
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Application\ApplicationRuntime;
+use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Container\ContainerFactory;
+use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use SensitiveParameter;
 use UnexpectedValueException;
 
@@ -20,13 +23,17 @@ use UnexpectedValueException;
 final readonly class ApplicationBootstrapper
 {
     /**
-     * Creates an application runtime using Core service definitions
-     * and an initially empty module registry.
+     * Creates an application runtime using resolved environment
+     * settings and Core service definitions.
+     *
+     * Environment values are resolved and validated before
+     * constructing the dependency injection container.
      *
      * @param string $projectDirectory Application root directory.
      * @param array<string, string>|null $systemEnvironment Explicit system
      *     environment values or null to discover process variables.
      *
+     * @throws InvalidConfigurationException If application settings are invalid.
      * @throws UnexpectedValueException If the container does not
      *     provide a valid application factory.
      */
@@ -35,9 +42,18 @@ final readonly class ApplicationBootstrapper
         #[SensitiveParameter]
         ?array $systemEnvironment = null,
     ): ApplicationRuntime {
+        $environment = new EnvironmentLoader()->load(
+            $projectDirectory,
+            $systemEnvironment,
+        );
+
+        $config = ApplicationConfig::fromEnvironment($environment);
+
         $modules = new ModuleRegistryFactory()->create([]);
 
-        $container = new ContainerFactory()->create();
+        $container = new ContainerFactory()->create([
+            ApplicationConfig::class => $config,
+        ]);
 
         $factory = $container->get(ApplicationFactory::class);
 
