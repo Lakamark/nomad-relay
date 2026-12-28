@@ -54,4 +54,24 @@ final class InvalidEnvironmentFileException extends RuntimeException
             )
         );
     }
+
+    /**
+     * Report invalid reference order without exposing the file contents or directory.
+     */
+    public static function invalidReferenceOrder(
+        #[SensitiveParameter]
+        string $path,
+    ): self {
+        return new self(sprintf('Invalid reference order in environment file "%s".', basename($path)));
+    }
+
+    /**
+     * Report expansion limit exceeded without exposing the file contents or directory.
+     */
+    public static function expansionLimit(
+        #[SensitiveParameter]
+        string $path,
+    ): self {
+        return new self(sprintf('Expansion limit exceeded in environment file "%s".', basename($path)));
+    }
 }
