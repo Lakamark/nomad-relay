@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Exception\InvalidEnvironmentConfigurationException;
 use NomadRelay\Configuration\EnvironmentKeys;
 
 /**
@@ -21,9 +22,20 @@ final readonly class EnvironmentConfiguration
      * @param string $configurationFile Path to the PHP configuration file.
      *
      * @return EnvironmentKeys The declared environment keys.
+     *
+     * @throws InvalidEnvironmentConfigurationException If the configuration
+     *     file does not return an EnvironmentKeys instance.
      */
     public function load(string $configurationFile): EnvironmentKeys
     {
-        return require $configurationFile;
+        $keys = require $configurationFile;
+
+        if (!$keys instanceof EnvironmentKeys) {
+            throw new InvalidEnvironmentConfigurationException(
+                'Environment configuration must return an EnvironmentKeys instance.'
+            );
+        }
+
+        return $keys;
     }
 }

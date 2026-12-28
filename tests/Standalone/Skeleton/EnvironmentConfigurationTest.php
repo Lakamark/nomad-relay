@@ -6,6 +6,7 @@ namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton;
 
 use NomadRelay\Configuration\EnvironmentKeys;
 use App\EnvironmentConfiguration;
+use App\Exception\InvalidEnvironmentConfigurationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -70,6 +71,66 @@ final class EnvironmentConfigurationTest extends TestCase
         $this->assertInstanceOf(EnvironmentKeys::class, $keys);
         $this->assertSame($expectedRequired, $keys->required());
         $this->assertSame($expectedOptional, $keys->optional());
+    }
+
+    /**
+     * Ensures that configuration files returning an incompatible
+     * value are rejected with an explicit exception.
+     */
+    #[DataProvider('invalidEnvironmentConfigurationProvider')]
+    public function testRejectsInvalidEnvironmentConfiguration(
+        string $filename,
+    ): void {
+        $configurationFile = __DIR__
+            . '/Fixtures/Environment/Invalid/'
+            . $filename;
+
+        $this->assertFileExists($configurationFile);
+
+        $configuration = new EnvironmentConfiguration();
+
+        $this->expectException(InvalidEnvironmentConfigurationException::class);
+        $this->expectExceptionMessageIs(
+            'Environment configuration must return an EnvironmentKeys instance.'
+        );
+
+        $configuration->load($configurationFile);
+    }
+
+    /**
+     * Provides configuration files returning unsupported values.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidEnvironmentConfigurationProvider(): iterable
+    {
+        yield 'array instead of EnvironmentKeys' => [
+            'array.php',
+        ];
+
+        yield 'string instead of EnvironmentKeys' => [
+            'string.php',
+        ];
+
+        yield 'integer instead of EnvironmentKeys' => [
+            'integer.php',
+        ];
+
+        yield 'boolean instead of EnvironmentKeys' => [
+            'boolean.php',
+        ];
+
+        yield 'null instead of EnvironmentKeys' => [
+            'null.php',
+        ];
+
+        yield 'incompatible object' => [
+            'object.php',
+        ];
+
+        yield 'missing return statement' => [
+            'missing-return.php',
+        ];
     }
 
     /**
