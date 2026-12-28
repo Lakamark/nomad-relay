@@ -4,36 +4,32 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
+use NomadRelay\Modules\ModuleRegistryView;
 use SensitiveParameter;
 
 /**
- * Provides application-specific service definitions.
+ * Registers application-specific services during initialization.
  *
- * Applications may register services, configuration objects
- * and dependency bindings using resolved environment values
- * and the current module registry.
- *
- * Services that can be automatically resolved through constructor
- * injection do not require explicit registration.
+ * Applications may customize this provider to register services
+ * using resolved environment values and enabled modules.
  */
-final readonly class ApplicationServiceProvider
+final readonly class ApplicationServiceProvider implements ApplicationProviderInterface
 {
     /**
-     * Register application-specific service definitions.
+     * Returns application-specific service definitions.
      *
-     * The module registry should only be consulted to determine
-     * which modules are enabled during application initialization.
+     * The default Skeleton requires no additional services.
      *
      * @param array<string, string> $environment Resolved environment values.
-     * @param ModuleRegistry $modules Registered application modules.
+     * @param ModuleRegistryView $modules Read-only module registry view.
      *
-     * @return array<string, mixed> Additional service definitions.
+     * @return array<string, mixed> Application service definitions.
      */
     public function register(
         #[SensitiveParameter]
         array $environment,
-        ModuleRegistry $modules,
+        ModuleRegistryView $modules,
     ): array {
         return [];
     }

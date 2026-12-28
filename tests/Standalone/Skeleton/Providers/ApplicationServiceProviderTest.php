@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Providers;
 
 use App\Providers\ApplicationServiceProvider;
+use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Modules\ModuleRegistryView;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -15,12 +17,29 @@ use PHPUnit\Framework\TestCase;
 final class ApplicationServiceProviderTest extends TestCase
 {
     /**
-     * Ensure the default application service provider does
-     * not register additional application-specific services.
+     * Verifies that the default provider supports the Core
+     * application bridge contract.
+     */
+    public function testImplementsApplicationProviderContract(): void
+    {
+        $this->assertTrue(
+            is_subclass_of(
+                ApplicationServiceProvider::class,
+                ApplicationProviderInterface::class,
+            ),
+            'The Skeleton provider must implement the Core application provider contract.'
+        );
+    }
+
+    /**
+     * Verifies that the default provider accepts a read-only
+     * module registry view and registers no additional services.
      */
     public function testRegistersNoServicesByDefault(): void
     {
-        $modules = ModuleRegistry::fromDefinitions([], []);
+        $modules = new ModuleRegistryView(
+            new ModuleRegistry()
+        );
 
         $provider = new ApplicationServiceProvider();
 

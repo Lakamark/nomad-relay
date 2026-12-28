@@ -18,6 +18,7 @@ use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Modules\ModuleRegistryView;
 use NomadRelay\Routing\Diagnostic\RouteConflictDiagnostic;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
@@ -192,8 +193,8 @@ final readonly class Bootstrap
     }
 
     /**
-     * Load application-specific service definitions using the
-     * resolved environment and registered application modules.
+     * Loads application-specific service definitions using
+     * the resolved environment and registered modules.
      *
      * @param array<string, string> $environment Resolved environment values.
      * @param (callable(array<string, string>, ModuleRegistry): array<string, mixed>)|null $serviceProvider
@@ -206,11 +207,13 @@ final readonly class Bootstrap
         array $environment,
         ?callable $serviceProvider,
     ): array {
-        $serviceProvider ??= [
-            new ApplicationServiceProvider(),
-            'register',
-        ];
+        if ($serviceProvider !== null) {
+            return $serviceProvider($environment, $this->modules);
+        }
 
-        return $serviceProvider($environment, $this->modules);
+        return new ApplicationServiceProvider()->register(
+            $environment,
+            new ModuleRegistryView($this->modules),
+        );
     }
 }
