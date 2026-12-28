@@ -43,18 +43,21 @@ final readonly class EnvironmentLoader
      * Environment sources are resolved in the following priority
      * order, from highest to lowest:
      *
-     * 1. Explicitly supplied system environment variables.
+     * 1. System environment variables.
      * 2. Local environment file (.env.local).
      * 3. Default environment file (.env).
      *
-     * Both environment files are optional and can be loaded
-     * independently from each other.
+     * When no explicit system environment is supplied, registered
+     * variables are discovered from the current PHP process.
+     *
+     * An explicitly supplied array replaces process environment
+     * discovery entirely. An empty array disables discovery.
+     *
+     * Environment files must contain only registered variables.
+     * Unregistered system variables are silently ignored.
      *
      * Required variables are validated after all environment
      * sources have been resolved.
-     *
-     * Filesystem paths and system environment arguments are
-     * marked as sensitive to limit accidental disclosure.
      *
      * @param string $projectDirectory Root application directory.
      * @param array<string, string>|null $systemEnvironment
@@ -64,6 +67,8 @@ final readonly class EnvironmentLoader
      *
      * @throws InvalidEnvironmentFileException If an environment
      *     file cannot be read or contains invalid syntax.
+     * @throws InvalidEnvironmentKeyException If an environment
+     *     file contains an unregistered variable.
      * @throws InvalidConfigurationException If a required
      *     environment variable is missing or blank.
      */
@@ -81,10 +86,14 @@ final readonly class EnvironmentLoader
             $projectDirectory . DIRECTORY_SEPARATOR . '.env.local'
         );
 
+        $systemVariables = $systemEnvironment === null
+            ? $this->loadSystemVariables()
+            : $this->filterSystemVariables($systemEnvironment);
+
         $resolved = array_replace(
             $environment,
             $localEnvironment,
-            $systemEnvironment ?? []
+            $systemVariables
         );
 
         $this->validateRequiredVariables($resolved);
@@ -185,6 +194,71 @@ final readonly class EnvironmentLoader
         }
 
         return $contents;
+    }
+
+    /**
+     * Load registered environment variables directly from
+     * the current PHP process.
+     *
+     * Only explicitly recognized variable names are requested.
+     * Unrelated process environment variables are never enumerated.
+     *
+     * Missing variables are omitted to preserve values previously
+     * resolved from environment files.
+     *
+     * Existing values are preserved without normalization,
+     * including empty strings and numeric string values.
+     *
+     * @return array<string, string>
+     */
+    private function loadSystemVariables(): array
+    {
+        $environment = [];
+
+        foreach ($this->keys->all() as $name) {
+            $value = getenv($name, true);
+
+            if ($value === false) {
+                continue;
+            }
+
+            $environment[$name] = $value;
+        }
+
+        return $environment;
+    }
+
+    /**
+     * Retain only system environment variables recognized by
+     * the Core or explicitly registered by the application.
+     *
+     * Unregistered operating system and server variables are
+     * silently ignored.
+     *
+     * Original values and registration order are preserved
+     * without normalization or type conversion.
+     *
+     * The supplied environment array is never modified.
+     *
+     * @param array<string, string> $environment System variables.
+     *
+     * @return array<string, string>
+     */
+    private function filterSystemVariables(
+        #[SensitiveParameter]
+        array $environment,
+    ): array {
+        $filtered = [];
+
+        foreach ($environment as $name => $value) {
+            if (!$this->keys->isAllowed($name)) {
+                continue;
+            }
+
+            $filtered[$name] = $value;
+        }
+
+        return $filtered;
     }
 
     /**
