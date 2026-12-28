@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.0-alpha.8 - 2026-12-28
+
+### Added
+
+- Load application-specific environment key declarations from trusted
+  PHP configuration files through `EnvironmentKeysLoader`.
+- Introduce `EnvironmentKeysLoadException` for invalid configuration
+  paths, preliminary file opening failures and incompatible return types.
+- Execute PHP configuration files in an isolated local variable scope
+  while preserving application error handler registration.
+- Document PHP environment key declarations and their integration with
+  `EnvironmentLoader` and `ApplicationConfig`.
+- Resolve PHP configuration paths before execution to prevent
+  unintended file selection through PHP's `include_path`.
+
+### Tests
+
+- Cover valid and invalid PHP environment key declarations.
+- Verify missing files, invalid paths and preliminary file opening failures.
+- Verify error handler restoration, warning delegation and error masks.
+- Verify local variable isolation and exception propagation.
+- Cover end-to-end environment loading from PHP key declarations,
+  environment files and explicit system variables.
+
 ## 0.1.0-alpha.7 - 2026-12-27
 
 ### Added
