@@ -134,6 +134,100 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that a shared bootstrapper creates independent runtimes
+     * with isolated environment values, services and module states.
+     */
+    public function testCreatesIndependentApplicationRuntimes(): void
+    {
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $keys = new EnvironmentKeys(
+            required: ['WEATHER_API_KEY'],
+            optional: ['WEATHER_LOCATION'],
+        );
+
+        $provider = new WeatherApplicationProvider();
+
+        $modules = [
+            'lakamark.weather' => [
+                'class' => AttributedHttpModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => true,
+            ],
+        ];
+
+        $first = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                'WEATHER_API_KEY' => 'demo-first',
+                'WEATHER_LOCATION' => 'Montreal',
+            ],
+            environmentKeys: $keys,
+            modules: $modules,
+            provider: $provider,
+        );
+
+        $this->assertSame(
+            'Montreal',
+            $first->router->handle(
+                Request::create('/api/status', 'GET')
+            )->getContent()
+        );
+
+        $second = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                'WEATHER_API_KEY' => 'demo-second',
+                'WEATHER_LOCATION' => 'Paris',
+            ],
+            environmentKeys: $keys,
+            modules: $modules,
+            provider: $provider,
+        );
+
+        $this->assertSame(
+            'Paris',
+            $second->router->handle(
+                Request::create('/api/status', 'GET')
+            )->getContent()
+        );
+
+        $modules['lakamark.weather']['enabled'] = false;
+
+        $third = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                'WEATHER_API_KEY' => 'demo-third',
+                'WEATHER_LOCATION' => 'Quebec',
+            ],
+            environmentKeys: $keys,
+            modules: $modules,
+            provider: $provider,
+        );
+
+        $this->assertSame(
+            404,
+            $third->router->handle(
+                Request::create('/api/status', 'GET')
+            )->getStatusCode()
+        );
+
+        $this->assertSame(
+            'Montreal',
+            $first->router->handle(
+                Request::create('/api/status', 'GET')
+            )->getContent()
+        );
+
+        $this->assertSame(
+            'Paris',
+            $second->router->handle(
+                Request::create('/api/status', 'GET')
+            )->getContent()
+        );
+    }
+
+    /**
      * Verifies that invalid environment settings are rejected
      * during application runtime construction.
      *
