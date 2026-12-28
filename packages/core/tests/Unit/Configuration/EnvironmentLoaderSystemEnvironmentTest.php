@@ -493,6 +493,148 @@ final class EnvironmentLoaderSystemEnvironmentTest extends EnvironmentLoaderTest
     }
 
     /**
+     * Ensure a reused loader discovers updated process environment
+     * values on every loading operation.
+     */
+    #[DataProvider('updatedProcessEnvironmentValues')]
+    public function testReloadsModifiedProcessEnvironmentVariable(
+        string $initial,
+        string $updated,
+    ): void {
+        $name = $this->createVariableName();
+
+        $loader = new EnvironmentLoader(
+            new EnvironmentKeys(
+                optional: [$name],
+            )
+        );
+
+        $this->setEnvironmentVariable($name, $initial);
+
+        $first = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->setEnvironmentVariable($name, $updated);
+
+        $second = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->assertSame($initial, $first[$name]);
+        $this->assertSame($updated, $second[$name]);
+    }
+
+    /**
+     * Ensure a process environment variable removed between
+     * loading operations is not retained by the loader.
+     */
+    public function testDoesNotRetainDeletedProcessEnvironmentVariable(): void
+    {
+        $name = $this->createVariableName();
+
+        $loader = new EnvironmentLoader(
+            new EnvironmentKeys(
+                optional: [$name],
+            )
+        );
+
+        $this->setEnvironmentVariable($name, 'initial-value');
+
+        $first = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->assertSame('initial-value', $first[$name]);
+
+        $this->assertTrue(putenv($name));
+
+        $second = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->assertArrayNotHasKey($name, $second);
+    }
+
+    /**
+     * Ensure switching between real and explicit environments
+     * does not retain values from previous loading operations.
+     */
+    public function testSwitchesBetweenRealAndExplicitEnvironments(): void
+    {
+        $name = $this->createVariableName();
+
+        $loader = new EnvironmentLoader(
+            new EnvironmentKeys(
+                optional: [$name],
+            )
+        );
+
+        $this->setEnvironmentVariable($name, 'real-value');
+
+        $first = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $second = $loader->load(
+            projectDirectory: $this->directory,
+            systemEnvironment: [
+                $name => 'explicit-value',
+            ],
+        );
+
+        $third = $loader->load(
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+        );
+
+        $fourth = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->assertSame('real-value', $first[$name]);
+        $this->assertSame('explicit-value', $second[$name]);
+        $this->assertSame([], $third);
+        $this->assertSame('real-value', $fourth[$name]);
+    }
+
+    /**
+     * Ensure removing a process environment override restores
+     * the current value declared in the environment file.
+     */
+    public function testRestoresFileValueAfterSystemVariableRemoval(): void
+    {
+        $name = $this->createVariableName();
+
+        $loader = new EnvironmentLoader(
+            new EnvironmentKeys(
+                optional: [$name],
+            )
+        );
+
+        $this->writeEnvironmentFile(
+            '.env',
+            $name . '=file-value'
+        );
+
+        $this->setEnvironmentVariable($name, 'system-value');
+
+        $first = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->assertSame('system-value', $first[$name]);
+
+        $this->assertTrue(putenv($name));
+
+        $second = $loader->load(
+            projectDirectory: $this->directory,
+        );
+
+        $this->assertSame('file-value', $second[$name]);
+    }
+
+    /**
      * Provide synthetic process environment values that must
      * remain unchanged during environment discovery.
      *
@@ -637,6 +779,55 @@ final class EnvironmentLoaderSystemEnvironmentTest extends EnvironmentLoaderTest
         yield 'Windows line break' => ["\r\n"];
 
         yield 'mixed whitespace' => [" \t\r\n "];
+    }
+
+    /**
+     * Provide successive process environment values that must
+     * be discovered independently on every loading operation.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function updatedProcessEnvironmentValues(): iterable
+    {
+        yield 'application name' => [
+            'NomadRelay',
+            'NomadeHome',
+        ];
+
+        yield 'environment change' => [
+            'production',
+            'development',
+        ];
+
+        yield 'debug enabled' => [
+            'false',
+            'true',
+        ];
+
+        yield 'debug disabled' => [
+            'true',
+            'false',
+        ];
+
+        yield 'numeric zero' => [
+            '1',
+            '0',
+        ];
+
+        yield 'timezone change' => [
+            'UTC',
+            'America/Toronto',
+        ];
+
+        yield 'locale change' => [
+            'en',
+            'fr_CA',
+        ];
+
+        yield 'sensitive value replacement' => [
+            'synthetic-secret-one',
+            'synthetic-secret-two',
+        ];
     }
 
     /**
