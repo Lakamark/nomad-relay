@@ -39,9 +39,9 @@ final class ReleasePreparerTest extends ComposerCommandTestCase
             'docs/getting-started.md' => $install,
             'docs/troubleshooting.md' => "  `$install`.",
             'docs/installation.md' => "$install\nCheck that Composer lists `v0.1.0-alpha.5`.",
-            'docs/public-api.md' => "`v0.1.0-alpha.5`. A branch name can move.\n## Application configuration\n"
+            'docs/public-api.md' => "`v0.1.0-alpha.5`. A branch name can move.\n## Application configuration (unreleased)\n"
                 . "\nAvailable since `v0.1.0-alpha.5`.\n",
-            'docs/architecture/configuration.md' => "# Application configuration\r\n\r\nGuide.\r\n",
+            'docs/architecture/configuration.md' => "# Application configuration (unreleased)\r\n\r\nGuide.\r\n",
             ] as $path => $contents
         ) {
             $this->files->dumpFile($this->core . $path, $contents);

@@ -39,7 +39,9 @@ final readonly class ReleasePreparer
             $path = $prefix . $file;
             $before = $this->read($path);
             $after = $updater->update($path, $before, $pairs);
-            $changes[$path] = compact('before', 'after');
+            if ($before !== $after) {
+                $changes[$path] = compact('before', 'after');
+            }
         }
 
         return $changes;
