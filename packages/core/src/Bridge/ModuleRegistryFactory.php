@@ -15,6 +15,8 @@ use ReflectionException;
  *
  * Module identifier and implementation validation are delegated
  * to the existing module definition and registry components.
+ *
+ * @internal
  */
 final readonly class ModuleRegistryFactory
 {

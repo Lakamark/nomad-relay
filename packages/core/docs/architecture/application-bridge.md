@@ -36,7 +36,7 @@ The application remains responsible for:
 - Defining application-specific services.
 - Creating HTTP and console entry points.
 
-The bridge does not discover application configuration files,
+The bridge does not automatically discover PHP configuration files,
 scan module directories or automatically discover service providers.
 
 ## Minimal application
@@ -525,13 +525,6 @@ Application providers are responsible for:
 - Selecting services according to enabled modules.
 - Protecting sensitive configuration values.
 
-Applications can organize their service registration logic
-across multiple classes and compose their definitions through
-a single application provider.
-
-The bridge does not impose a provider discovery mechanism,
-a provider lifecycle or an application directory structure.
-
 ## Reserved services
 
 Application providers can supply additional service definitions
@@ -589,7 +582,7 @@ public function register(
     array $environment,
     ModuleRegistryView $modules,
 ): array {
-    // Register application-specific services.
+    return [];
 }
 ```
 
@@ -660,8 +653,9 @@ return new ApplicationBootstrapper()->createRuntime(
 );
 ```
 
-The application controls the location and organization of its
-configuration files.
+For the weather example, `config/environment.php` must return an
+`EnvironmentKeys` instance declaring both `WEATHER_API_KEY` and
+`WEATHER_LOCATION` as optional. See [Loading key declarations from a PHP file](configuration.md#loading-key-declarations-from-a-php-file).
 
 Both entry points load Composer before requiring the shared
 bootstrap file.
