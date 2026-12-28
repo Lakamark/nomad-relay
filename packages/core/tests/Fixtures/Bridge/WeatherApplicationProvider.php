@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Fixtures\Bridge;
 
-use NomadRelay\Bridge\ModuleRegistryView;
+use NomadRelay\Modules\ModuleRegistryView;
 use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use SensitiveParameter;

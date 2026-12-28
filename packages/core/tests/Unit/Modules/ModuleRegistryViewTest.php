@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Unit\Bridge;
+namespace NomadRelay\Tests\Unit\Modules;
 
-use NomadRelay\Bridge\ModuleRegistryView;
+use NomadRelay\Modules\ModuleRegistryView;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;

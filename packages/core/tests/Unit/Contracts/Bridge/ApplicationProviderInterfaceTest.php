@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Unit\Contracts\Bridge;
 
 use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
-use NomadRelay\Bridge\ModuleRegistryView;
+use NomadRelay\Modules\ModuleRegistryView;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use SensitiveParameter;

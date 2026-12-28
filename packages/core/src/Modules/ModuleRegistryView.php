@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Bridge;
+namespace NomadRelay\Modules;
 
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleRegistry;

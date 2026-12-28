@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace NomadRelay\Contracts\Bridge;
 
-use NomadRelay\Bridge\ModuleRegistryView;
+use NomadRelay\Modules\ModuleRegistryView;
 use SensitiveParameter;
 
 /**

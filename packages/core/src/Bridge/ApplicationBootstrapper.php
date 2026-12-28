@@ -14,6 +14,7 @@ use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
 use NomadRelay\Exception\Bridge\ReservedServiceOverrideException;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
+use NomadRelay\Modules\ModuleRegistryView;
 use SensitiveParameter;
 use UnexpectedValueException;
 
