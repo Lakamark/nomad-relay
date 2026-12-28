@@ -63,6 +63,118 @@ argument uses `getenv($name, true)` for registered names. Unknown system keys
 are ignored. Unknown assignments in either file are rejected even when
 another source would override them. The loader does not populate globals.
 
+### Loading key declarations from a PHP file
+
+This feature is unreleased.
+
+Applications may keep their environment key declarations in a dedicated
+PHP configuration file using `EnvironmentKeysLoader`.
+
+This allows applications to organize their configuration independently
+from their bootstrap code.
+
+The application determines the configuration file location. Core does
+not enforce a directory structure or automatically discover PHP
+configuration files.
+
+For example, an application may provide `config/environment.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use NomadRelay\Configuration\EnvironmentKeys;
+
+return new EnvironmentKeys(
+    required: [
+        'WEATHER_API_KEY',
+    ],
+    optional: [
+        'WEATHER_REGION',
+    ],
+);
+```
+
+The application can load these declarations during bootstrap:
+
+```php
+use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Configuration\EnvironmentKeysLoader;
+use NomadRelay\Configuration\EnvironmentLoader;
+
+$keys = (new EnvironmentKeysLoader())->load(
+    __DIR__ . '/config/environment.php'
+);
+
+$values = (new EnvironmentLoader($keys))->load(__DIR__);
+
+$config = ApplicationConfig::fromEnvironment($values);
+```
+
+Each component has a separate responsibility:
+
+- `EnvironmentKeysLoader` loads declarations from a PHP configuration file.
+- `EnvironmentKeys` validates and stores registered variable names.
+- `EnvironmentLoader` resolves environment values according to source priority.
+- `ApplicationConfig` validates and normalizes built-in application settings.
+
+Application-specific values remain available in `$values` for their
+owning services.
+
+Applications without custom declarations may return an empty collection:
+
+```php
+return new EnvironmentKeys();
+```
+
+The PHP configuration file is optional when declarations are constructed
+directly. When explicitly loaded, the supplied path must reference an
+existing regular file that can be opened for reading.
+
+#### Configuration execution
+
+The configuration file is executed on each call to
+`EnvironmentKeysLoader::load()`.
+
+Configuration execution takes place in an isolated local variable scope.
+The included file does not implicitly inherit the loader instance or its
+local variables.
+
+The loader restores the previous PHP error handler before executing the
+configuration file. Exceptions thrown by configuration code propagate
+to the caller.
+
+#### Trusted configuration files
+
+PHP configuration files contain executable code.
+
+Applications must control the configuration path and file contents.
+Never derive the configuration path directly from request parameters
+or other untrusted input.
+
+Local variable isolation does not provide a security sandbox.
+Configuration files retain access to PHP functions, global state and
+other capabilities available to the application.
+
+Keep credentials and environment-specific values outside version-controlled
+PHP configuration files.
+
+#### Loading failures
+
+`EnvironmentKeysLoader` throws
+`NomadRelay\Exception\Configuration\EnvironmentKeysLoadException` when:
+
+- The supplied path does not reference an existing regular file.
+- The file cannot be opened during the preliminary readability check.
+- The configuration file does not return an `EnvironmentKeys` instance.
+
+Invalid key declarations continue to raise `InvalidEnvironmentKeyException`.
+
+The preliminary readability check and PHP configuration execution are
+separate operations. If the file becomes unavailable between these
+operations, native PHP warnings or errors may occur.
+
 ### File format and interpolation
 
 Use UTF-8 without null bytes and write assignments without spaces around
