@@ -34,7 +34,7 @@ final readonly class EnvironmentFileParser
      * Parse logical assignments independently from the process environment.
      * Only earlier declarations in this file can supply an interpolated value.
      *
-     * @return array<string, string>
+     * @return array<string, array{value: string, incomplete: bool}>
      * @throws InvalidEnvironmentFileException If an assignment is malformed.
      * @throws InvalidEnvironmentKeyException If a name is unregistered.
      */
@@ -82,7 +82,7 @@ final readonly class EnvironmentFileParser
             }
 
             $variables[$name] = $this->interpolate($value, $variables, $declared, $path, $remaining);
-            $remaining -= strlen($variables[$name]);
+            $remaining -= strlen($variables[$name]['value']);
         }
 
         return $variables;
@@ -92,8 +92,9 @@ final readonly class EnvironmentFileParser
      * Expand active references once, preserving quoted and escaped dollars.
      * The parser reports UTF-8 character positions from right to left.
      *
-     * @param array<string, string> $variables
+     * @param array<string, array{value: string, incomplete: bool}> $variables
      * @param array<string, true> $declared
+     * @return array{value: string, incomplete: bool}
      * @throws InvalidEnvironmentFileException On invalid syntax, order or size.
      */
     private function interpolate(
@@ -106,7 +107,8 @@ final readonly class EnvironmentFileParser
         #[SensitiveParameter]
         string $path,
         int $remaining,
-    ): string {
+    ): array {
+        $incomplete = false;
         $budget = min($remaining, self::MAX_VALUE_BYTES);
         $offsets = $value->getVars();
 
@@ -129,8 +131,16 @@ final readonly class EnvironmentFileParser
                     throw InvalidEnvironmentFileException::invalidReferenceOrder($path);
                 }
 
-                $resolved = $variables[$name] ?? '';
-                $replacement = $resolved === '' ? ($match[2] ?? '') : $resolved;
+                $resolved = $variables[$name]['value'] ?? '';
+
+                // A fallback replaces the entire missing or empty component.
+                if ($resolved === '' && $match[2] !== null) {
+                    $replacement = $match[2];
+                } else {
+                    $replacement = $resolved;
+                    $incomplete = $incomplete || ($variables[$name]['incomplete'] ?? true);
+                }
+
                 $part = $replacement . substr($part, strlen($match[0]));
             } elseif (str_starts_with($part, '${')) {
                 throw InvalidEnvironmentFileException::invalidSyntax($path);
@@ -153,6 +163,6 @@ final readonly class EnvironmentFileParser
 
         $parts[] = $prefix;
 
-        return implode('', array_reverse($parts));
+        return ['value' => implode('', array_reverse($parts)), 'incomplete' => $incomplete];
     }
 }

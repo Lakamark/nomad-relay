@@ -71,7 +71,7 @@ final readonly class EnvironmentLoader
      * @throws InvalidEnvironmentKeyException If an environment
      *     file contains an unregistered variable.
      * @throws InvalidConfigurationException If a required
-     *     environment variable is missing or blank.
+     *     environment variable is missing, blank or incomplete.
      */
     public function load(
         #[SensitiveParameter]
@@ -94,12 +94,15 @@ final readonly class EnvironmentLoader
         $resolved = array_replace(
             $environment,
             $localEnvironment,
-            $systemVariables
+            array_map(
+                static fn (string $value): array => ['value' => $value, 'incomplete' => false],
+                $systemVariables
+            )
         );
 
         $this->validateRequiredVariables($resolved);
 
-        return $resolved;
+        return array_map(static fn (array $entry): string => $entry['value'], $resolved);
     }
 
     /**
@@ -119,7 +122,7 @@ final readonly class EnvironmentLoader
      * Parser exceptions are converted into application-specific
      * exceptions without exposing sensitive file contents.
      *
-     * @return array<string, string>
+     * @return array<string, array{value: string, incomplete: bool}>
      *
      * @throws InvalidEnvironmentFileException If the file
      *     cannot be read, exceeds 128 KiB or contains invalid syntax.
@@ -260,10 +263,10 @@ final readonly class EnvironmentLoader
      * Validation stops at the first invalid required variable
      * according to registration order.
      *
-     * @param array<string, string> $environment Resolved variables.
+     * @param array<string, array{value: string, incomplete: bool}> $environment
      *
      * @throws InvalidConfigurationException If a required
-     *     environment variable is missing or blank.
+     *     environment variable is missing, blank or incomplete.
      */
     private function validateRequiredVariables(
         #[SensitiveParameter]
@@ -276,10 +279,14 @@ final readonly class EnvironmentLoader
                 );
             }
 
-            if (trim($environment[$name]) === '') {
+            if (trim($environment[$name]['value']) === '') {
                 throw InvalidConfigurationException::blankRequiredEnvironmentVariable(
                     $name
                 );
+            }
+
+            if ($environment[$name]['incomplete']) {
+                throw InvalidConfigurationException::unresolvedRequiredReference($name);
             }
         }
     }

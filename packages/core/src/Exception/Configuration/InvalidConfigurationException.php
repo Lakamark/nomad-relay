@@ -130,4 +130,12 @@ final class InvalidConfigurationException extends InvalidArgumentException
             )
         );
     }
+
+    /**
+     * Identify a required setting without exposing the expression or its value.
+     */
+    public static function unresolvedRequiredReference(string $name): self
+    {
+        return new self(sprintf('Required environment variable "%s" contains an unresolved reference.', $name));
+    }
 }
