@@ -4,6 +4,18 @@
 contract. Its two entry points are `boot()` and `handle($request)`.
 Use `ApplicationFactory` for the standard pipeline.
 
+## Optional application bridge
+
+Applications that use environment configuration, module declarations
+and application-specific service definitions can use
+`ApplicationBootstrapper` to coordinate runtime construction.
+
+The bootstrapper delegates application assembly to
+`ApplicationFactory` and exposes the resulting runtime.
+
+See [Application bridge](application-bridge.md) for configuration,
+service registration and shared HTTP and console initialization.
+
 ## Default assembly
 
 After loading Composer, create a container and configure the registry before

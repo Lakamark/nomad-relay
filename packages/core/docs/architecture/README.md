@@ -4,6 +4,10 @@ The application owns its entry points. Core connects module instances,
 request handlers and console commands through explicit factories. The
 [walkthrough](../getting-started.md) shows the smallest shared bootstrap.
 
+The optional [application bridge](application-bridge.md) coordinates
+environment resolution, module registration, application services
+and runtime construction using existing Core components.
+
 ```mermaid
 flowchart TD
     Host[Application bootstrap] --> Config[Application configuration]
