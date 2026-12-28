@@ -24,9 +24,11 @@ use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Support\ConsoleTools;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SensitiveParameterValue;
 use stdClass;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\HttpFoundation\Request;
+use Throwable;
 
 /**
  * Verifies application runtime construction through the optional bridge.
@@ -354,6 +356,70 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that sensitive bootstrap arguments are redacted
+     * from exception traces when argument collection is enabled.
+     */
+    public function testRedactsSensitiveBootstrapArgumentsFromExceptionTrace(): void
+    {
+        $provider = new ConflictingApplicationProvider(
+            definition: 'nomadrelay-private-provider-value',
+        );
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $previous = ini_set('zend.exception_ignore_args', '0');
+
+        $this->assertNotFalse($previous);
+
+        try {
+            $bootstrapper->createRuntime(
+                projectDirectory: $this->directory,
+                systemEnvironment: [
+                    'APP_NAME' => 'NomadeHome',
+                ],
+                environmentKeys: new EnvironmentKeys(),
+                modules: [],
+                provider: $provider,
+            );
+        } catch (ReservedServiceOverrideException $exception) {
+            foreach ($exception->getTrace() as $frame) {
+                if (
+                    ($frame['class'] ?? null) !== ApplicationBootstrapper::class
+                    || $frame['function'] !== 'createRuntime'
+                ) {
+                    continue;
+                }
+
+                if (!isset($frame['args'])) {
+                    $this->fail(
+                        'Bootstrap exception traces must contain arguments when argument collection is enabled.'
+                    );
+                }
+
+                $arguments = $frame['args'];
+
+                $this->assertTrue(
+                    ($arguments[1] ?? null) instanceof SensitiveParameterValue,
+                    'System environment values must be redacted from exception traces.'
+                );
+
+                $this->assertTrue(
+                    ($arguments[4] ?? null) instanceof SensitiveParameterValue,
+                    'Application providers must be redacted from exception traces.'
+                );
+
+                return;
+            }
+
+            $this->fail('The application bootstrapper trace frame was not found.');
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous);
+        }
+
+        $this->fail('The conflicting provider must trigger an exception.');
+    }
+
+    /**
      * Verifies that invalid environment settings are rejected
      * during application runtime construction.
      *
@@ -537,6 +603,51 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that bridge exceptions do not disclose sensitive
+     * service definition values in their messages.
+     *
+     * @param string $serviceId Conflicting service identifier.
+     * @param class-string<Throwable> $expectedException Expected exception type.
+     */
+    #[DataProvider('sensitiveServiceDefinitionProvider')]
+    public function testDoesNotExposeSensitiveServiceDefinitionValues(
+        string $serviceId,
+        string $expectedException,
+    ): void {
+        $sensitiveValue = 'nomadrelay-private-test-value';
+
+        $provider = new ConflictingApplicationProvider(
+            definition: $sensitiveValue,
+            serviceId: $serviceId,
+        );
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        try {
+            $bootstrapper->createRuntime(
+                projectDirectory: $this->directory,
+                systemEnvironment: [],
+                provider: $provider,
+            );
+        } catch (Throwable $exception) {
+            $this->assertInstanceOf(
+                $expectedException,
+                $exception,
+            );
+
+            $this->assertStringNotContainsString(
+                $sensitiveValue,
+                $exception->getMessage(),
+                'Bridge exceptions must not disclose sensitive service values.'
+            );
+
+            return;
+        }
+
+        $this->fail('The bridge must reject the conflicting service definition.');
+    }
+
+    /**
      * Provides invalid environment values from each supported source.
      *
      * @return iterable<string, array{
@@ -682,6 +793,27 @@ final class ApplicationBootstrapperTest extends TestCase
 
         yield 'null instead of application factory' => [
             null,
+        ];
+    }
+
+    /**
+     * Provides service conflicts that must preserve confidentiality.
+     *
+     * @return iterable<string, array{
+     *     string,
+     *     class-string<Throwable>
+     * }>
+     */
+    public static function sensitiveServiceDefinitionProvider(): iterable
+    {
+        yield 'sensitive reserved configuration definition' => [
+            ApplicationConfig::class,
+            ReservedServiceOverrideException::class,
+        ];
+
+        yield 'sensitive incompatible application factory' => [
+            ApplicationFactory::class,
+            InvalidApplicationFactoryException::class,
         ];
     }
 }

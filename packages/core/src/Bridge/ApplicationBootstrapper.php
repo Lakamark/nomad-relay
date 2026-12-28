@@ -41,7 +41,9 @@ final readonly class ApplicationBootstrapper
      *      required and optional environment key declarations.
      * @param array<array-key, mixed> $modules Application module configuration.
      * @param ApplicationProviderInterface|null $provider Optional application
-     *      provider supplying additional service definitions.
+     *      provider supplying additional service definitions. The provider
+     *      is redacted from exception trace arguments because it may
+     *      contain sensitive configuration values.
      *
      * @throws InvalidConfigurationException If application settings are invalid.
      * @throws InvalidApplicationFactoryException If the container
@@ -57,6 +59,7 @@ final readonly class ApplicationBootstrapper
         ?array $systemEnvironment = null,
         EnvironmentKeys $environmentKeys = new EnvironmentKeys(),
         array $modules = [],
+        #[SensitiveParameter]
         ?ApplicationProviderInterface $provider = null,
     ): ApplicationRuntime {
         $environment = new EnvironmentLoader($environmentKeys)->load(
