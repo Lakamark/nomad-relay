@@ -7,6 +7,7 @@ namespace NomadRelay\Bridge;
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
@@ -32,6 +33,8 @@ final readonly class ApplicationBootstrapper
      * @param string $projectDirectory Application root directory.
      * @param array<string, string>|null $systemEnvironment Explicit system
      *     environment values or null to discover process variables.
+     * @param EnvironmentKeys $environmentKeys Application-specific
+     *      required and optional environment key declarations.
      *
      * @throws InvalidConfigurationException If application settings are invalid.
      * @throws UnexpectedValueException If the container does not
@@ -41,8 +44,9 @@ final readonly class ApplicationBootstrapper
         string $projectDirectory,
         #[SensitiveParameter]
         ?array $systemEnvironment = null,
+        EnvironmentKeys $environmentKeys = new EnvironmentKeys(),
     ): ApplicationRuntime {
-        $environment = new EnvironmentLoader()->load(
+        $environment = new EnvironmentLoader($environmentKeys)->load(
             $projectDirectory,
             $systemEnvironment,
         );
