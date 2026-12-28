@@ -6,9 +6,11 @@ namespace NomadRelay\Tests\Unit\Application;
 
 use NomadRelay\Application\Application;
 use NomadRelay\Application\ApplicationFactory;
-use NomadRelay\Application\ApplicationRuntime;
+use NomadRelay\Modules\ModuleDefinition;
+use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Routing\Router;
+use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Support\TestBase;
 use NomadRelay\Tests\Support\Trait\ContainerMockTrait;
 use NomadRelay\Tests\Support\Trait\HttpAssertionTrait;
@@ -60,10 +62,8 @@ final class ApplicationFactoryTest extends TestBase
             registry: new ModuleRegistry(),
         );
 
-        $this->assertInstanceOf(
-            ApplicationRuntime::class,
-            $runtime,
-        );
+        $this->assertNotNull($runtime->modules);
+        $this->assertSame([], $runtime->modules->definitions());
 
         $this->assertInstanceOf(
             Application::class,
@@ -76,5 +76,54 @@ final class ApplicationFactoryTest extends TestBase
         );
 
         $this->assertSame([], $runtime->router->routes());
+    }
+
+    /**
+     * Verifies that the runtime exposes a live read-only view
+     * of the registry supplied to the application factory.
+     *
+     * @throws ContainerExceptionInterface
+     */
+    public function testRuntimeReflectsSuppliedModuleRegistry(): void
+    {
+        $container = $this->createUnusedContainer();
+
+        $factory = $this->tools->createApplicationFactory($container);
+
+        $definition = new ModuleDefinition(
+            id: 'lakamark.weather',
+            moduleClass: TestModule::class,
+            origin: ModuleOrigin::Community,
+        );
+
+        $registry = new ModuleRegistry();
+        $registry->register($definition);
+
+        $runtime = $factory->createRuntime(
+            registry: $registry,
+        );
+
+        $this->assertNotNull($runtime->modules);
+
+        $this->assertSame(
+            $definition,
+            $runtime->modules->find($definition->id)
+        );
+
+        $this->assertFalse(
+            $runtime->modules->isEnabled($definition->id)
+        );
+
+        $registry->enable($definition->id);
+
+        $this->assertTrue(
+            $runtime->modules->isEnabled($definition->id)
+        );
+
+        $registry->disable($definition->id);
+
+        $this->assertFalse(
+            $runtime->modules->isEnabled($definition->id)
+        );
     }
 }
