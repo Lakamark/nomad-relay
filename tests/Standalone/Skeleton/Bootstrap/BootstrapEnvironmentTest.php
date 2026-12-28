@@ -9,7 +9,6 @@ use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Monorepo\Tests\Standalone\Skeleton\Fixtures\Modules\EnvironmentProbeModule;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -201,110 +200,5 @@ final class BootstrapEnvironmentTest extends TestCase
         $this->assertSame(1, $calls);
         $this->assertSame('NomadeHome', $receivedName);
         $this->assertTrue($moduleEnabled);
-    }
-
-    /**
-     * Ensure environment sources are resolved according to Core
-     * precedence rules before configuration is injected into
-     * a community module.
-     *
-     * @param array<string, string> $systemEnvironment
-     */
-    #[DataProvider('environmentSourcePrecedence')]
-    public function testInjectsConfigurationUsingEnvironmentSourcePrecedence(
-        ?string $defaultContents,
-        ?string $localContents,
-        array $systemEnvironment,
-        string $expectedName,
-    ): void {
-        if ($defaultContents !== null) {
-            $this->assertNotFalse(
-                file_put_contents(
-                    $this->defaultEnvironment,
-                    $defaultContents
-                )
-            );
-        }
-
-        if ($localContents !== null) {
-            $this->assertNotFalse(
-                file_put_contents(
-                    $this->localEnvironment,
-                    $localContents
-                )
-            );
-        }
-
-        $bootstrap = new Bootstrap(
-            modules: self::PROBE_MODULES,
-            projectDirectory: $this->directory,
-            systemEnvironment: $systemEnvironment,
-        );
-
-        $bootstrap->runtime->application->boot();
-
-        $config = EnvironmentProbeModule::$loadedConfig;
-
-        $this->assertInstanceOf(ApplicationConfig::class, $config);
-        $this->assertSame($expectedName, $config->name);
-    }
-
-    /**
-     * Provides environment source combinations and the application
-     * name expected after resolving source precedence.
-     *
-     * A null file content indicates that the corresponding
-     * environment file must not be created.
-     *
-     * @return iterable<string, array{
-     *     ?string,
-     *     ?string,
-     *     array<string, string>,
-     *     string
-     * }>
-     */
-    public static function environmentSourcePrecedence(): iterable
-    {
-        yield 'Core defaults without environment files' => [
-            null,
-            null,
-            [],
-            'NomadRelay',
-        ];
-
-        yield 'default environment file only' => [
-            'APP_NAME=Default',
-            null,
-            [],
-            'Default',
-        ];
-
-        yield 'local environment file only' => [
-            null,
-            'APP_NAME=Local',
-            [],
-            'Local',
-        ];
-
-        yield 'local environment overrides default environment' => [
-            'APP_NAME=Default',
-            'APP_NAME=Local',
-            [],
-            'Local',
-        ];
-
-        yield 'system environment without environment files' => [
-            null,
-            null,
-            ['APP_NAME' => 'System'],
-            'System',
-        ];
-
-        yield 'system environment overrides both environment files' => [
-            'APP_NAME=Default',
-            'APP_NAME=Local',
-            ['APP_NAME' => 'System'],
-            'System',
-        ];
     }
 }

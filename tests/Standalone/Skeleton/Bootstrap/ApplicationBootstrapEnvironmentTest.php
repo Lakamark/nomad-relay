@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
+use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Monorepo\Tests\Standalone\Skeleton\Fixtures\Modules\EnvironmentProbeModule;
 use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonProcessRunner;
 use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,7 +36,6 @@ final class ApplicationBootstrapEnvironmentTest extends TestCase
 
         try {
             $workspace->prepare();
-            $workspace->prepareAutoloader();
             $workspace->writeModuleConfiguration([]);
             $workspace->writeEnvironmentFiles($default, $local);
 
@@ -58,6 +59,64 @@ final class ApplicationBootstrapEnvironmentTest extends TestCase
             $this->assertSame(
                 InvalidConfigurationException::invalidTimezone()->getMessage(),
                 $result['stderr'],
+            );
+        } finally {
+            $workspace->remove();
+        }
+    }
+
+    /**
+     * Verifies that application configuration injected into a module
+     * respects environment source precedence during application boot.
+     *
+     * @param string|null $default Default environment file contents.
+     * @param string|null $local Local environment file contents.
+     * @param array<string, string> $environment System environment.
+     * @param string $expectedName Expected application name.
+     */
+    #[DataProvider('environmentSourcePrecedence')]
+    public function testInjectsConfigurationUsingEnvironmentSourcePrecedence(
+        ?string $default,
+        ?string $local,
+        array $environment,
+        string $expectedName,
+    ): void {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepare();
+            $workspace->prepareAutoloader();
+            $workspace->writeEnvironmentFiles($default, $local);
+
+            $workspace->writeModuleConfiguration([
+                'example.environment' => [
+                    'class' => EnvironmentProbeModule::class,
+                    'origin' => ModuleOrigin::Community,
+                    'enabled' => true,
+                ],
+            ]);
+
+            $runner = new SkeletonProcessRunner($workspace);
+
+            $result = $runner->run(
+                script: dirname(__DIR__)
+                . '/Fixtures/Environment/ApplicationBootstrapRunner.php',
+                arguments: [$workspace->directory],
+                environment: $environment,
+            );
+
+            $this->assertSame(
+                0,
+                $result['exitCode'],
+                $result['stderr'],
+            );
+
+            $this->assertSame('', $result['stderr']);
+
+            $this->assertSame(
+                $expectedName,
+                $result['stdout'],
+                'The module must receive the resolved application name.'
             );
         } finally {
             $workspace->remove();
@@ -92,6 +151,51 @@ final class ApplicationBootstrapEnvironmentTest extends TestCase
             null,
             null,
             ['APP_TIMEZONE' => 'Invalid/Zone'],
+        ];
+    }
+
+    public static function environmentSourcePrecedence(): iterable
+    {
+        yield 'Core defaults without environment files' => [
+            null,
+            null,
+            [],
+            'NomadRelay',
+        ];
+
+        yield 'default environment file only' => [
+            'APP_NAME=Default',
+            null,
+            [],
+            'Default',
+        ];
+
+        yield 'local environment file only' => [
+            null,
+            'APP_NAME=Local',
+            [],
+            'Local',
+        ];
+
+        yield 'local environment overrides default environment' => [
+            'APP_NAME=Default',
+            'APP_NAME=Local',
+            [],
+            'Local',
+        ];
+
+        yield 'system environment without environment files' => [
+            null,
+            null,
+            ['APP_NAME' => 'System'],
+            'System',
+        ];
+
+        yield 'system environment overrides both environment files' => [
+            'APP_NAME=Default',
+            'APP_NAME=Local',
+            ['APP_NAME' => 'System'],
+            'System',
         ];
     }
 }
