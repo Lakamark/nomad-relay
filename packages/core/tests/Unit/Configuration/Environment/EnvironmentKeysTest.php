@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace NomadRelay\Tests\Unit\Configuration;
+namespace NomadRelay\Tests\Unit\Configuration\Environment;
 
 use DateTimeImmutable;
 use NomadRelay\Configuration\EnvironmentKeys;
