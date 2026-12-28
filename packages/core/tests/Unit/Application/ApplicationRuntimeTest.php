@@ -19,10 +19,10 @@ use ReflectionClass;
 final class ApplicationRuntimeTest extends TestBase
 {
     /**
-     * Verifies that the runtime preserves the exact application
-     * and router instances supplied during construction.
+     * Verifies backward-compatible runtime construction without
+     * an explicitly supplied module registry view.
      */
-    public function testPreservesApplicationAndRouterInstances(): void
+    public function testSupportsRuntimeConstructionWithoutModuleRegistryView(): void
     {
         $container = $this->tools->createContainer();
 
@@ -47,6 +47,11 @@ final class ApplicationRuntimeTest extends TestBase
         $this->assertSame(
             $router,
             $runtime->router,
+        );
+
+        $this->assertNull(
+            $runtime->modules,
+            'A runtime constructed without a registry view must not expose an artificial registry.'
         );
     }
 
