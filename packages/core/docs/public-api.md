@@ -9,7 +9,7 @@ It makes no version-to-version compatibility guarantee for pre-release builds.
 Core uses the format `MAJOR.MINOR.PATCH` with a pre-release suffix for
 evaluation builds. The first published tag was `v0.1.0-alpha.1`. Subsequent
 alpha builds for the same target increment the suffix, for example
-`v0.1.0-alpha.7`. A branch name can move as commits land.
+`v0.1.0-alpha.8`. A branch name can move as commits land.
 
 Until the first stable release, review the [changelog](../CHANGELOG.md)
 for breaking changes even when only the alpha number changes. After
@@ -73,7 +73,7 @@ See [loading environment files](architecture/configuration.md#loading-environmen
 
 ### Loading environment key declarations
 
-This feature is unreleased.
+This feature is available starting with Core `v0.1.0-alpha.8`.
 
 Applications may load environment key declarations from a trusted
 PHP configuration file.

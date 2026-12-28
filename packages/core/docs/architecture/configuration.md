@@ -65,7 +65,7 @@ another source would override them. The loader does not populate globals.
 
 ### Loading key declarations from a PHP file
 
-This feature is unreleased.
+This feature is available starting with Core `v0.1.0-alpha.8`.
 
 Applications may keep their environment key declarations in a dedicated
 PHP configuration file using `EnvironmentKeysLoader`.
