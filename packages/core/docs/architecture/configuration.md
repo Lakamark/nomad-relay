@@ -21,14 +21,89 @@ Core handles:
 - Locale normalization.
 - Configuration injection.
 
-The application is responsible for:
+The application chooses its configuration source. It may supply an array
+directly or call the optional Core loader at startup. Creating a container
+alone does not read files. Applications manage their own secrets.
 
-- Loading environment files.
-- Reading system environment variables.
-- Resolving configuration precedence.
-- Managing application-specific settings and secrets.
+## Loading environment files
 
-Core does not require a `.env` file or a particular environment loader.
+This feature is unreleased. Pass the project root containing the files.
+For example, in a bootstrap script at the project root:
+
+```php
+use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Configuration\EnvironmentKeys;
+use NomadRelay\Configuration\EnvironmentLoader;
+
+$keys = new EnvironmentKeys(
+    required: ['WEATHER_API_KEY'],
+    optional: ['WEATHER_REGION'],
+);
+
+$values = (new EnvironmentLoader($keys))->load(__DIR__);
+$config = ApplicationConfig::fromEnvironment($values);
+```
+
+The five built-in names are `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_TIMEZONE`
+and `APP_LOCALE`. They use application defaults when absent. Register extra
+keys as lists of uppercase names starting with a letter and containing only
+ASCII letters, digits and underscores. Duplicates within a list collapse.
+Redeclaring a built-in name or using a name in both lists is invalid.
+
+The loader reads optional `.env` and `.env.local` files independently.
+It ignores `.env.example`. Keep real credentials out of version control.
+From highest to lowest priority, the sources are:
+
+1. Registered process variables or an explicit array of strings.
+2. `.env.local`.
+3. `.env`.
+
+Passing `systemEnvironment: []` disables process discovery. Omitting that
+argument uses `getenv($name, true)` for registered names. Unknown system keys
+are ignored. Unknown assignments in either file are rejected even when
+another source would override them. The loader does not populate globals.
+
+### File format and interpolation
+
+Use UTF-8 without null bytes and write assignments without spaces around
+`=`. Each file can contain up to 131072 raw bytes (128 KiB), including
+comments and line endings. The loader checks size before encoding and syntax.
+
+```dotenv
+APP_LOCALE=fr_CA
+APP_NAME="Dashboard-${APP_LOCALE}"
+WEATHER_REGION=${REGION:-QC}
+```
+
+References use only earlier assignments in the same file. Replacing
+`APP_LOCALE` through another source does not recompute `APP_NAME`.
+Both `$NAME` and `${NAME}` expand once. Single quotes preserve literal
+text. Use `${NAME:-default}` for an absent or empty value. Nested
+expressions, first-assignment self-references and forward references fail.
+Reassignments can refer to the previous value of the same name.
+
+An absent reference without a fallback contributes an empty string.
+After precedence is applied, a required key must be present, nonblank
+and free of unresolved components, including indirect ones. For example,
+`WEATHER_API_KEY=prefix-${MISSING}` fails unless a higher-priority source
+supplies a complete value. An explicitly empty earlier assignment is
+defined. Optional and built-in keys retain the expanded text.
+
+Each assignment allows up to 256 interpolation markers and 65536 resolved
+bytes. All assignments in a file share a 1048576-byte resolved budget,
+including overwritten values.
+
+### Failures
+
+- `InvalidEnvironmentFileException` reports read, encoding, size, syntax,
+  reference order and expansion failures.
+- `InvalidEnvironmentKeyException` reports invalid registrations and
+  unknown file assignments.
+- `InvalidConfigurationException` reports missing, blank or incomplete
+  required settings.
+
+Pass only the settings a service needs to its constructor. Avoid logging
+the array returned by the loader.
 
 ## Default configuration
 
