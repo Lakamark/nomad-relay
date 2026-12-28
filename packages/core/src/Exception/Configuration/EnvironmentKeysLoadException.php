@@ -36,4 +36,15 @@ final class EnvironmentKeysLoadException extends RuntimeException
             'Environment configuration must reference an existing regular file.'
         );
     }
+
+    /**
+     * Create an exception when the environment configuration
+     * file cannot be opened for reading.
+     */
+    public static function unreadableFile(): self
+    {
+        return new self(
+            'Unable to read the environment configuration file.'
+        );
+    }
 }
