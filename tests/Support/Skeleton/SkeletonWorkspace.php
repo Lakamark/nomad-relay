@@ -108,4 +108,31 @@ final readonly class SkeletonWorkspace
             "<?php\n\nreturn " . var_export($modules, true) . ";\n",
         );
     }
+
+    /**
+     * Write optional environment files into the isolated workspace.
+     *
+     * A null value leaves the corresponding file untouched.
+     *
+     * @param string|null $default Default environment file contents.
+     * @param string|null $local Local environment file contents.
+     */
+    public function writeEnvironmentFiles(
+        ?string $default = null,
+        ?string $local = null,
+    ): void {
+        if ($default !== null) {
+            $this->files->dumpFile(
+                $this->directory . '/.env',
+                $default,
+            );
+        }
+
+        if ($local !== null) {
+            $this->files->dumpFile(
+                $this->directory . '/.env.local',
+                $local,
+            );
+        }
+    }
 }
