@@ -93,4 +93,49 @@ final class InvalidConfigurationException extends InvalidArgumentException
             . 'Use a locale such as en, fr, fr_CA or en-US.'
         );
     }
+
+    /**
+     * Create an exception for a required environment variable
+     * missing from all resolved configuration sources.
+     *
+     * @param string $name Validated environment variable name.
+     */
+    public static function missingRequiredEnvironmentVariable(
+        string $name,
+    ): self {
+        return new self(
+            sprintf(
+                'Required environment variable "%s" is missing.',
+                $name
+            )
+        );
+    }
+
+    /**
+     * Create an exception for a required environment variable
+     * containing an empty or whitespace-only value.
+     *
+     * The original variable value is intentionally excluded
+     * from the exception message.
+     *
+     * @param string $name Validated environment variable name.
+     */
+    public static function blankRequiredEnvironmentVariable(
+        string $name,
+    ): self {
+        return new self(
+            sprintf(
+                'Required environment variable "%s" must not be blank.',
+                $name
+            )
+        );
+    }
+
+    /**
+     * Identify a required setting without exposing the expression or its value.
+     */
+    public static function unresolvedRequiredReference(string $name): self
+    {
+        return new self(sprintf('Required environment variable "%s" contains an unresolved reference.', $name));
+    }
 }

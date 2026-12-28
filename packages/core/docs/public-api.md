@@ -57,10 +57,17 @@ The default container provides a shared configuration instance.
 Applications may supply their own validated instance through
 `ContainerFactory::create()`.
 
-Environment loading and application-specific configuration remain
-the responsibility of the host application.
+### Optional environment loading (unreleased)
 
-See [application configuration](architecture/configuration.md).
+The host application can call `Configuration\EnvironmentLoader::load()` with
+a project directory and an optional system array. Register additional keys
+with `Configuration\EnvironmentKeys`. Both names are relative to `NomadRelay`.
+
+The loader reports file and key failures with `InvalidEnvironmentFileException`
+and `InvalidEnvironmentKeyException` in `NomadRelay\Exception\Configuration`.
+The parser is internal. Applications should depend on the loader.
+
+See [loading environment files](architecture/configuration.md#loading-environment-files).
 
 ## Application diagnostics
 

@@ -6,6 +6,7 @@ namespace NomadRelay\Configuration;
 
 use DateTimeZone;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
+use SensitiveParameter;
 
 /**
  * Provides immutable application configuration.
@@ -19,10 +20,15 @@ final readonly class ApplicationConfig
      * Store the validated application settings.
      */
     private function __construct(
+        #[SensitiveParameter]
         public string $name,
+        #[SensitiveParameter]
         public Environment $environment,
+        #[SensitiveParameter]
         public bool $debug,
+        #[SensitiveParameter]
         public DateTimeZone $timezone,
+        #[SensitiveParameter]
         public string $locale,
     ) {
         self::validateDebugMode($environment, $debug);
@@ -38,7 +44,7 @@ final readonly class ApplicationConfig
      *
      * @throws InvalidConfigurationException If a configuration value is invalid.
      */
-    public static function fromEnvironment(array $environment): self
+    public static function fromEnvironment(#[SensitiveParameter] array $environment): self
     {
         return new self(
             name: self::parseName($environment['APP_NAME'] ?? 'NomadRelay'),
@@ -61,7 +67,7 @@ final readonly class ApplicationConfig
      *
      * @throws InvalidConfigurationException If the application name is blank.
      */
-    private static function parseName(string $value): string
+    private static function parseName(#[SensitiveParameter] string $value): string
     {
         $name = trim($value);
 
@@ -80,7 +86,7 @@ final readonly class ApplicationConfig
      *
      * @throws InvalidConfigurationException If the environment is unsupported.
      */
-    private static function parseEnvironment(string $value): Environment
+    private static function parseEnvironment(#[SensitiveParameter] string $value): Environment
     {
         $normalized = strtolower(trim($value));
 
@@ -101,6 +107,7 @@ final readonly class ApplicationConfig
      */
     private static function parseBoolean(
         string $variable,
+        #[SensitiveParameter]
         string $value,
     ): bool {
         return match (strtolower(trim($value))) {
@@ -116,7 +123,9 @@ final readonly class ApplicationConfig
      * @throws InvalidConfigurationException If production debug mode is enabled.
      */
     private static function validateDebugMode(
+        #[SensitiveParameter]
         Environment $environment,
+        #[SensitiveParameter]
         bool $debug,
     ): void {
         if ($environment === Environment::Production && $debug) {
@@ -132,7 +141,7 @@ final readonly class ApplicationConfig
      *
      * @throws InvalidConfigurationException If the timezone is unsupported.
      */
-    private static function parseTimezone(string $value): DateTimeZone
+    private static function parseTimezone(#[SensitiveParameter] string $value): DateTimeZone
     {
         $timezone = trim($value);
 
@@ -155,7 +164,7 @@ final readonly class ApplicationConfig
      *
      * @throws InvalidConfigurationException If the locale format is invalid.
      */
-    private static function parseLocale(string $value): string
+    private static function parseLocale(#[SensitiveParameter] string $value): string
     {
         $pattern = '/\A([a-zA-Z]{2})(?:[-_]([a-zA-Z]{2}))?\z/';
 

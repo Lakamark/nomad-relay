@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Load optional environment files with registered keys, isolated interpolation,
+  bounded reads and explicit exceptions through `EnvironmentLoader`.
+- Validate required settings after applying local and system overrides.
+
+### Security
+
+- Redact resolved environment values from PHP exception trace arguments
+  during application configuration validation.
+
 ## 0.1.0-alpha.6 - 2026-12-27
 
 ### Added
