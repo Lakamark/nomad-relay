@@ -13,6 +13,9 @@ use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * Verifies read-only access to the application module registry.
@@ -125,20 +128,47 @@ final class ModuleRegistryViewTest extends TestCase
     }
 
     /**
-     * Verifies that registry mutation operations are not publicly
-     * accessible through the view.
-     *
-     * @param string $method Registry mutation method.
+     * Verifies that the view does not expose its internal registry
+     * or other state through public properties.
      */
-    #[DataProvider('registryMutationMethodProvider')]
-    public function testDoesNotExposeRegistryMutationMethods(
-        string $method,
-    ): void {
-        $view = new ModuleRegistryView(new ModuleRegistry());
+    public function testDoesNotExposePublicProperties(): void
+    {
+        $reflection = new ReflectionClass(ModuleRegistryView::class);
 
-        $this->assertFalse(
-            is_callable([$view, $method]),
-            "The registry view must not expose the $method() method."
+        $this->assertSame(
+            [],
+            $reflection->getProperties(ReflectionProperty::IS_PUBLIC),
+            'The registry view must not expose public properties.'
+        );
+    }
+
+    /**
+     * Verifies that the public API remains limited to the constructor
+     * and supported module inspection operations.
+     */
+    public function testExposesOnlyReadOnlyOperations(): void
+    {
+        $reflection = new ReflectionClass(ModuleRegistryView::class);
+
+        $methods = $reflection->getMethods(ReflectionMethod::IS_PUBLIC);
+
+        $actual = array_map(
+            static fn (ReflectionMethod $method): string => $method->getName(),
+            $methods,
+        );
+
+        sort($actual);
+
+        $this->assertSame(
+            [
+                '__construct',
+                'definitions',
+                'enabledDefinitions',
+                'find',
+                'isEnabled',
+            ],
+            $actual,
+            'The registry view must only expose supported read-only operations.'
         );
     }
 
@@ -180,22 +210,5 @@ final class ModuleRegistryViewTest extends TestCase
         yield 'enabled module' => [true];
 
         yield 'disabled module' => [false];
-    }
-
-    /**
-     * Provides registry operations that modify module registration
-     * or activation state.
-     *
-     * @return iterable<string, array{string}>
-     */
-    public static function registryMutationMethodProvider(): iterable
-    {
-        yield 'register a module' => ['register'];
-
-        yield 'unregister a module' => ['unregister'];
-
-        yield 'enable a module' => ['enable'];
-
-        yield 'disable a module' => ['disable'];
     }
 }
