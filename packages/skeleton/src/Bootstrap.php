@@ -7,6 +7,9 @@ namespace App;
 use InvalidArgumentException;
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Application\ApplicationRuntime;
+use NomadRelay\Configuration\ApplicationConfig;
+use NomadRelay\Configuration\EnvironmentKeysLoader;
+use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
 use NomadRelay\Console\ConsoleFactory;
@@ -17,6 +20,7 @@ use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Routing\Diagnostic\RouteConflictDiagnostic;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
+use SensitiveParameter;
 use Symfony\Component\Console\Application;
 use UnexpectedValueException;
 
@@ -29,19 +33,39 @@ final readonly class Bootstrap
     /**
      * Initialize the application runtime shared by HTTP and console.
      *
+     * Environment settings are resolved before constructing the
+     * dependency injection container and booting application modules.
+     *
      * @param array<string, array{
      *     class: class-string,
      *     origin: ModuleOrigin,
      *     enabled: bool
      * }>|null $modules Optional module configuration override.
+     * @param string|null $projectDirectory Application root directory.
+     * @param array<string, string>|null $systemEnvironment Explicit system
+     *     environment values. An empty array disables process discovery.
      */
-    public function __construct(?array $modules = null)
-    {
-        $modules ??= require dirname(__DIR__) . '/config/modules.php';
+    public function __construct(
+        ?array $modules = null,
+        ?string $projectDirectory = null,
+        #[SensitiveParameter]
+        ?array $systemEnvironment = null,
+    ) {
+        $projectDirectory ??= dirname(__DIR__);
+
+        $modules ??= require $projectDirectory . '/config/modules.php';
 
         $this->modules = $this->createModuleRegistry($modules);
 
-        $container = new ContainerFactory()->create();
+        $config = $this->resolveApplicationConfig(
+            $projectDirectory,
+            $systemEnvironment
+        );
+
+        $container = new ContainerFactory()->create([
+            ApplicationConfig::class => $config,
+        ]);
+
         $factory = $container->get(ApplicationFactory::class);
 
         if (!$factory instanceof ApplicationFactory) {
@@ -129,5 +153,30 @@ final readonly class Bootstrap
             $definitions,
             $enabledModuleIds
         );
+    }
+
+    /**
+     * Resolve application settings from registered environment
+     * keys, optional environment files and system variables.
+     *
+     * @param string $projectDirectory Application root directory.
+     * @param array<string, string>|null $systemEnvironment Explicit system
+     *     environment values or null to discover process variables.
+     */
+    private function resolveApplicationConfig(
+        string $projectDirectory,
+        #[SensitiveParameter]
+        ?array $systemEnvironment,
+    ): ApplicationConfig {
+        $keys = new EnvironmentKeysLoader()->load(
+            $projectDirectory . '/config/environment.php'
+        );
+
+        $values = new EnvironmentLoader($keys)->load(
+            $projectDirectory,
+            $systemEnvironment
+        );
+
+        return ApplicationConfig::fromEnvironment($values);
     }
 }
