@@ -11,6 +11,7 @@ use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
+use NomadRelay\Exception\Bridge\ReservedServiceOverrideException;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use SensitiveParameter;
@@ -46,6 +47,8 @@ final readonly class ApplicationBootstrapper
      *     provide a valid application factory.
      * @throws InvalidModuleDefinitionException If a module configuration
      *      or definition is invalid.
+     * @throws ReservedServiceOverrideException If the application
+     *      provider attempts to override a reserved service.
      */
     public function createRuntime(
         string $projectDirectory,
@@ -68,6 +71,12 @@ final readonly class ApplicationBootstrapper
             $environment,
             new ModuleRegistryView($registry),
         ) ?? [];
+
+        if (array_key_exists(ApplicationConfig::class, $services)) {
+            throw ReservedServiceOverrideException::forService(
+                ApplicationConfig::class
+            );
+        }
 
         $container = new ContainerFactory()->create(
             [ApplicationConfig::class => $config] + $services

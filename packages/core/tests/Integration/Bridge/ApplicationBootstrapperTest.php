@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Integration\Bridge;
 
 use NomadRelay\Bridge\ApplicationBootstrapper;
+use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Configuration\EnvironmentKeys;
+use NomadRelay\Exception\Bridge\ReservedServiceOverrideException;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Tests\Fixtures\Bridge\ConflictingApplicationProvider;
 use NomadRelay\Tests\Fixtures\Bridge\WeatherApplicationProvider;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -258,6 +261,32 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that reserved application configuration definitions
+     * are rejected regardless of their supplied value.
+     *
+     * @param mixed $definition Conflicting service definition.
+     */
+    #[DataProvider('reservedConfigurationDefinitionProvider')]
+    public function testRejectsApplicationConfigurationOverride(
+        mixed $definition,
+    ): void {
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $this->expectException(ReservedServiceOverrideException::class);
+
+        $this->expectExceptionMessage(sprintf(
+            'Application providers cannot override the reserved service "%s".',
+            ApplicationConfig::class,
+        ));
+
+        $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+            provider: new ConflictingApplicationProvider($definition),
+        );
+    }
+
+    /**
      * Provides invalid environment values from each supported source.
      *
      * @return iterable<string, array{
@@ -339,6 +368,25 @@ final class ApplicationBootstrapperTest extends TestCase
                 'WEATHER_API_KEY' => 'demo-key',
             ],
             'Quebec',
+        ];
+    }
+
+    /**
+     * Provides conflicting definitions for the reserved
+     * application configuration service.
+     *
+     * @return iterable<string, array{mixed}>
+     */
+    public static function reservedConfigurationDefinitionProvider(): iterable
+    {
+        yield 'application configuration instance' => [
+            ApplicationConfig::fromEnvironment([
+                'APP_NAME' => 'OverriddenApplication',
+            ]),
+        ];
+
+        yield 'null service definition' => [
+            null,
         ];
     }
 }
