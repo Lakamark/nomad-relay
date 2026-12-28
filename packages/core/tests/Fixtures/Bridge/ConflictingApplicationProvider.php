@@ -15,7 +15,6 @@ use SensitiveParameter;
  */
 final readonly class ConflictingApplicationProvider implements ApplicationProviderInterface
 {
-
     /**
      * Creates a provider with a configurable conflicting definition.
      *
