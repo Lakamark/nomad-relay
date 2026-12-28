@@ -19,6 +19,93 @@ use PHPUnit\Framework\TestCase;
 final class ApplicationBootstrapEnvironmentTest extends TestCase
 {
     /**
+     * Verifies that two applications initialized within the same
+     * PHP process receive independent application configurations.
+     */
+    public function testApplicationRuntimesKeepIndependentConfigurations(): void
+    {
+        $home = new SkeletonWorkspace();
+        $office = new SkeletonWorkspace();
+
+        try {
+            $modules = [
+                'example.environment' => [
+                    'class' => EnvironmentProbeModule::class,
+                    'origin' => ModuleOrigin::Community,
+                    'enabled' => true,
+                ],
+            ];
+
+            $home->prepare();
+            $home->writeModuleConfiguration($modules);
+            $home->writeEnvironmentFiles(
+                default: <<<'ENV'
+            APP_NAME=NomadeHome
+            APP_ENV=development
+            APP_DEBUG=true
+            APP_LOCALE=fr-CA
+            ENV,
+            );
+
+            $office->prepare();
+            $office->writeModuleConfiguration($modules);
+            $office->writeEnvironmentFiles(
+                default: <<<'ENV'
+            APP_NAME=NomadeOffice
+            APP_ENV=production
+            APP_DEBUG=false
+            APP_LOCALE=en-GB
+            ENV,
+            );
+
+            $runner = new SkeletonProcessRunner($home);
+
+            $result = $runner->run(
+                script: dirname(__DIR__)
+                . '/Fixtures/Environment/ApplicationBootstrapRunner.php',
+                arguments: [
+                    $home->directory,
+                    $office->directory,
+                ],
+                environment: [],
+            );
+
+            $this->assertSame(
+                0,
+                $result['exitCode'],
+                $result['stderr'],
+            );
+
+            $this->assertSame('', $result['stderr']);
+
+            $this->assertJsonStringEqualsJsonString(
+                <<<'JSON'
+            {
+                "independent": true,
+                "home": {
+                    "name": "NomadeHome",
+                    "environment": "development",
+                    "debug": true,
+                    "locale": "fr_CA"
+                },
+                "office": {
+                    "name": "NomadeOffice",
+                    "environment": "production",
+                    "debug": false,
+                    "locale": "en_GB"
+                }
+            }
+            JSON,
+                $result['stdout'],
+                'Application runtimes must preserve independent configurations.'
+            );
+        } finally {
+            $home->remove();
+            $office->remove();
+        }
+    }
+
+    /**
      * Verifies that invalid application settings prevent
      * runtime construction regardless of their source.
      *
@@ -85,7 +172,6 @@ final class ApplicationBootstrapEnvironmentTest extends TestCase
 
         try {
             $workspace->prepare();
-            $workspace->prepareAutoloader();
             $workspace->writeEnvironmentFiles($default, $local);
 
             $workspace->writeModuleConfiguration([

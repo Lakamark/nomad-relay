@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
 use App\Bootstrap;
-use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Monorepo\Tests\Standalone\Skeleton\Fixtures\Modules\EnvironmentProbeModule;
@@ -102,62 +101,6 @@ final class BootstrapEnvironmentTest extends TestCase
         } finally {
             parent::tearDown();
         }
-    }
-
-    /**
-     * Ensure independent Bootstrap instances retain their own
-     * application configuration within the same PHP process.
-     *
-     * Both applications are constructed before either application
-     * is booted to detect configuration leaking between instances.
-     */
-    public function testBootstrapInstancesKeepIndependentConfigurations(): void
-    {
-        $home = new Bootstrap(
-            modules: self::PROBE_MODULES,
-            projectDirectory: $this->directory,
-            systemEnvironment: [
-                'APP_NAME' => 'NomadeHome',
-                'APP_ENV' => 'development',
-                'APP_DEBUG' => 'true',
-                'APP_LOCALE' => 'fr-CA',
-            ],
-        );
-
-        $office = new Bootstrap(
-            modules: self::PROBE_MODULES,
-            projectDirectory: $this->directory,
-            systemEnvironment: [
-                'APP_NAME' => 'NomadeOffice',
-                'APP_ENV' => 'production',
-                'APP_DEBUG' => 'false',
-                'APP_LOCALE' => 'en-GB',
-            ],
-        );
-
-        $home->runtime->application->boot();
-
-        $homeConfig = EnvironmentProbeModule::$loadedConfig;
-
-        $this->assertInstanceOf(ApplicationConfig::class, $homeConfig);
-
-        EnvironmentProbeModule::$loadedConfig = null;
-
-        $office->runtime->application->boot();
-
-        $officeConfig = EnvironmentProbeModule::$loadedConfig;
-
-        $this->assertInstanceOf(ApplicationConfig::class, $officeConfig);
-
-        $this->assertNotSame($homeConfig, $officeConfig);
-
-        $this->assertSame('NomadeHome', $homeConfig->name);
-        $this->assertSame('fr_CA', $homeConfig->locale);
-        $this->assertTrue($homeConfig->debug);
-
-        $this->assertSame('NomadeOffice', $officeConfig->name);
-        $this->assertSame('en_GB', $officeConfig->locale);
-        $this->assertFalse($officeConfig->debug);
     }
 
     /**
