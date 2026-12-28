@@ -9,6 +9,7 @@ use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Monorepo\Tests\Standalone\Skeleton\Fixtures\Modules\EnvironmentProbeModule;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,6 +22,7 @@ final class BootstrapEnvironmentTest extends TestCase
     private string $configurationDirectory;
     private string $configurationFile;
     private string $localEnvironment;
+    private string $defaultEnvironment;
 
     /**
      * Create an isolated application directory containing the
@@ -39,17 +41,22 @@ final class BootstrapEnvironmentTest extends TestCase
 
         $this->configurationDirectory = $this->directory . '/config';
         $this->configurationFile = $this->configurationDirectory . '/environment.php';
+
+        $this->defaultEnvironment = $this->directory . '/.env';
         $this->localEnvironment = $this->directory . '/.env.local';
 
-        $skeletonConfiguration = dirname(__DIR__, 4)
-            . '/packages/skeleton/config/environment.php';
+        $this->assertFileExists(
+            dirname(__DIR__, 4) . '/packages/skeleton/config/environment.php'
+        );
 
-        $this->assertFileExists($skeletonConfiguration);
         $this->assertTrue(mkdir($this->directory, 0700));
         $this->assertTrue(mkdir($this->configurationDirectory, 0700));
 
         $this->assertTrue(
-            copy($skeletonConfiguration, $this->configurationFile)
+            copy(
+                dirname(__DIR__, 4) . '/packages/skeleton/config/environment.php',
+                $this->configurationFile
+            )
         );
     }
 
@@ -60,6 +67,10 @@ final class BootstrapEnvironmentTest extends TestCase
     protected function tearDown(): void
     {
         try {
+            if (isset($this->defaultEnvironment) && is_file($this->defaultEnvironment)) {
+                unlink($this->defaultEnvironment);
+            }
+
             EnvironmentProbeModule::$loadedConfig = null;
 
             if (isset($this->localEnvironment) && is_file($this->localEnvironment)) {
@@ -109,17 +120,36 @@ final class BootstrapEnvironmentTest extends TestCase
     }
 
     /**
-     * Ensure a community module receives the application
-     * configuration resolved from the local environment file.
+     * Ensure environment sources are resolved according to Core
+     * precedence rules before configuration is injected into
+     * a community module.
+     *
+     * @param array<string, string> $systemEnvironment
      */
-    public function testInjectsResolvedConfigurationIntoCommunityModule(): void
-    {
-        $this->assertNotFalse(
-            file_put_contents(
-                $this->localEnvironment,
-                'APP_NAME=NomadeHome'
-            )
-        );
+    #[DataProvider('environmentSourcePrecedence')]
+    public function testInjectsConfigurationUsingEnvironmentSourcePrecedence(
+        ?string $defaultContents,
+        ?string $localContents,
+        array $systemEnvironment,
+        string $expectedName,
+    ): void {
+        if ($defaultContents !== null) {
+            $this->assertNotFalse(
+                file_put_contents(
+                    $this->defaultEnvironment,
+                    $defaultContents
+                )
+            );
+        }
+
+        if ($localContents !== null) {
+            $this->assertNotFalse(
+                file_put_contents(
+                    $this->localEnvironment,
+                    $localContents
+                )
+            );
+        }
 
         $bootstrap = new Bootstrap(
             modules: [
@@ -130,7 +160,7 @@ final class BootstrapEnvironmentTest extends TestCase
                 ],
             ],
             projectDirectory: $this->directory,
-            systemEnvironment: [],
+            systemEnvironment: $systemEnvironment,
         );
 
         $bootstrap->runtime->application->boot();
@@ -138,6 +168,65 @@ final class BootstrapEnvironmentTest extends TestCase
         $config = EnvironmentProbeModule::$loadedConfig;
 
         $this->assertInstanceOf(ApplicationConfig::class, $config);
-        $this->assertSame('NomadeHome', $config->name);
+        $this->assertSame($expectedName, $config->name);
+    }
+
+    /**
+     * Provides environment source combinations and the application
+     * name expected after resolving source precedence.
+     *
+     * A null file content indicates that the corresponding
+     * environment file must not be created.
+     *
+     * @return iterable<string, array{
+     *     ?string,
+     *     ?string,
+     *     array<string, string>,
+     *     string
+     * }>
+     */
+    public static function environmentSourcePrecedence(): iterable
+    {
+        yield 'Core defaults without environment files' => [
+            null,
+            null,
+            [],
+            'NomadRelay',
+        ];
+
+        yield 'default environment file only' => [
+            'APP_NAME=Default',
+            null,
+            [],
+            'Default',
+        ];
+
+        yield 'local environment file only' => [
+            null,
+            'APP_NAME=Local',
+            [],
+            'Local',
+        ];
+
+        yield 'local environment overrides default environment' => [
+            'APP_NAME=Default',
+            'APP_NAME=Local',
+            [],
+            'Local',
+        ];
+
+        yield 'system environment without environment files' => [
+            null,
+            null,
+            ['APP_NAME' => 'System'],
+            'System',
+        ];
+
+        yield 'system environment overrides both environment files' => [
+            'APP_NAME=Default',
+            'APP_NAME=Local',
+            ['APP_NAME' => 'System'],
+            'System',
+        ];
     }
 }
