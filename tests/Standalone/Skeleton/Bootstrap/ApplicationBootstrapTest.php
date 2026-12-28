@@ -6,6 +6,9 @@ namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
 use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
+use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -45,5 +48,58 @@ final class ApplicationBootstrapTest extends TestCase
         $this->assertTrue(
             $modules->isEnabled('nomadrelay.status')
         );
+    }
+
+    /**
+     * Verifies that the shared application bootstrap exposes
+     * the status endpoint according to its module activation state.
+     *
+     * @param bool $enabled Whether the status module is enabled.
+     * @param int $expectedStatus Expected HTTP response status code.
+     */
+    #[DataProvider('moduleActivationProvider')]
+    public function testStatusEndpointReflectsModuleActivationState(
+        bool $enabled,
+        int $expectedStatus,
+    ): void {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepare();
+            $workspace->configureStatusModule($enabled);
+
+            $runtime = require $workspace->directory . '/bootstrap/app.php';
+
+            $response = $runtime->application->handle(
+                new ServerRequest('GET', '/api/status'),
+            );
+
+            $this->assertSame(
+                $expectedStatus,
+                $response->getStatusCode(),
+                'The status endpoint must reflect the configured module activation state.'
+            );
+        } finally {
+            $workspace->remove();
+        }
+    }
+
+    /**
+     * Provides status module activation states and their
+     * corresponding HTTP response status codes.
+     *
+     * @return iterable<string, array{bool, int}>
+     */
+    public static function moduleActivationProvider(): iterable
+    {
+        yield 'enabled status module' => [
+            true,
+            200,
+        ];
+
+        yield 'disabled status module' => [
+            false,
+            404,
+        ];
     }
 }
