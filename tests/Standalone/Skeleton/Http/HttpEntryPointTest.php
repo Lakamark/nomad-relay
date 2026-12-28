@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Http;
 
+use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Verifies the distributed Skeleton HTTP entry point
@@ -14,44 +14,25 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class HttpEntryPointTest extends TestCase
 {
-    private Filesystem $files;
-    private string $directory;
-    private string $skeleton;
+    private SkeletonWorkspace $workspace;
 
     /**
-     * Prepare an isolated copy of the application entry points.
+     * Prepare the shared bootstrap and HTTP entry point
+     * in an isolated application workspace.
      */
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->files = new Filesystem();
+        $this->workspace = new SkeletonWorkspace();
 
-        $this->directory = sys_get_temp_dir()
-            . '/nomadrelay-http-'
-            . bin2hex(random_bytes(8));
+        $this->workspace->prepare();
 
-        $this->skeleton = dirname(__DIR__, 4)
-            . '/packages/skeleton';
+        $this->workspace->copy('public/index.php');
 
-        $this->files->copy(
-            $this->skeleton . '/public/index.php',
-            $this->directory . '/public/index.php',
-        );
-
-        $this->files->copy(
-            $this->skeleton . '/bootstrap/app.php',
-            $this->directory . '/bootstrap/app.php',
-        );
-
-        $this->files->copy(
-            $this->skeleton . '/config/environment.php',
-            $this->directory . '/config/environment.php',
-        );
-
-        $this->files->copy(
+        $this->workspace->copyFixture(
             dirname(__DIR__) . '/Fixtures/Http/Autoload.php',
-            $this->directory . '/vendor/autoload.php',
+            'vendor/autoload.php',
         );
     }
 
@@ -60,7 +41,7 @@ final class HttpEntryPointTest extends TestCase
      */
     protected function tearDown(): void
     {
-        $this->files->remove($this->directory);
+        $this->workspace->remove();
 
         parent::tearDown();
     }
@@ -74,14 +55,7 @@ final class HttpEntryPointTest extends TestCase
         bool $enabled,
         string $expectedResponse,
     ): void {
-        $modules = require $this->skeleton . '/config/modules.php';
-
-        $modules['nomadrelay.status']['enabled'] = $enabled;
-
-        $this->files->dumpFile(
-            $this->directory . '/config/modules.php',
-            "<?php\n\nreturn " . var_export($modules, true) . ";\n",
-        );
+        $this->workspace->configureStatusModule($enabled);
 
         $process = proc_open(
             [
@@ -89,15 +63,15 @@ final class HttpEntryPointTest extends TestCase
                 '-d',
                 'auto_prepend_file=',
                 dirname(__DIR__) . '/Fixtures/Http/EntryPointRunner.php',
-                $this->directory,
-                $this->skeleton,
+                $this->workspace->directory,
+                $this->workspace->skeleton,
             ],
             [
                 1 => ['pipe', 'w'],
-                2 => ['file', $this->directory . '/stderr.log', 'w'],
+                2 => ['file', $this->workspace->directory . '/stderr.log', 'w'],
             ],
             $pipes,
-            $this->directory,
+            $this->workspace->directory,
         );
 
         $this->assertIsResource($process);
@@ -109,7 +83,7 @@ final class HttpEntryPointTest extends TestCase
         $exitCode = proc_close($process);
 
         $errors = file_get_contents(
-            $this->directory . '/stderr.log'
+            $this->workspace->directory . '/stderr.log'
         );
 
         $this->assertSame(0, $exitCode, (string) $errors);
