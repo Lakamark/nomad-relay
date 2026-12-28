@@ -25,13 +25,10 @@ final readonly class ModuleRegistryFactory
      * Disabled modules remain registered and available
      * for inspection.
      *
-     * @param array<string, array{
-     *     class: class-string,
-     *     origin: ModuleOrigin,
-     *     enabled: bool
-     * }> $configuration Application module configuration.
+     * @param array<array-key, mixed> $configuration Application module configuration.
      *
-     * @throws InvalidModuleDefinitionException If a module definition is invalid.
+     * @throws InvalidModuleDefinitionException If the configuration
+     *     structure or a module definition is invalid.
      * @throws ReflectionException If a module class cannot be reflected.
      */
     public function create(array $configuration): ModuleRegistry
@@ -40,6 +37,26 @@ final readonly class ModuleRegistryFactory
         $enabledModuleIds = [];
 
         foreach ($configuration as $id => $module) {
+            if (!is_string($id)) {
+                throw InvalidModuleDefinitionException::invalidIdentifierType();
+            }
+
+            if (!is_array($module)) {
+                throw InvalidModuleDefinitionException::invalidConfiguration($id);
+            }
+
+            if (!is_string($module['class'] ?? null)) {
+                throw InvalidModuleDefinitionException::invalidClassName($id);
+            }
+
+            if (!(($module['origin'] ?? null) instanceof ModuleOrigin)) {
+                throw InvalidModuleDefinitionException::invalidOrigin($id);
+            }
+
+            if (!is_bool($module['enabled'] ?? null)) {
+                throw InvalidModuleDefinitionException::invalidEnabledFlag($id);
+            }
+
             $definitions[] = new ModuleDefinition(
                 id: $id,
                 moduleClass: $module['class'],
