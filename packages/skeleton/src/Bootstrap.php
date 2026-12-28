@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Providers\ApplicationServiceProvider;
 use InvalidArgumentException;
 use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Application\ApplicationRuntime;
@@ -33,8 +34,8 @@ final readonly class Bootstrap
     /**
      * Initialize the application runtime shared by HTTP and console.
      *
-     * Environment settings are resolved before constructing the
-     * dependency injection container and booting application modules.
+     * Environment settings and application service definitions are
+     * resolved before constructing the dependency injection container.
      *
      * @param array<string, array{
      *     class: class-string,
@@ -43,13 +44,16 @@ final readonly class Bootstrap
      * }>|null $modules Optional module configuration override.
      * @param string|null $projectDirectory Application root directory.
      * @param array<string, string>|null $systemEnvironment Explicit system
-     *     environment values. An empty array disables process discovery.
+     *     environment values or null to discover process variables.
+     * @param (callable(array<string, string>, ModuleRegistry): array<string, mixed>)|null $serviceProvider
+     *     Optional application service provider override.
      */
     public function __construct(
         ?array $modules = null,
         ?string $projectDirectory = null,
         #[SensitiveParameter]
         ?array $systemEnvironment = null,
+        ?callable $serviceProvider = null,
     ) {
         $projectDirectory ??= dirname(__DIR__);
 
@@ -57,14 +61,21 @@ final readonly class Bootstrap
 
         $this->modules = $this->createModuleRegistry($modules);
 
-        $config = $this->resolveApplicationConfig(
+        $environment = $this->resolveEnvironment(
             $projectDirectory,
             $systemEnvironment
         );
 
-        $container = new ContainerFactory()->create([
-            ApplicationConfig::class => $config,
-        ]);
+        $config = ApplicationConfig::fromEnvironment($environment);
+
+        $services = $this->loadProvider(
+            $environment,
+            $serviceProvider
+        );
+
+        $container = new ContainerFactory()->create(
+            [ApplicationConfig::class => $config] + $services
+        );
 
         $factory = $container->get(ApplicationFactory::class);
 
@@ -156,27 +167,50 @@ final readonly class Bootstrap
     }
 
     /**
-     * Resolve application settings from registered environment
-     * keys, optional environment files and system variables.
+     * Resolve registered environment values from optional
+     * environment files and system variables.
      *
      * @param string $projectDirectory Application root directory.
      * @param array<string, string>|null $systemEnvironment Explicit system
      *     environment values or null to discover process variables.
+     *
+     * @return array<string, string> Resolved environment values.
      */
-    private function resolveApplicationConfig(
+    private function resolveEnvironment(
         string $projectDirectory,
         #[SensitiveParameter]
         ?array $systemEnvironment,
-    ): ApplicationConfig {
+    ): array {
         $keys = new EnvironmentKeysLoader()->load(
             $projectDirectory . '/config/environment.php'
         );
 
-        $values = new EnvironmentLoader($keys)->load(
+        return new EnvironmentLoader($keys)->load(
             $projectDirectory,
             $systemEnvironment
         );
+    }
 
-        return ApplicationConfig::fromEnvironment($values);
+    /**
+     * Load application-specific service definitions using the
+     * resolved environment and registered application modules.
+     *
+     * @param array<string, string> $environment Resolved environment values.
+     * @param (callable(array<string, string>, ModuleRegistry): array<string, mixed>)|null $serviceProvider
+     *     Optional application service provider override.
+     *
+     * @return array<string, mixed> Application service definitions.
+     */
+    private function loadProvider(
+        #[SensitiveParameter]
+        array $environment,
+        ?callable $serviceProvider,
+    ): array {
+        $serviceProvider ??= [
+            new ApplicationServiceProvider(),
+            'register',
+        ];
+
+        return $serviceProvider($environment, $this->modules);
     }
 }

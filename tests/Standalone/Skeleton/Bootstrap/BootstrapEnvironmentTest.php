@@ -8,6 +8,7 @@ use App\Bootstrap;
 use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Modules\ModuleRegistry;
 use NomadRelay\Monorepo\Tests\Standalone\Skeleton\Fixtures\Modules\EnvironmentProbeModule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -185,6 +186,48 @@ final class BootstrapEnvironmentTest extends TestCase
         $this->assertSame('NomadeOffice', $officeConfig->name);
         $this->assertSame('en_GB', $officeConfig->locale);
         $this->assertFalse($officeConfig->debug);
+    }
+
+    /**
+     * Ensure the application service provider receives resolved
+     * environment values and the active module registry exactly
+     * once during application initialization.
+     */
+    public function testRegistersApplicationServicesDuringBootstrap(): void
+    {
+        $this->assertNotFalse(
+            file_put_contents(
+                $this->localEnvironment,
+                'APP_NAME=NomadeHome'
+            )
+        );
+
+        $calls = 0;
+        $receivedName = null;
+        $moduleEnabled = null;
+
+        $provider = static function (
+            array $environment,
+            ModuleRegistry $modules,
+        ) use (&$calls, &$receivedName, &$moduleEnabled): array {
+            $calls++;
+
+            $receivedName = $environment['APP_NAME'] ?? null;
+            $moduleEnabled = $modules->isEnabled('example.environment');
+
+            return [];
+        };
+
+        new Bootstrap(
+            modules: self::PROBE_MODULES,
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+            serviceProvider: $provider,
+        );
+
+        $this->assertSame(1, $calls);
+        $this->assertSame('NomadeHome', $receivedName);
+        $this->assertTrue($moduleEnabled);
     }
 
     /**
