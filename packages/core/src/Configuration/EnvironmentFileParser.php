@@ -44,6 +44,15 @@ final readonly class EnvironmentFileParser
         #[SensitiveParameter]
         string $path,
     ): array {
+        // Check raw bytes before the parser can trim or replace them.
+        if (str_contains($contents, "\0")) {
+            throw InvalidEnvironmentFileException::nullByte($path);
+        }
+
+        if (preg_match('//u', $contents) !== 1) {
+            throw InvalidEnvironmentFileException::invalidUtf8($path);
+        }
+
         $entries = [];
         $declared = [];
         $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $contents));

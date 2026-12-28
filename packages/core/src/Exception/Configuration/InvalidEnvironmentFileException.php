@@ -91,4 +91,24 @@ final class InvalidEnvironmentFileException extends RuntimeException
     ): self {
         return new self(sprintf('Expansion limit exceeded in environment file "%s".', basename($path)));
     }
+
+    /**
+     * Report a null byte without disclosing the original input.
+     */
+    public static function nullByte(
+        #[SensitiveParameter]
+        string $path,
+    ): self {
+        return new self(sprintf('Environment file "%s" contains a null byte.', basename($path)));
+    }
+
+    /**
+     * Report an invalid UTF-8 sequence before parsing changes its bytes.
+     */
+    public static function invalidUtf8(
+        #[SensitiveParameter]
+        string $path,
+    ): self {
+        return new self(sprintf('Environment file "%s" contains invalid UTF-8.', basename($path)));
+    }
 }
