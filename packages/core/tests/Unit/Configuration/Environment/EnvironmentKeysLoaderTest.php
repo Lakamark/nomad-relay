@@ -74,6 +74,42 @@ final class EnvironmentKeysLoaderTest extends TestCase
     }
 
     /**
+     * Ensure paths that do not reference an existing regular
+     * file are rejected with an explicit loading exception.
+     */
+    #[DataProvider('invalidConfigurationPaths')]
+    public function testRejectsInvalidConfigurationPath(
+        string $relativePath,
+    ): void {
+        $configurationFile = self::FIXTURES_DIRECTORY . $relativePath;
+
+        $loader = new EnvironmentKeysLoader();
+
+        $this->expectException(EnvironmentKeysLoadException::class);
+        $this->expectExceptionMessageIs(
+            'Environment configuration must reference an existing regular file.'
+        );
+
+        $loader->load($configurationFile);
+    }
+
+    /**
+     * Provides paths that do not reference existing regular files.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidConfigurationPaths(): iterable
+    {
+        yield 'non-existent configuration file' => [
+            'does-not-exist.php',
+        ];
+
+        yield 'directory instead of a configuration file' => [
+            'Invalid',
+        ];
+    }
+
+    /**
      * Provides PHP configuration files returning values that
      * do not satisfy the environment keys contract.
      *

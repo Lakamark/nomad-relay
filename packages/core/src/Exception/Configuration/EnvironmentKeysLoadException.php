@@ -25,4 +25,15 @@ final class EnvironmentKeysLoadException extends RuntimeException
             'Environment configuration must return an EnvironmentKeys instance.'
         );
     }
+
+    /**
+     * Create an exception when the configuration path does not
+     * reference an existing regular file.
+     */
+    public static function invalidFilePath(): self
+    {
+        return new self(
+            'Environment configuration must reference an existing regular file.'
+        );
+    }
 }

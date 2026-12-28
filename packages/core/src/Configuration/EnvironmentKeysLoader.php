@@ -26,11 +26,16 @@ final readonly class EnvironmentKeysLoader
      *
      * @return EnvironmentKeys The declared environment keys.
      *
-     * @throws EnvironmentKeysLoadException If the configuration file
+     * @throws EnvironmentKeysLoadException If the configuration path
+     *     does not reference an existing regular file or the file
      *     does not return an EnvironmentKeys instance.
      */
     public function load(string $configurationFile): EnvironmentKeys
     {
+        if (!is_file($configurationFile)) {
+            throw EnvironmentKeysLoadException::invalidFilePath();
+        }
+
         $keys = require $configurationFile;
 
         if (!$keys instanceof EnvironmentKeys) {
