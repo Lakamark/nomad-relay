@@ -27,7 +27,7 @@ alone does not read files. Applications manage their own secrets.
 
 ## Loading environment files
 
-This feature is unreleased. Pass the project root containing the files.
+This feature is available starting with Core `v0.1.0-alpha.7`. Pass the project root containing the files.
 For example, in a bootstrap script at the project root:
 
 ```php
