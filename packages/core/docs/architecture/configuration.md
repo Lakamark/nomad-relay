@@ -134,6 +134,12 @@ existing regular file that can be opened for reading.
 
 #### Configuration execution
 
+The loader resolves the configuration file to its canonical local
+filesystem path before execution. This prevents PHP's `include_path`
+from redirecting relative configuration paths to another file.
+
+Configuration files must resolve to a local filesystem path.
+
 The configuration file is executed on each call to
 `EnvironmentKeysLoader::load()`.
 

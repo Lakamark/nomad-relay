@@ -38,8 +38,14 @@ final readonly class EnvironmentKeysLoader
 
         $this->assertReadableFile($configurationFile);
 
-        // Execute the configuration without exposing loader-local variables.
-        $keys = self::executeConfigurationFile($configurationFile);
+        $resolvedPath = realpath($configurationFile);
+
+        if ($resolvedPath === false) {
+            throw EnvironmentKeysLoadException::invalidFilePath();
+        }
+
+        // Prevent PHP include_path from redirecting configuration loading.
+        $keys = self::executeConfigurationFile($resolvedPath);
 
         if (!$keys instanceof EnvironmentKeys) {
             throw EnvironmentKeysLoadException::invalidReturnType();

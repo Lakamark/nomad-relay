@@ -26,6 +26,59 @@ final class EnvironmentKeysLoaderTest extends TestCase
         __DIR__ . '/../../../Fixtures/Configuration/EnvironmentKeys/';
 
     /**
+     * Ensure relative configuration paths resolve to the file
+     * verified in the current working directory, even when the
+     * PHP include path contains a file with the same name.
+     */
+    public function testRelativeConfigurationPathIgnoresIncludePath(): void
+    {
+        $applicationDirectory = realpath(
+            self::FIXTURES_DIRECTORY . 'Paths/Application'
+        );
+
+        $includeDirectory = realpath(
+            self::FIXTURES_DIRECTORY . 'Paths/IncludePath'
+        );
+
+        $this->assertNotFalse($applicationDirectory);
+        $this->assertNotFalse($includeDirectory);
+
+        $this->assertFileExists(
+            $applicationDirectory . '/environment.php'
+        );
+
+        $this->assertFileExists(
+            $includeDirectory . '/environment.php'
+        );
+
+        $originalDirectory = getcwd();
+        $originalIncludePath = get_include_path();
+
+        $this->assertNotFalse($originalDirectory);
+
+        try {
+            $this->assertTrue(chdir($applicationDirectory));
+
+            $this->assertNotFalse(
+                set_include_path($includeDirectory)
+            );
+
+            $loader = new EnvironmentKeysLoader();
+
+            $keys = $loader->load('environment.php');
+
+            $this->assertSame(
+                ['EXPECTED_KEY'],
+                $keys->required(),
+                'The loader must execute the verified configuration file.'
+            );
+        } finally {
+            set_include_path($originalIncludePath);
+            chdir($originalDirectory);
+        }
+    }
+
+    /**
      * Ensure valid PHP configuration files return the expected
      * application-specific environment key declarations.
      *

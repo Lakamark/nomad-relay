@@ -12,6 +12,8 @@
   while preserving application error handler registration.
 - Document PHP environment key declarations and their integration with
   `EnvironmentLoader` and `ApplicationConfig`.
+- Resolve PHP configuration paths before execution to prevent
+  unintended file selection through PHP's `include_path`.
 
 ### Tests
 
