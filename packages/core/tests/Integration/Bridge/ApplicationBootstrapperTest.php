@@ -7,6 +7,8 @@ namespace NomadRelay\Tests\Integration\Bridge;
 use NomadRelay\Bridge\ApplicationBootstrapper;
 use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Configuration\EnvironmentKeys;
+use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
+use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Exception\Bridge\ReservedServiceOverrideException;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
@@ -14,8 +16,11 @@ use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Tests\Fixtures\Bridge\ConflictingApplicationProvider;
 use NomadRelay\Tests\Fixtures\Bridge\WeatherApplicationProvider;
 use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
+use NomadRelay\Tests\Fixtures\Modules\TestModule;
+use NomadRelay\Tests\Support\ConsoleTools;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -224,6 +229,73 @@ final class ApplicationBootstrapperTest extends TestCase
             $second->router->handle(
                 Request::create('/api/status', 'GET')
             )->getContent()
+        );
+    }
+
+    /**
+     * Verifies that HTTP routing and the module listing command
+     * reflect the same application module configuration.
+     */
+    public function testSharesModuleConfigurationBetweenHttpAndConsole(): void
+    {
+        $modules = [
+            'community.weather' => [
+                'class' => AttributedHttpModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => true,
+            ],
+            'community.clock' => [
+                'class' => TestModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => false,
+            ],
+        ];
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $runtime = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+            modules: $modules,
+        );
+
+        $this->assertNotNull($runtime->modules);
+
+        $this->assertSame(
+            ['test.status'],
+            array_column($runtime->router->routes(), 'name'),
+        );
+
+        $console = new ConsoleFactory()->create(
+            name: 'NomadRelay',
+            version: 'dev',
+            commands: [
+                new ModuleListCommand($runtime->modules),
+            ],
+        );
+
+        $tester = new ConsoleTools()->createApplicationTester($console);
+
+        $statusCode = $tester->run(
+            ['command' => 'module:list'],
+            [
+                'interactive' => false,
+                'decorated' => false,
+            ],
+        );
+
+        $this->assertSame(Command::SUCCESS, $statusCode);
+
+        $output = $tester->getDisplay(true);
+
+        $this->assertMatchesRegularExpression(
+            '/community\.weather\s+community\s+enabled/',
+            $output,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/community\.clock\s+community\s+disabled/',
+            $output,
         );
     }
 
