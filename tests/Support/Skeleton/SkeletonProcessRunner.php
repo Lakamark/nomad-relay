@@ -25,6 +25,8 @@ final readonly class SkeletonProcessRunner
      *
      * @param string $script Absolute path to the PHP entry point.
      * @param list<string> $arguments Additional command-line arguments.
+     * @param array<string, string>|null $environment Explicit child process
+     *      environment variables or null to inherit the parent environment.
      *
      * @return array{
      *     exitCode: int,
@@ -38,11 +40,22 @@ final readonly class SkeletonProcessRunner
     public function run(
         string $script,
         array $arguments = [],
+        ?array $environment = null,
     ): array {
         $directory = $this->workspace->directory;
 
         $stdout = $directory . '/stdout.log';
         $stderr = $directory . '/stderr.log';
+
+        // Preserve the Windows system root required by PHP extensions
+        // when executing a child process with an isolated environment.
+        if ($environment !== null && PHP_OS_FAMILY === 'Windows') {
+            $systemRoot = getenv('SystemRoot');
+
+            if ($systemRoot !== false) {
+                $environment += ['SystemRoot' => $systemRoot];
+            }
+        }
 
         $process = proc_open(
             [
@@ -58,6 +71,7 @@ final readonly class SkeletonProcessRunner
             ],
             $pipes,
             $directory,
+            $environment,
         );
 
         if (!is_resource($process)) {
