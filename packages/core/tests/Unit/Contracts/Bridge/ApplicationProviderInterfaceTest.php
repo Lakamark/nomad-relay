@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Tests\Unit\Contracts\Bridge;
 
 use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
-use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Bridge\ModuleRegistryView;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use SensitiveParameter;
@@ -17,7 +17,8 @@ final class ApplicationProviderInterfaceTest extends TestCase
 {
     /**
      * Verifies that application providers receive resolved environment
-     * values and the module registry to register service definitions.
+     * values and a read-only view of the application module registry
+     * to register service definitions.
      */
     public function testDefinesApplicationServiceRegistrationContract(): void
     {
@@ -52,8 +53,9 @@ final class ApplicationProviderInterfaceTest extends TestCase
         $this->assertSame('modules', $parameters[1]->getName());
 
         $this->assertSame(
-            ModuleRegistry::class,
-            (string) $parameters[1]->getType()
+            ModuleRegistryView::class,
+            (string) $parameters[1]->getType(),
+            'Application providers must receive a read-only module registry view.'
         );
 
         $this->assertSame('array', (string) $method->getReturnType());

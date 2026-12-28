@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace NomadRelay\Contracts\Bridge;
 
-use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Bridge\ModuleRegistryView;
 use SensitiveParameter;
 
 /**
@@ -20,20 +20,20 @@ interface ApplicationProviderInterface
      * Returns application-specific service definitions using
      * resolved environment values and registered modules.
      *
-     * Providers may inspect the module registry to determine
-     * which services are required by enabled modules.
+     * Providers may inspect module definitions and activation
+     * states through a read-only view of the module registry.
      *
      * Implementations should return an empty array when no
      * additional service definitions are required.
      *
      * @param array<string, string> $environment Resolved environment values.
-     * @param ModuleRegistry $modules Registered application modules.
+     * @param ModuleRegistryView $modules Read-only application module registry view.
      *
      * @return array<string, mixed> Additional service definitions.
      */
     public function register(
         #[SensitiveParameter]
         array $environment,
-        ModuleRegistry $modules,
+        ModuleRegistryView $modules,
     ): array;
 }
