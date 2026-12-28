@@ -7,6 +7,7 @@ namespace NomadRelay\Tests\Unit\Bridge;
 use NomadRelay\Bridge\ModuleRegistryFactory;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Tests\Fixtures\Modules\AnotherTestModule;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -73,6 +74,39 @@ final class ModuleRegistryFactoryTest extends TestCase
         $this->expectExceptionMessageIs($expectedMessage);
 
         $factory->create($configuration);
+    }
+
+    /**
+     * Verifies that registry construction preserves declaration order
+     * and the activation state of configured modules.
+     *
+     * @param array<string, array{
+     *     class: class-string,
+     *     origin: ModuleOrigin,
+     *     enabled: bool
+     * }> $configuration Application module configuration.
+     * @param list<string> $expectedRegistered Expected registered module identifiers.
+     * @param list<string> $expectedEnabled Expected enabled module identifiers.
+     */
+    #[DataProvider('moduleRegistryConfigurationProvider')]
+    public function testPreservesModuleOrderAndActivationState(
+        array $configuration,
+        array $expectedRegistered,
+        array $expectedEnabled,
+    ): void {
+        $factory = new ModuleRegistryFactory();
+
+        $registry = $factory->create($configuration);
+
+        $this->assertSame(
+            $expectedRegistered,
+            array_column($registry->definitions(), 'id')
+        );
+
+        $this->assertSame(
+            $expectedEnabled,
+            array_column($registry->enabledDefinitions(), 'id')
+        );
     }
 
     /**
@@ -196,6 +230,77 @@ final class ModuleRegistryFactoryTest extends TestCase
         yield 'null enabled flag' => [
             [$id => array_replace($valid, ['enabled' => null])],
             "Module $id requires a boolean enabled flag.",
+        ];
+    }
+
+    /**
+     * Provides module configurations with different declaration
+     * orders and activation states.
+     *
+     * @return iterable<string, array{
+     *     array<string, array{
+     *         class: class-string,
+     *         origin: ModuleOrigin,
+     *         enabled: bool
+     *     }>,
+     *     list<string>,
+     *     list<string>
+     * }>
+     */
+    public static function moduleRegistryConfigurationProvider(): iterable
+    {
+        $weather = [
+            'class' => TestModule::class,
+            'origin' => ModuleOrigin::Community,
+            'enabled' => true,
+        ];
+
+        $clock = [
+            'class' => AnotherTestModule::class,
+            'origin' => ModuleOrigin::Community,
+            'enabled' => true,
+        ];
+
+        yield 'empty module configuration' => [
+            [],
+            [],
+            [],
+        ];
+
+        yield 'all modules enabled in declaration order' => [
+            [
+                'lakamark.weather' => $weather,
+                'lakamark.clock' => $clock,
+            ],
+            ['lakamark.weather', 'lakamark.clock'],
+            ['lakamark.weather', 'lakamark.clock'],
+        ];
+
+        yield 'reversed declaration order' => [
+            [
+                'lakamark.clock' => $clock,
+                'lakamark.weather' => $weather,
+            ],
+            ['lakamark.clock', 'lakamark.weather'],
+            ['lakamark.clock', 'lakamark.weather'],
+        ];
+
+        yield 'disabled module before enabled module' => [
+            [
+                'lakamark.weather' => array_replace($weather, ['enabled' => false]),
+                'lakamark.clock' => $clock,
+            ],
+            ['lakamark.weather', 'lakamark.clock'],
+            ['lakamark.clock'],
+        ];
+
+        yield 'all modules disabled' => [
+            [
+                'lakamark.weather' => array_replace($weather, ['enabled' => false]),
+                'lakamark.clock' => array_replace($clock, ['enabled' => false]),
+            ],
+            ['lakamark.weather', 'lakamark.clock'],
+            [],
         ];
     }
 }
