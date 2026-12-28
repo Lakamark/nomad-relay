@@ -8,6 +8,7 @@ use NomadRelay\Bridge\ModuleRegistryView;
 use NomadRelay\Modules\ModuleDefinition;
 use NomadRelay\Modules\ModuleOrigin;
 use NomadRelay\Modules\ModuleRegistry;
+use NomadRelay\Tests\Fixtures\Modules\AnotherTestModule;
 use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -48,6 +49,82 @@ final class ModuleRegistryViewTest extends TestCase
     }
 
     /**
+     * Verifies that an unknown module identifier returns null.
+     */
+    public function testReturnsNullForUnknownModule(): void
+    {
+        $view = new ModuleRegistryView(new ModuleRegistry());
+
+        $this->assertNull($view->find('lakamark.unknown'));
+    }
+
+    /**
+     * Verifies that an empty registry exposes no module definitions.
+     */
+    public function testReturnsEmptyDefinitionListsForEmptyRegistry(): void
+    {
+        $view = new ModuleRegistryView(new ModuleRegistry());
+
+        $this->assertSame([], $view->definitions());
+        $this->assertSame([], $view->enabledDefinitions());
+    }
+
+    /**
+     * Verifies that the view preserves registration order and reflects
+     * activation changes made through the original registry.
+     */
+    public function testReflectsRegisteredAndEnabledDefinitions(): void
+    {
+        $weather = new ModuleDefinition(
+            id: 'lakamark.weather',
+            moduleClass: TestModule::class,
+            origin: ModuleOrigin::Community,
+        );
+
+        $clock = new ModuleDefinition(
+            id: 'lakamark.clock',
+            moduleClass: AnotherTestModule::class,
+            origin: ModuleOrigin::Community,
+        );
+
+        $registry = ModuleRegistry::fromDefinitions(
+            [$weather, $clock],
+            [$clock->id],
+        );
+
+        $view = new ModuleRegistryView($registry);
+
+        $this->assertSame(
+            [$weather, $clock],
+            $view->definitions()
+        );
+
+        $this->assertSame(
+            [$clock],
+            $view->enabledDefinitions()
+        );
+
+        $registry->enable($weather->id);
+
+        $this->assertSame(
+            [$weather, $clock],
+            $view->enabledDefinitions()
+        );
+
+        $registry->disable($clock->id);
+
+        $this->assertSame(
+            [$weather],
+            $view->enabledDefinitions()
+        );
+
+        $this->assertSame(
+            [$weather, $clock],
+            $view->definitions()
+        );
+    }
+
+    /**
      * Verifies that registry mutation operations are not publicly
      * accessible through the view.
      *
@@ -63,6 +140,46 @@ final class ModuleRegistryViewTest extends TestCase
             is_callable([$view, $method]),
             "The registry view must not expose the $method() method."
         );
+    }
+
+    /**
+     * Verifies that registered module definitions remain accessible
+     * regardless of their activation state.
+     *
+     * @param bool $enabled Initial module activation state.
+     */
+    #[DataProvider('moduleActivationStateProvider')]
+    public function testFindsRegisteredModule(bool $enabled): void
+    {
+        $definition = new ModuleDefinition(
+            id: 'lakamark.weather',
+            moduleClass: TestModule::class,
+            origin: ModuleOrigin::Community,
+        );
+
+        $registry = ModuleRegistry::fromDefinitions(
+            [$definition],
+            $enabled ? [$definition->id] : [],
+        );
+
+        $view = new ModuleRegistryView($registry);
+
+        $this->assertSame(
+            $definition,
+            $view->find($definition->id)
+        );
+    }
+
+    /**
+     * Provides the supported module activation states.
+     *
+     * @return iterable<string, array{bool}>
+     */
+    public static function moduleActivationStateProvider(): iterable
+    {
+        yield 'enabled module' => [true];
+
+        yield 'disabled module' => [false];
     }
 
     /**
