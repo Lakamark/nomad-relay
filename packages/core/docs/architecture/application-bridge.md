@@ -1,6 +1,6 @@
 # Application bridge
 
-This feature is unreleased.
+This feature is available starting with Core `v0.1.0-alpha.9`.
 
 The application bridge provides an optional way to assemble
 a NomadRelay application using environment settings, module
