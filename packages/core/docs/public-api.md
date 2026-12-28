@@ -9,7 +9,7 @@ It makes no version-to-version compatibility guarantee for pre-release builds.
 Core uses the format `MAJOR.MINOR.PATCH` with a pre-release suffix for
 evaluation builds. The first published tag was `v0.1.0-alpha.1`. Subsequent
 alpha builds for the same target increment the suffix, for example
-`v0.1.0-alpha.6`. A branch name can move as commits land.
+`v0.1.0-alpha.7`. A branch name can move as commits land.
 
 Until the first stable release, review the [changelog](../CHANGELOG.md)
 for breaking changes even when only the alpha number changes. After
@@ -57,7 +57,9 @@ The default container provides a shared configuration instance.
 Applications may supply their own validated instance through
 `ContainerFactory::create()`.
 
-### Optional environment loading (unreleased)
+### Optional environment loading
+
+Available since `v0.1.0-alpha.7`.
 
 The host application can call `Configuration\EnvironmentLoader::load()` with
 a project directory and an optional system array. Register additional keys
