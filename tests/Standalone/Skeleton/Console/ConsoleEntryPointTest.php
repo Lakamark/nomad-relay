@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Console;
 
+use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonProcessRunner;
 use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -52,47 +53,28 @@ final class ConsoleEntryPointTest extends TestCase
     ): void {
         $this->workspace->configureStatusModule($enabled);
 
-        $process = proc_open(
+        $runner = new SkeletonProcessRunner($this->workspace);
+
+        $result = $runner->run(
+            $this->workspace->directory . '/bin/console',
             [
-                PHP_BINARY,
-                '-d',
-                'auto_prepend_file=',
-                $this->workspace->directory . '/bin/console',
                 'module:list',
                 '--no-ansi',
                 '--no-interaction',
             ],
-            [
-                1 => ['pipe', 'w'],
-                2 => [
-                    'file',
-                    $this->workspace->directory . '/stderr.log',
-                    'w',
-                ],
-            ],
-            $pipes,
-            $this->workspace->directory,
         );
 
-        $this->assertIsResource($process);
-
-        $output = stream_get_contents($pipes[1]);
-
-        fclose($pipes[1]);
-
-        $exitCode = proc_close($process);
-
-        $errors = file_get_contents(
-            $this->workspace->directory . '/stderr.log'
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stderr'],
         );
 
-        $this->assertSame(0, $exitCode, (string) $errors);
-        $this->assertSame('', $errors);
-        $this->assertIsString($output);
+        $this->assertSame('', $result['stderr']);
 
         $this->assertMatchesRegularExpression(
             '/nomadrelay\.status\s+built-in\s+' . $expectedState . '\b/',
-            $output,
+            $result['stdout'],
         );
     }
 
