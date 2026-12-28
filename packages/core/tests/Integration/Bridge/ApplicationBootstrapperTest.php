@@ -7,6 +7,9 @@ namespace NomadRelay\Tests\Integration\Bridge;
 use NomadRelay\Bridge\ApplicationBootstrapper;
 use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
+use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
+use NomadRelay\Modules\ModuleOrigin;
+use NomadRelay\Tests\Fixtures\Modules\Http\AttributedHttpModule;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -95,6 +98,37 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that invalid module configuration prevents
+     * application runtime construction.
+     */
+    public function testRejectsInvalidModuleConfiguration(): void
+    {
+        $modules = [
+            'lakamark.status' => [
+                'class' => AttributedHttpModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => 'false',
+            ],
+        ];
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $this->expectException(
+            InvalidModuleDefinitionException::class
+        );
+
+        $this->expectExceptionMessage(
+            'Module lakamark.status requires a boolean enabled flag.'
+        );
+
+        $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+            modules: $modules,
+        );
+    }
+
+    /**
      * Verifies that invalid environment settings are rejected
      * during application runtime construction.
      *
@@ -131,6 +165,40 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that only enabled application modules contribute
+     * HTTP routes to the application runtime.
+     *
+     * @param bool $enabled Initial module activation state.
+     * @param list<string> $expectedRoutes Expected route names.
+     */
+    #[DataProvider('moduleActivationProvider')]
+    public function testExposesRoutesFromEnabledModules(
+        bool $enabled,
+        array $expectedRoutes,
+    ): void {
+        $modules = [
+            'lakamark.status' => [
+                'class' => AttributedHttpModule::class,
+                'origin' => ModuleOrigin::Community,
+                'enabled' => $enabled,
+            ],
+        ];
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $runtime = $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+            modules: $modules,
+        );
+
+        $this->assertSame(
+            $expectedRoutes,
+            array_column($runtime->router->routes(), 'name')
+        );
+    }
+
+    /**
      * Provides invalid environment values from each supported source.
      *
      * @return iterable<string, array{
@@ -155,6 +223,25 @@ final class ApplicationBootstrapperTest extends TestCase
             [
                 'APP_TIMEZONE' => 'Invalid/Timezone',
             ],
+        ];
+    }
+
+    /**
+     * Provides module activation states and their expected
+     * contributions to application routing.
+     *
+     * @return iterable<string, array{bool, list<string>}>
+     */
+    public static function moduleActivationProvider(): iterable
+    {
+        yield 'enabled module exposes its routes' => [
+            true,
+            ['test.status'],
+        ];
+
+        yield 'disabled module exposes no routes' => [
+            false,
+            [],
         ];
     }
 }

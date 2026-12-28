@@ -11,6 +11,7 @@ use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
+use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use SensitiveParameter;
 use UnexpectedValueException;
 
@@ -35,16 +36,20 @@ final readonly class ApplicationBootstrapper
      *     environment values or null to discover process variables.
      * @param EnvironmentKeys $environmentKeys Application-specific
      *      required and optional environment key declarations.
+     * @param array<array-key, mixed> $modules Application module configuration.
      *
      * @throws InvalidConfigurationException If application settings are invalid.
      * @throws UnexpectedValueException If the container does not
      *     provide a valid application factory.
+     * @throws InvalidModuleDefinitionException If a module configuration
+     *      or definition is invalid.
      */
     public function createRuntime(
         string $projectDirectory,
         #[SensitiveParameter]
         ?array $systemEnvironment = null,
         EnvironmentKeys $environmentKeys = new EnvironmentKeys(),
+        array $modules = [],
     ): ApplicationRuntime {
         $environment = new EnvironmentLoader($environmentKeys)->load(
             $projectDirectory,
@@ -53,7 +58,7 @@ final readonly class ApplicationBootstrapper
 
         $config = ApplicationConfig::fromEnvironment($environment);
 
-        $modules = new ModuleRegistryFactory()->create([]);
+        $registry = new ModuleRegistryFactory()->create($modules);
 
         $container = new ContainerFactory()->create([
             ApplicationConfig::class => $config,
@@ -67,6 +72,6 @@ final readonly class ApplicationBootstrapper
             );
         }
 
-        return $factory->createRuntime($modules);
+        return $factory->createRuntime($registry);
     }
 }
