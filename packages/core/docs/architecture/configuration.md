@@ -355,8 +355,14 @@ Invalid settings raise
 Applications should validate configuration during startup and stop
 initialization when required settings are invalid.
 
-Avoid exposing environment contents, credentials or sensitive
-configuration values in HTTP responses and logs.
+When PHP captures exception arguments, `ApplicationConfig` marks the
+environment array and individual settings as sensitive. This includes
+custom keys passed to `fromEnvironment()` alongside built-in settings.
+
+This protection applies to the arguments of the annotated methods.
+Application code that forwards settings should also mark sensitive
+parameters with `#[\SensitiveParameter]`. Avoid logging environment
+arrays, configuration objects or the contents of environment files.
 
 ## Related documentation
 
