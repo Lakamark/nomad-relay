@@ -56,9 +56,14 @@ Review the actual tags separately since validation uses local history only.
 ## Documentation scope
 
 - Core updates installation commands in the README and three guides, the
-  expected Composer output and the public API version example. The alpha.6
-  rule also records when application configuration became available. Later
-  releases preserve those historical notes.
+  expected Composer output and the public API version example. In
+  `docs/public-api.md` and `docs/architecture/configuration.md`, end a
+  Markdown heading with ` (unreleased)` to insert a version note below it.
+  A level-one heading introduces an API guide. Other levels receive an
+  “Available since” note. Start a line with `This feature is unreleased.`
+  to publish the feature version while keeping the rest of the line.
+  These markers are optional and repeatable. Fenced examples and historical
+  notes are preserved. Documents without changes are omitted from the plan.
 - Toolkit updates its own installation example and version constraint.
   The Core constraint remains unchanged.
 - Skeleton and first releases update the changelog only. Create a changelog
