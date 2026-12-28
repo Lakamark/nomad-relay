@@ -11,12 +11,12 @@ use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Configuration\EnvironmentLoader;
 use NomadRelay\Container\ContainerFactory;
 use NomadRelay\Contracts\Bridge\ApplicationProviderInterface;
+use NomadRelay\Exception\Bridge\InvalidApplicationFactoryException;
 use NomadRelay\Exception\Bridge\ReservedServiceOverrideException;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleRegistryView;
 use SensitiveParameter;
-use UnexpectedValueException;
 
 /**
  * Coordinates application runtime construction using NomadRelay
@@ -44,8 +44,8 @@ final readonly class ApplicationBootstrapper
      *      provider supplying additional service definitions.
      *
      * @throws InvalidConfigurationException If application settings are invalid.
-     * @throws UnexpectedValueException If the container does not
-     *     provide a valid application factory.
+     * @throws InvalidApplicationFactoryException If the container
+     *      returns an incompatible application factory.
      * @throws InvalidModuleDefinitionException If a module configuration
      *      or definition is invalid.
      * @throws ReservedServiceOverrideException If the application
@@ -86,9 +86,7 @@ final readonly class ApplicationBootstrapper
         $factory = $container->get(ApplicationFactory::class);
 
         if (!$factory instanceof ApplicationFactory) {
-            throw new UnexpectedValueException(
-                'The container must provide an ApplicationFactory instance.'
-            );
+            throw InvalidApplicationFactoryException::incompatibleInstance();
         }
 
         return $factory->createRuntime($registry);

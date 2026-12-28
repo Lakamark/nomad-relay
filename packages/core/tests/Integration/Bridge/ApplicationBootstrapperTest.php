@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace NomadRelay\Tests\Integration\Bridge;
 
+use NomadRelay\Application\ApplicationFactory;
 use NomadRelay\Bridge\ApplicationBootstrapper;
 use NomadRelay\Configuration\ApplicationConfig;
 use NomadRelay\Configuration\EnvironmentKeys;
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Exception\Bridge\ReservedServiceOverrideException;
+use NomadRelay\Exception\Bridge\InvalidApplicationFactoryException;
 use NomadRelay\Exception\Configuration\InvalidConfigurationException;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
@@ -22,6 +24,7 @@ use NomadRelay\Tests\Fixtures\Modules\TestModule;
 use NomadRelay\Tests\Support\ConsoleTools;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -504,6 +507,36 @@ final class ApplicationBootstrapperTest extends TestCase
     }
 
     /**
+     * Verifies that an incompatible application factory definition
+     * prevents runtime construction.
+     *
+     * @param mixed $definition Invalid application factory definition.
+     */
+    #[DataProvider('invalidApplicationFactoryProvider')]
+    public function testRejectsIncompatibleApplicationFactory(
+        mixed $definition,
+    ): void {
+        $provider = new ConflictingApplicationProvider(
+            definition: $definition,
+            serviceId: ApplicationFactory::class,
+        );
+
+        $bootstrapper = new ApplicationBootstrapper();
+
+        $this->expectException(InvalidApplicationFactoryException::class);
+
+        $this->expectExceptionMessageIs(
+            'The container must provide an ApplicationFactory instance.'
+        );
+
+        $bootstrapper->createRuntime(
+            projectDirectory: $this->directory,
+            systemEnvironment: [],
+            provider: $provider,
+        );
+    }
+
+    /**
      * Provides invalid environment values from each supported source.
      *
      * @return iterable<string, array{
@@ -621,6 +654,34 @@ final class ApplicationBootstrapperTest extends TestCase
 
         yield 'alternative application name' => [
             'WeatherDashboard',
+        ];
+    }
+
+    /**
+     * Provides incompatible application factory definitions.
+     *
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidApplicationFactoryProvider(): iterable
+    {
+        yield 'incompatible object' => [
+            new stdClass(),
+        ];
+
+        yield 'string instead of application factory' => [
+            'invalid-factory',
+        ];
+
+        yield 'boolean instead of application factory' => [
+            false,
+        ];
+
+        yield 'integer instead of application factory' => [
+            42,
+        ];
+
+        yield 'null instead of application factory' => [
+            null,
         ];
     }
 }
