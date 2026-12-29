@@ -6,12 +6,19 @@ and Toolkit. You can run it without a database or a local environment file.
 
 ## Run locally
 
-Use PHP 8.4.1 or later in the PHP 8.x series and Composer 2. Extract the
-Skeleton archive and open a terminal in the directory containing
-[composer.json](composer.json) and [relay](relay).
+Use PHP 8.4.1 or later in the PHP 8.x series and Composer 2. Create a project
+from the [published alpha](https://packagist.org/packages/lakamark/nomad-relay-skeleton).
 
 ```sh
-composer install
+composer create-project lakamark/nomad-relay-skeleton my-app 0.1.0-alpha.1
+cd my-app
+```
+
+If you cloned the repository or extracted a source archive, run
+`composer install` in the directory containing [composer.json](composer.json)
+and [relay](relay). Both installation paths continue with these checks.
+
+```sh
 composer check-platform-reqs
 php relay route:list
 php -S 127.0.0.1:8080 -t public
@@ -155,6 +162,10 @@ in production. The Toolkit generators remain available with `--no-dev`.
 Restrict write access to application code and configuration, including
 `config/console.php`. Review the [security policy](SECURITY.md) before
 deployment.
+
+## Release history
+
+See the [changelog](CHANGELOG.md) for changes by version.
 
 ## License
 

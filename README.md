@@ -34,7 +34,7 @@ information displays and shared interfaces.
 |----------|----------------------------------------------------|---------|
 | Core     | Application foundations and modular infrastructure | Alpha   |
 | Toolkit  | Development, diagnostics and administration tools  | Alpha   |
-| Skeleton | Starter project with application conventions       | Preview |
+| Skeleton | Starter project with application conventions       | Alpha   |
 
 ### Core
 
@@ -67,11 +67,14 @@ Community modules and controllers, application diagnostics and test helpers.
 using the published Core and Toolkit packages. It provides an HTTP status
 endpoint and a console for inspecting modules, routes and diagnostics.
 
+[Skeleton repository](https://github.com/Lakamark/nomad-relay-skeleton)
+· [Packagist](https://packagist.org/packages/lakamark/nomad-relay-skeleton)
+
 ## Project status
 
 NomadRelay is under active development.
 
-Core and Toolkit are available as alpha releases for evaluation. Public APIs,
+Core, Toolkit and Skeleton are available as alpha releases for evaluation. Public APIs,
 package boundaries and application conventions may change before
 the first stable release.
 
@@ -83,19 +86,18 @@ and remains independently distributed through Composer.
 
 ## Getting started
 
-NomadRelay Core can already be installed independently using Composer.
+Create an application from the published Skeleton with Composer.
+
+```sh
+composer create-project lakamark/nomad-relay-skeleton my-app 0.1.0-alpha.1
+```
+
+For a standalone Core installation, see the [Core README](packages/core/README.md).
 
 Requirements:
 
 - PHP 8.4.1 or later within the PHP 8.x series.
 - Composer 2.
-
-```sh
-composer require lakamark/nomad-relay-core:0.1.0-alpha.2
-```
-
-Read the [Core documentation](https://github.com/Lakamark/nomad-relay-core/tree/v0.1.0-alpha.2/docs)
-for installation instructions and working examples.
 
 ## Development
 
@@ -164,6 +166,7 @@ before preparing or publishing updates.
 
 ## Documentation
 
+- [Changelog and package histories](CHANGELOG.md)
 - [Documentation overview](docs/README.md)
 - [Local development guide](docs/development/getting-started.md)
 - [Core documentation](packages/core/docs/README.md)
