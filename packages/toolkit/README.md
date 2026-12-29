@@ -68,8 +68,98 @@ change during development.
 Toolkit provides reusable commands and generators that applications
 can integrate into their own development environment.
 
-The following examples assume that the application has registered
-both generation commands and provides a `bin/console` entry point.
+### Register generator commands
+
+The Toolkit provides a `GeneratorCommandFactory` that assembles
+the module and controller generation commands using the bundled
+Twig templates.
+
+Create a `bin/console` entry point in your application.
+
+```php
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Toolkit\Configuration\GeneratorConfig;
+use NomadRelay\Toolkit\Console\GeneratorCommandFactory;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$config = GeneratorConfig::defaults(dirname(__DIR__));
+
+$console = new ConsoleFactory()->create(
+    name: 'My Application',
+    version: 'dev',
+    commands: new GeneratorCommandFactory()->create($config),
+);
+
+exit($console->run());
+```
+
+The default configuration uses the following conventions.
+
+| Setting | Default |
+|---|---|
+| Module directory | `src/Modules` |
+| Module namespace | `App\Modules` |
+
+Verify that the generator commands are available.
+
+```sh
+php bin/console list make
+```
+
+### Customize generation settings
+
+Applications can provide their own module directory and PHP
+namespace without modifying the generator commands.
+
+Replace the default configuration with the following example.
+
+```php
+$config = new GeneratorConfig(
+    moduleDirectory: dirname(__DIR__) . '/src/Extensions',
+    moduleNamespace: 'Acme\\Extensions',
+);
+```
+
+Both `make:module` and `make:controller` use these settings.
+
+Ensure that your application's Composer PSR-4 configuration
+matches the generated directory and namespace.
+
+### Register application-specific commands
+
+> [!NOTE]
+> `GeneratorConfig` and `GeneratorCommandFactory` are available
+> on the development branch and are not included in v0.1.0-alpha.1.
+
+The factory returns a list of Symfony Console commands.
+Applications can combine them with their own commands.
+
+```php
+$commands = [
+    ...new GeneratorCommandFactory()->create($config),
+    new App\Console\Command\ImportProductsCommand(),
+];
+
+$console = new ConsoleFactory()->create(
+    name: 'My Application',
+    version: 'dev',
+    commands: $commands,
+);
+```
+
+The `ImportProductsCommand` class in this example is supplied
+by the application.
+
+See the [generator architecture](docs/architecture/generator.md)
+for configuration, validation and advanced integration options.
+
+The following examples use the default generation settings.
 
 ### Generate a Community module
 
