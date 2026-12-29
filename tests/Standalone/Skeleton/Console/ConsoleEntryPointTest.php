@@ -93,7 +93,7 @@ final class ConsoleEntryPointTest extends TestCase
      * @param list<string> $options Module generation options.
      * @param list<string> $expectedFiles Expected destination paths.
      */
-    #[DataProvider('moduleGenerationPreviewProvider')]
+    #[DataProvider('moduleGenerationProvider')]
     public function testPreviewsModuleGenerationWithoutWritingFiles(
         array $options,
         array $expectedFiles,
@@ -140,6 +140,67 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Verifies that relay generates module files within the
+     * application workspace using the configured PSR-4 namespace.
+     *
+     * @param list<string> $options Module generation options.
+     * @param list<string> $expectedFiles Expected destination paths.
+     */
+    #[DataProvider('moduleGenerationProvider')]
+    public function testGeneratesModuleFilesInApplicationWorkspace(
+        array $options,
+        array $expectedFiles,
+    ): void {
+        $this->workspace->copy('relay');
+        $this->workspace->writeModuleConfiguration([]);
+
+        $runner = new SkeletonProcessRunner($this->workspace);
+
+        $result = $runner->run(
+            'relay',
+            [
+                'make:module',
+                'Weather',
+                ...$options,
+                '--no-ansi',
+                '--no-interaction',
+            ],
+            environment: [],
+        );
+
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stderr'],
+        );
+
+        $this->assertSame('', $result['stderr']);
+
+        foreach ($expectedFiles as $file) {
+            $path = $this->workspace->directory . '/' . $file;
+
+            $this->assertFileExists(
+                $path,
+                "Expected generated file: $file"
+            );
+
+            $contents = file_get_contents($path);
+
+            $this->assertIsString($contents);
+
+            $namespace = str_contains($file, '/Controller/')
+                ? 'App\\Modules\\Weather\\Controller'
+                : 'App\\Modules\\Weather';
+
+            $this->assertStringContainsString(
+                "namespace $namespace;",
+                $contents,
+                "Unexpected namespace in generated file: $file"
+            );
+        }
+    }
+
+    /**
      * Provides the expected status module activation states.
      *
      * @return iterable<string, array{bool, string}>
@@ -158,12 +219,12 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
-     * Provides supported module generation previews and
+     * Provides supported module generation options and
      * their expected destination files.
      *
      * @return iterable<string, array{list<string>, list<string>}>
      */
-    public static function moduleGenerationPreviewProvider(): iterable
+    public static function moduleGenerationProvider(): iterable
     {
         yield 'basic community module' => [
             [],
