@@ -1,8 +1,10 @@
 <?php
 
 /**
- * Build the application console using the shared runtime
- * and the default Core and Toolkit commands.
+ * Build the application console using the shared runtime.
+ *
+ * Register the default Core and Toolkit commands alongside
+ * application-specific commands declared in config/console.php.
  */
 
 declare(strict_types=1);
@@ -25,12 +27,21 @@ if (!$runtime instanceof ApplicationRuntime) {
     );
 }
 
+$projectDirectory = dirname(__DIR__);
+
 $modules = $runtime->modules
     ?? throw new LogicException(
         'The application runtime must expose a module registry view.'
     );
 
-$generatorConfig = GeneratorConfig::defaults(dirname(__DIR__));
+$generatorConfig = GeneratorConfig::defaults($projectDirectory);
+$applicationCommands = require $projectDirectory . '/config/console.php';
+
+if (!is_array($applicationCommands)) {
+    throw new InvalidArgumentException(
+        'Console configuration must be an array.'
+    );
+}
 
 return new ConsoleFactory()->create(
     name: 'NomadRelay Skeleton',
@@ -43,5 +54,6 @@ return new ConsoleFactory()->create(
             [new RouteConflictDiagnostic($runtime->router)],
         ),
         ...new GeneratorCommandFactory()->create($generatorConfig),
+        ...$applicationCommands,
     ],
 );

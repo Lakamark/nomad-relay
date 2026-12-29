@@ -26,9 +26,8 @@ final class ConsoleEntryPointTest extends TestCase
 
         $this->workspace = new SkeletonWorkspace();
 
-        $this->workspace->prepare();
+        $this->workspace->prepareConsole();
         $this->workspace->prepareAutoloader();
-        $this->workspace->copy('bootstrap/console.php');
     }
 
     /**
