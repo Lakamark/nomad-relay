@@ -50,6 +50,30 @@ Use PHPUnit for automated testing.
 Keep unit tests isolated and avoid unnecessary filesystem,
 network or process-wide environment changes.
 
+### Testing bootstrap changes
+
+Keep HTTP and console initialization in [bootstrap/app.php](bootstrap/app.php).
+Register application services through the provider. Keep reusable validation
+in Core and exercise Skeleton-specific wiring through the real entry points.
+
+When working in the NomadRelay monorepo, run these commands from its root.
+
+```sh
+composer install:skeleton
+composer check:skeleton
+```
+
+The second command includes the package checks, HTTP and console smoke
+checks, and standalone tests under `tests/Standalone/Skeleton/` in the
+monorepo. Keep package tests runnable with the Skeleton alone. Use
+`SkeletonWorkspace` and `SkeletonProcessRunner` in the monorepo suite
+when a test needs temporary configuration files or a controlled process
+environment. Leave the developer's local environment files untouched.
+
+When adding an environment key, document it in [.env.example](.env.example)
+with a safe example and declare it in [config/environment.php](config/environment.php).
+Check both HTTP and CLI behavior with the setting present and absent.
+
 ## Coding standards
 
 - Follow PSR-12.

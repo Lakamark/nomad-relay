@@ -3,6 +3,7 @@ parameters:
     phpVersion: 80401
 
     paths:
+        - bootstrap
         - src
         - config
         - public

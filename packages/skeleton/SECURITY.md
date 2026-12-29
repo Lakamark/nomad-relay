@@ -43,7 +43,15 @@ production data.
 Developers deploying applications based on this Skeleton should:
 
 - Expose only the `public/` directory through the web server.
-- Keep environment files and credentials outside version control.
+- Keep `.env`, `.env.local` and credentials outside version control.
+  Use placeholders for sensitive values in `.env.example`.
+- Review the system environment of both the web server and CLI. Each
+  process can override values from the application's environment files.
+- Keep `#[SensitiveParameter]` on the provider's environment argument.
+  It protects that argument in exception traces. Avoid logging the
+  environment array or including credentials in exception messages.
+- Treat `config/modules.php` and `config/environment.php` as executable
+  PHP. Restrict write access to trusted maintainers and deployment tools.
 - Disable debugging in production.
 - Install only trusted modules and dependencies.
 - Restrict filesystem permissions.

@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * Build the application console using the shared runtime
+ * and the default Core and Toolkit commands.
+ */
+
+declare(strict_types=1);
+
+use NomadRelay\Application\ApplicationRuntime;
+use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
+use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Routing\Diagnostic\RouteConflictDiagnostic;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
+use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
+
+$runtime = require __DIR__ . '/app.php';
+
+if (!$runtime instanceof ApplicationRuntime) {
+    throw new UnexpectedValueException(
+        'The application bootstrap must return an ApplicationRuntime instance.'
+    );
+}
+
+$modules = $runtime->modules
+    ?? throw new LogicException(
+        'The application runtime must expose a module registry view.'
+    );
+
+return new ConsoleFactory()->create(
+    name: 'NomadRelay Skeleton',
+    version: 'dev',
+    commands: [
+        new ModuleListCommand($modules),
+        new RouteListCommand($runtime->router),
+        new DiagnosticRunCommand(
+            new DiagnosticRunner(),
+            [new RouteConflictDiagnostic($runtime->router)],
+        ),
+    ],
+);
