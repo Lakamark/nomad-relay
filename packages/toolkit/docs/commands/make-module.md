@@ -15,8 +15,13 @@ Generated modules remain editable application code.
 - A configured destination directory and base namespace.
 - A compatible Composer PSR-4 autoload mapping.
 
-See the [module generation architecture](../architecture/generator.md)
-for command registration and configuration.
+Use [GeneratorCommandFactory](../architecture/generator.md#register-both-commands)
+to register both generation commands. For Toolkit v0.1.0-alpha.1 or a
+console that exposes only `make:module`, use the
+[manual setup](../architecture/generator.md#direct-integration).
+
+To change where modules are written, [configure the directory and namespace](../architecture/generator.md#choose-a-directory-and-namespace)
+before registering the commands.
 
 ## Usage
 
