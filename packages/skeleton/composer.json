@@ -6,7 +6,7 @@
   "require": {
     "php": "^8.4.1",
     "lakamark/nomad-relay-core": "^0.1.0-alpha.9",
-    "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.1",
+    "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.2",
     "nyholm/psr7": "^1.8",
     "symfony/http-foundation": "^8.2.2",
     "symfony/psr-http-message-bridge": "^8.2.2"

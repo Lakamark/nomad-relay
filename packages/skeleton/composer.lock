@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4b88d80f818601f76d286a44a65e5fc1",
+    "content-hash": "dbc34f307fb52f47801115923d7185b8",
     "packages": [
         {
             "name": "graham-campbell/result-type",
@@ -145,16 +145,16 @@
         },
         {
             "name": "lakamark/nomad-relay-toolkit",
-            "version": "v0.1.0-alpha.1",
+            "version": "v0.1.0-alpha.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Lakamark/nomad-relay-toolkit.git",
-                "reference": "aa84008f064bb54bd857b9a9be4b9aa335d2ccfe"
+                "reference": "fc8b99c1a3dbad157d170e3c64ef814257ec929f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Lakamark/nomad-relay-toolkit/zipball/aa84008f064bb54bd857b9a9be4b9aa335d2ccfe",
-                "reference": "aa84008f064bb54bd857b9a9be4b9aa335d2ccfe",
+                "url": "https://api.github.com/repos/Lakamark/nomad-relay-toolkit/zipball/fc8b99c1a3dbad157d170e3c64ef814257ec929f",
+                "reference": "fc8b99c1a3dbad157d170e3c64ef814257ec929f",
                 "shasum": ""
             },
             "require": {
@@ -192,10 +192,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Lakamark/nomad-relay-toolkit/issues",
-                "source": "https://github.com/Lakamark/nomad-relay-toolkit/tree/v0.1.0-alpha.1"
+                "source": "https://github.com/Lakamark/nomad-relay-toolkit/tree/v0.1.0-alpha.2"
             },
-            "time": "2026-12-27T17:19:12+00:00",
-            "published-time": "2026-12-27T17:41:17+00:00"
+            "time": "2026-12-29T01:33:22+00:00",
+            "published-time": "2026-12-29T01:44:39+00:00"
         },
         {
             "name": "laravel/serializable-closure",
