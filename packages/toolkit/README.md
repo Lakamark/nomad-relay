@@ -71,8 +71,7 @@ can integrate into their own development environment.
 ### Register generator commands
 
 > [!NOTE]
-> `GeneratorConfig` and `GeneratorCommandFactory` are available
-> on the development branch and are not included in v0.1.0-alpha.1.
+> `GeneratorConfig` and `GeneratorCommandFactory` require Toolkit v0.1.0-alpha.2 or later.
 
 The Toolkit provides a `GeneratorCommandFactory` that assembles
 the module and controller generation commands using the bundled
@@ -288,14 +287,14 @@ Toolkit is currently developed within the
 
 ### Installing the alpha in an application
 
-Once Toolkit `0.1.0-alpha.1` is available on [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit),
+Once Toolkit `0.1.0-alpha.2` is available on [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit),
 merge these entries into your application's existing
 `require` section.
 
 ```json
 {
     "require": {
-        "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.1",
+        "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.2",
         "lakamark/nomad-relay-core": "^0.1.0-alpha.5"
     }
 }

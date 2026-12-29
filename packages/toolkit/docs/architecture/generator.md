@@ -15,7 +15,7 @@ For custom Twig loaders or programmatic generation, see
 
 > [!NOTE]
 > Toolkit v0.1.0-alpha.1 requires [manual setup](#direct-integration).
-> The factory and configuration APIs below are part of the development branch.
+> The factory and configuration APIs below are available from v0.1.0-alpha.2.
 
 The application chooses the project root and owns the console.
 `GeneratorCommandFactory` locates the templates inside the Toolkit package
