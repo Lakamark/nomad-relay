@@ -9,6 +9,11 @@
       "prefix": "packages/toolkit",
       "remote": "https://github.com/Lakamark/nomad-relay-toolkit.git",
       "branch": "main"
+    },
+    "skeleton": {
+      "prefix": "packages/skeleton",
+      "remote": "https://github.com/Lakamark/nomad-relay-skeleton.git",
+      "branch": "main"
     }
   }
 }
