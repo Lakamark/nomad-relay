@@ -46,6 +46,103 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Verifies that relay reports a missing required environment
+     * variable without exposing a PHP stack trace.
+     */
+    public function testReportsMissingRequiredEnvironmentVariable(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $configuration = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use NomadRelay\Configuration\EnvironmentKeys;
+
+        return new EnvironmentKeys(
+            required: ['AUDIT_MISSING_KEY'],
+            optional: [],
+        );
+        PHP;
+
+        $this->workspace->writeEnvironmentConfiguration($configuration);
+
+        $result = $this->runRelay(['module:list']);
+
+        $this->assertRelayBootstrapFailed(
+            $result,
+            'Required environment variable "AUDIT_MISSING_KEY" is missing.',
+        );
+    }
+
+    /**
+     * Verifies that relay reports invalid environment file syntax
+     * without exposing file contents or a PHP stack trace.
+     */
+    public function testReportsInvalidEnvironmentFileSyntax(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $this->workspace->writeEnvironmentFiles(
+            local: "APP_NAME invalid-value\n",
+        );
+
+        $result = $this->runRelay(['module:list']);
+
+        $this->assertRelayBootstrapFailed(
+            $result,
+            'Invalid syntax in environment file ".env.local".',
+        );
+    }
+
+    /**
+     * Verifies that relay reports undeclared environment variables
+     * without exposing their values or a PHP stack trace.
+     */
+    public function testReportsUnknownEnvironmentVariable(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $this->workspace->writeEnvironmentFiles(
+            local: "UNKNOWN_APPLICATION_KEY=private-test-value\n",
+        );
+
+        $result = $this->runRelay(['module:list']);
+
+        $this->assertRelayBootstrapFailed(
+            $result,
+            'Unknown environment variable "UNKNOWN_APPLICATION_KEY" in ".env.local".',
+        );
+
+        $this->assertStringNotContainsString(
+            'private-test-value',
+            $result['stderr'],
+            'Environment variable values must not appear in error messages.',
+        );
+    }
+
+    /**
+     * Verifies that relay reports an invalid environment configuration
+     * return type without exposing a PHP stack trace.
+     */
+    public function testReportsInvalidEnvironmentConfigurationReturnType(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $configuration = "<?php\n\nreturn [];\n";
+
+        $this->workspace->writeEnvironmentConfiguration($configuration);
+
+        $result = $this->runRelay(['module:list']);
+
+        $this->assertRelayBootstrapFailed(
+            $result,
+            'Environment configuration must return an EnvironmentKeys instance.',
+        );;
+    }
+
+    /**
      * Verifies that running relay without arguments displays
      * the available Core and Toolkit commands.
      */
@@ -513,6 +610,31 @@ final class ConsoleEntryPointTest extends TestCase
         );
 
         $this->assertSame('', $result['stderr']);
+    }
+
+    /**
+     * Verify that relay reports a bootstrap failure through
+     * the standard error stream without exposing a stack trace.
+     *
+     * @param array{exitCode: int, stdout: string, stderr: string} $result Process output.
+     * @param string $expectedMessage Expected error message without the CLI prefix.
+     */
+    private function assertRelayBootstrapFailed(
+        array $result,
+        string $expectedMessage,
+    ): void {
+        $this->assertSame(
+            1,
+            $result['exitCode'],
+            'A bootstrap failure must return exit code 1.',
+        );
+
+        $this->assertSame('', $result['stdout']);
+
+        $this->assertSame(
+            '[ERROR] ' . $expectedMessage,
+            trim($result['stderr']),
+        );
     }
 
     /**

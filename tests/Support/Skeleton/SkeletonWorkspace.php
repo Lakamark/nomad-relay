@@ -140,6 +140,22 @@ final readonly class SkeletonWorkspace
     }
 
     /**
+     * Write a PHP environment configuration into the isolated workspace.
+     *
+     * The supplied PHP source is preserved without validation
+     * to support both valid and invalid configuration scenarios.
+     *
+     * @param string $contents Complete PHP configuration file contents.
+     */
+    public function writeEnvironmentConfiguration(string $contents): void
+    {
+        $this->files->dumpFile(
+            $this->directory . '/config/environment.php',
+            $contents,
+        );
+    }
+
+    /**
      * Write optional environment files into the isolated workspace.
      *
      * A null value leaves the corresponding file untouched.
