@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use App\Console\GeneratorCommandFactory;
 use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
@@ -38,5 +39,6 @@ return new ConsoleFactory()->create(
             new DiagnosticRunner(),
             [new RouteConflictDiagnostic($runtime->router)],
         ),
+        ...new GeneratorCommandFactory()->create(dirname(__DIR__)),
     ],
 );

@@ -8,6 +8,8 @@ use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
 use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeControllerCommand;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -140,6 +142,16 @@ final class ConsoleBootstrapTest extends TestCase
         yield 'Toolkit application diagnostics' => [
             'diagnostic:run',
             DiagnosticRunCommand::class,
+        ];
+
+        yield 'Toolkit module generation' => [
+            'make:module',
+            MakeModuleCommand::class,
+        ];
+
+        yield 'Toolkit controller generation' => [
+            'make:controller',
+            MakeControllerCommand::class,
         ];
     }
 
