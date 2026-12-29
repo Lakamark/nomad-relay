@@ -7,16 +7,104 @@ It supports single-file and multi-file generation, explicit
 and attribute-based routing, dependency injection and
 generation previews.
 
-Applications supply the Twig environment, destination directory
-and base namespace.
+To use the bundled templates, [register both commands](#register-both-commands).
+For custom Twig loaders or programmatic generation, see
+[direct integration](#direct-integration).
 
-The generator can be used programmatically or through the
-Symfony Console integration.
+## Register both commands
 
-For command usage and practical examples, see
-[make:module](../commands/make-module.md).
+> [!NOTE]
+> Toolkit v0.1.0-alpha.1 requires [manual setup](#direct-integration).
+> The factory and configuration APIs below are available from v0.1.0-alpha.2.
 
-## Generate a file
+The application chooses the project root and owns the console.
+`GeneratorCommandFactory` locates the templates inside the Toolkit package
+and builds the generators and wizards for `make:module` and `make:controller`.
+Both commands use the same immutable `GeneratorConfig`.
+
+In `bin/console`, after loading Composer, create the console as follows.
+The [quick start](../../README.md#register-generator-commands) includes
+the full entry point and an example with an application command.
+
+```php
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Toolkit\Configuration\GeneratorConfig;
+use NomadRelay\Toolkit\Console\GeneratorCommandFactory;
+
+$root = dirname(__DIR__);
+$config = GeneratorConfig::defaults($root);
+$factory = new GeneratorCommandFactory();
+
+$console = new ConsoleFactory()->create(
+    name: 'Dashboard',
+    version: 'dev',
+    commands: $factory->create($config),
+);
+
+exit($console->run());
+```
+
+Each call to `create()` builds a fresh command list. You can reuse the
+factory for a second project without changing the first project's commands.
+Within a single call, both generators share a Twig environment and a Core
+`FileGenerator`.
+
+## Choose a directory and namespace
+
+By default, the module directory is `src/Modules` under the project root
+and the base namespace is `App\Modules`. To change both, replace the
+`$config` assignment above.
+
+```php
+$config = new GeneratorConfig(
+    moduleDirectory: $root . '/src/Extensions',
+    moduleNamespace: 'Acme\\Extensions',
+);
+```
+
+Use an absolute directory to keep generation independent of the working
+directory. Relative paths are also supported. For this example, add
+`"Acme\\Extensions\\": "src/Extensions/"` to the application's existing
+`autoload.psr-4` mappings in `composer.json` and run `composer dump-autoload`.
+
+From the project root, generate an HTTP module and an additional controller.
+
+```sh
+php bin/console make:module Weather --http --attributes
+php bin/console make:controller Forecast --module=Weather --attributes
+```
+
+Both commands write under `src/Extensions/Weather/`.
+
+| File | Namespace |
+|---|---|
+| `WeatherModule.php` | `Acme\Extensions\Weather` |
+| `Controller/WeatherController.php` | `Acme\Extensions\Weather\Controller` |
+| `Controller/ForecastController.php` | `Acme\Extensions\Weather\Controller` |
+
+[Register and enable the module](../commands/make-module.md#register-and-enable-the-module)
+using the generated class. See [make:controller](../commands/make-controller.md)
+for route discovery and explicit routing.
+
+### Configuration validation
+
+`GeneratorConfig::defaults()` validates the project root before appending
+`src/Modules`. The constructor validates the module directory and namespace
+before normalizing the path with `GenerationPath`.
+
+- Directory paths must be nonblank and free of null bytes and stream wrappers.
+- Namespace segments must start with an ASCII letter or underscore.
+  Subsequent characters may also be ASCII digits. Empty segments are invalid.
+
+Invalid settings raise `NomadRelay\Exception\Generator\InvalidGenerationArgumentException`.
+Constructing the configuration does not create directories, check write
+permissions or verify Composer mappings.
+
+## Direct integration
+
+Use the following examples to control Twig or register a single command.
+
+### Generate a file
 
 Save `bin/generate.php` in the application that loads Core and Toolkit through Composer.
 This example uses the standard Composer vendor directory and the template
@@ -61,7 +149,7 @@ The supplied [template](../../templates/module/Module.php.twig) receives
 Use trusted templates and review generated code. Check the project's PSR-4
 mapping, then register and enable the class explicitly.
 
-## Expose the same generator through Symfony Console
+### Expose the same generator through Symfony Console
 
 To offer a command, keep the setup through construction of `$generator`
 and replace the direct `generate()` call and output with the following.

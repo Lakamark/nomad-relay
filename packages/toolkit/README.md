@@ -68,8 +68,99 @@ change during development.
 Toolkit provides reusable commands and generators that applications
 can integrate into their own development environment.
 
-The following examples assume that the application has registered
-both generation commands and provides a `bin/console` entry point.
+### Register generator commands
+
+> [!NOTE]
+> `GeneratorConfig` and `GeneratorCommandFactory` require Toolkit v0.1.0-alpha.2 or later.
+
+The Toolkit provides a `GeneratorCommandFactory` that assembles
+the module and controller generation commands using the bundled
+Twig templates.
+
+Create a `bin/console` entry point in your application.
+
+```php
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use NomadRelay\Console\ConsoleFactory;
+use NomadRelay\Toolkit\Configuration\GeneratorConfig;
+use NomadRelay\Toolkit\Console\GeneratorCommandFactory;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$config = GeneratorConfig::defaults(dirname(__DIR__));
+
+$console = new ConsoleFactory()->create(
+    name: 'My Application',
+    version: 'dev',
+    commands: new GeneratorCommandFactory()->create($config),
+);
+
+exit($console->run());
+```
+
+The default configuration uses the following conventions.
+
+| Setting | Default |
+|---|---|
+| Module directory | `src/Modules` |
+| Module namespace | `App\Modules` |
+
+Verify that the generator commands are available.
+
+```sh
+php bin/console list make
+```
+
+### Customize generation settings
+
+Applications can provide their own module directory and PHP
+namespace without modifying the generator commands.
+
+Replace the default configuration with the following example.
+
+```php
+$config = new GeneratorConfig(
+    moduleDirectory: dirname(__DIR__) . '/src/Extensions',
+    moduleNamespace: 'Acme\\Extensions',
+);
+```
+
+Both `make:module` and `make:controller` use these settings.
+
+Ensure that your application's Composer PSR-4 configuration
+matches the generated directory and namespace.
+
+### Register application-specific commands
+
+The factory returns a list of Symfony Console commands.
+To include your own commands, replace the console creation block above
+and keep the final `exit($console->run());` line.
+
+```php
+$commands = [
+    ...new GeneratorCommandFactory()->create($config),
+    new App\Console\Command\ImportProductsCommand(),
+];
+
+$console = new ConsoleFactory()->create(
+    name: 'My Application',
+    version: 'dev',
+    commands: $commands,
+);
+```
+
+The `ImportProductsCommand` class in this example is supplied
+by the application.
+
+See the [generator architecture](docs/architecture/generator.md#choose-a-directory-and-namespace)
+for configuration, validation and advanced integration options.
+
+The examples below use the default settings. Choose one generation mode
+for `Weather`. The generator refuses to overwrite existing files.
 
 ### Generate a Community module
 
@@ -95,10 +186,8 @@ php bin/console make:module Weather --http --attributes
 php bin/console make:module Weather --http --attributes --dry-run
 ```
 
-Choose one generation mode for each module. Existing destination
-files are protected against overwriting.
-
-Add a controller to an existing module or accept the interactive offer to create one.
+Preview an additional controller for an existing HTTP module. Remove
+`--dry-run` to write the file.
 
 ```sh
 php bin/console make:controller Forecast --module=Weather --attributes --dry-run
@@ -198,14 +287,14 @@ Toolkit is currently developed within the
 
 ### Installing the alpha in an application
 
-Once Toolkit `0.1.0-alpha.1` is available on [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit),
+Once Toolkit `0.1.0-alpha.2` is available on [Packagist](https://packagist.org/packages/lakamark/nomad-relay-toolkit),
 merge these entries into your application's existing
 `require` section.
 
 ```json
 {
     "require": {
-        "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.1",
+        "lakamark/nomad-relay-toolkit": "^0.1.0-alpha.2",
         "lakamark/nomad-relay-core": "^0.1.0-alpha.5"
     }
 }

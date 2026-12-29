@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.2 - 2026-12-28
+
+### Added
+
+- Configure module and controller destinations with `GeneratorConfig`.
+  Use the default `src/Modules` directory and `App\Modules` namespace
+  or provide a custom directory and namespace.
+- [Register both generator commands](docs/architecture/generator.md#register-both-commands)
+  with `GeneratorCommandFactory` using the bundled Twig templates.
 
 ## 0.1.0-alpha.1
 
