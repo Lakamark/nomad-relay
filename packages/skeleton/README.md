@@ -13,10 +13,10 @@ Run these commands from the directory containing the Skeleton's
 ```sh
 composer install
 composer test
-php bin/console
-php bin/console route:list
-php bin/console module:list
-php bin/console diagnostic:run
+php relay
+php relay route:list
+php relay module:list
+php relay diagnostic:run
 php -S 127.0.0.1:8080 -t public
 ```
 
@@ -35,7 +35,7 @@ a read-only view of the module registry.
 
 - [public/index.php](public/index.php) converts the HTTP request to PSR-7,
   sends it through the application and emits the response.
-- [bin/console](bin/console) loads [bootstrap/console.php](bootstrap/console.php).
+- [relay](relay) loads [bootstrap/console.php](bootstrap/console.php).
   The console uses the runtime's registry for `module:list` and its router
   for `route:list` and the Toolkit's `diagnostic:run`.
 
@@ -89,8 +89,8 @@ while removing its route from `route:list` and returning HTTP 404 for
 `GET /api/status`. Use a PHP boolean, never the string `'false'`.
 
 To run without modules, keep the file and return `[]`. The registry will
-be empty. To check a change, run `php bin/console module:list` and
-`php bin/console route:list` again. The default route is defined in
+be empty. To check a change, run `php relay module:list` and
+`php relay route:list` again. The default route is defined in
 [StatusModule.php](src/Modules/BuiltIn/StatusModule.php).
 
 ## Register application services

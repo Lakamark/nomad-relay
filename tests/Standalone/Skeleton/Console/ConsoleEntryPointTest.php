@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Verifies the distributed Skeleton console executable
+ * Verifies the distributed Skeleton relay CLI entry point
  * using an isolated application workspace.
  */
 final class ConsoleEntryPointTest extends TestCase
@@ -29,7 +29,6 @@ final class ConsoleEntryPointTest extends TestCase
         $this->workspace->prepare();
         $this->workspace->prepareAutoloader();
         $this->workspace->copy('bootstrap/console.php');
-        $this->workspace->copy('bin/console');
     }
 
     /**
@@ -43,20 +42,29 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
-     * Verifies that the console executable uses the module
-     * configuration supplied by the shared bootstrap.
+     * Verifies that the relay CLI uses the module configuration
+     * supplied by the shared application bootstrap.
+     *
+     * @param bool $enabled Whether the status module is enabled.
+     * @param string $expectedState Expected module activation state.
      */
     #[DataProvider('moduleActivationProvider')]
-    public function testConsoleEntryPointUsesSharedModuleConfiguration(
+    public function testRelayEntryPointUsesSharedModuleConfiguration(
         bool $enabled,
         string $expectedState,
     ): void {
+        $this->assertFileExists(
+            dirname(__DIR__, 4) . '/packages/skeleton/relay',
+            'The Skeleton must provide a relay CLI entry point.'
+        );
+
+        $this->workspace->copy('relay');
         $this->workspace->configureStatusModule($enabled);
 
         $runner = new SkeletonProcessRunner($this->workspace);
 
         $result = $runner->run(
-            $this->workspace->directory . '/bin/console',
+            'relay',
             [
                 'module:list',
                 '--no-ansi',
