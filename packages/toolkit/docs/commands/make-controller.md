@@ -125,7 +125,17 @@ migration.
 
 ## Register both commands
 
-In the application console, after loading Composer and defining `$root`:
+Follow the [console setup](../architecture/generator.md#register-both-commands)
+to register both commands with a single `GeneratorConfig`. The module
+created by `make:module` and the controller added by `make:controller`
+then share the same destination and namespace.
+
+### Manual registration
+
+Use this alternative with Toolkit v0.1.0-alpha.1 or when an installer
+needs direct access to the wizards. Load Composer and set `$root` to
+the application root first. This example assumes the default Composer
+vendor directory.
 
 ```php
 use NomadRelay\Console\ConsoleFactory;
@@ -157,8 +167,8 @@ $console->run();
 
 ## Installer integration
 
-After configuring the loader, an installer can use the same services directly.
-Pass its Symfony input and style objects, configured root and namespace.
+Reuse the setup above through the creation of `$moduleWizard`, before
+running the console. Supply the installer’s Symfony input and style objects.
 
 ```php
 $result = $moduleWizard->run($input, $io, 'Weather', $directory, $namespace);

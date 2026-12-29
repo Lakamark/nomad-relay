@@ -70,6 +70,10 @@ can integrate into their own development environment.
 
 ### Register generator commands
 
+> [!NOTE]
+> `GeneratorConfig` and `GeneratorCommandFactory` are available
+> on the development branch and are not included in v0.1.0-alpha.1.
+
 The Toolkit provides a `GeneratorCommandFactory` that assembles
 the module and controller generation commands using the bundled
 Twig templates.
@@ -133,12 +137,9 @@ matches the generated directory and namespace.
 
 ### Register application-specific commands
 
-> [!NOTE]
-> `GeneratorConfig` and `GeneratorCommandFactory` are available
-> on the development branch and are not included in v0.1.0-alpha.1.
-
 The factory returns a list of Symfony Console commands.
-Applications can combine them with their own commands.
+To include your own commands, replace the console creation block above
+and keep the final `exit($console->run());` line.
 
 ```php
 $commands = [
@@ -156,10 +157,11 @@ $console = new ConsoleFactory()->create(
 The `ImportProductsCommand` class in this example is supplied
 by the application.
 
-See the [generator architecture](docs/architecture/generator.md)
+See the [generator architecture](docs/architecture/generator.md#choose-a-directory-and-namespace)
 for configuration, validation and advanced integration options.
 
-The following examples use the default generation settings.
+The examples below use the default settings. Choose one generation mode
+for `Weather`. The generator refuses to overwrite existing files.
 
 ### Generate a Community module
 
@@ -185,10 +187,8 @@ php bin/console make:module Weather --http --attributes
 php bin/console make:module Weather --http --attributes --dry-run
 ```
 
-Choose one generation mode for each module. Existing destination
-files are protected against overwriting.
-
-Add a controller to an existing module or accept the interactive offer to create one.
+Preview an additional controller for an existing HTTP module. Remove
+`--dry-run` to write the file.
 
 ```sh
 php bin/console make:controller Forecast --module=Weather --attributes --dry-run

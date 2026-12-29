@@ -16,8 +16,10 @@ responsible for their configuration and execution environment.
 
 ## Running commands
 
-Toolkit commands are registered through the application's
-Symfony Console integration.
+[Register both generators](../architecture/generator.md#register-both-commands)
+to expose `make:module` and `make:controller` through Symfony Console.
+Register [diagnostic:run](diagnostic-run.md) separately if the application
+provides diagnostics.
 
 The examples in this documentation assume that the application
 provides a console entry point at `bin/console`.

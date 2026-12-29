@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Configure module and controller destinations with `GeneratorConfig`.
+  Use the default `src/Modules` directory and `App\Modules` namespace
+  or provide a custom directory and namespace.
+- [Register both generator commands](docs/architecture/generator.md#register-both-commands)
+  with `GeneratorCommandFactory` using the bundled Twig templates.
+
 ## 0.1.0-alpha.1
 
 First alpha of NomadRelay Toolkit for PHP 8.4.1 and later in the PHP 8.x series.
