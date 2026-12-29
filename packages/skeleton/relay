@@ -1,0 +1,40 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Execute the NomadRelay application console.
+ *
+ * Report configuration failures to the standard error stream
+ * before the console application becomes available.
+ */
+
+declare(strict_types=1);
+
+use NomadRelay\Exception\Configuration\EnvironmentKeysLoadException;
+use NomadRelay\Exception\Configuration\InvalidConfigurationException;
+use NomadRelay\Exception\Configuration\InvalidEnvironmentFileException;
+use NomadRelay\Exception\Configuration\InvalidEnvironmentKeyException;
+use Symfony\Component\Console\Application;
+
+require __DIR__ . '/vendor/autoload.php';
+
+try {
+    $console = require __DIR__ . '/bootstrap/console.php';
+} catch (
+    EnvironmentKeysLoadException |
+    InvalidConfigurationException |
+    InvalidEnvironmentFileException |
+    InvalidEnvironmentKeyException $exception
+) {
+    fwrite(STDERR, '[ERROR] ' . $exception->getMessage() . PHP_EOL);
+
+    exit(1);
+}
+
+if (!$console instanceof Application) {
+    throw new UnexpectedValueException(
+        'The console bootstrap must return an Application instance.'
+    );
+}
+
+exit($console->run());

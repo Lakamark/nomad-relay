@@ -44,6 +44,20 @@ final readonly class SkeletonWorkspace
     }
 
     /**
+     * Prepare an isolated workspace with the shared application
+     * bootstrap and the console-specific configuration.
+     *
+     * Module configuration and autoloading remain under the
+     * responsibility of the individual test scenario.
+     */
+    public function prepareConsole(): void
+    {
+        $this->prepare();
+        $this->copy('bootstrap/console.php');
+        $this->copy('config/console.php');
+    }
+
+    /**
      * Configure the activation state of the default status
      * module without modifying the distributed Skeleton.
      */
@@ -106,6 +120,38 @@ final readonly class SkeletonWorkspace
         $this->files->dumpFile(
             $this->directory . '/config/modules.php',
             "<?php\n\nreturn " . var_export($modules, true) . ";\n",
+        );
+    }
+
+    /**
+     * Write a PHP console configuration into the isolated workspace.
+     *
+     * The supplied PHP source is preserved without validation
+     * to support both valid and invalid configuration scenarios.
+     *
+     * @param string $contents Complete PHP configuration file contents.
+     */
+    public function writeConsoleConfiguration(string $contents): void
+    {
+        $this->files->dumpFile(
+            $this->directory . '/config/console.php',
+            $contents,
+        );
+    }
+
+    /**
+     * Write a PHP environment configuration into the isolated workspace.
+     *
+     * The supplied PHP source is preserved without validation
+     * to support both valid and invalid configuration scenarios.
+     *
+     * @param string $contents Complete PHP configuration file contents.
+     */
+    public function writeEnvironmentConfiguration(string $contents): void
+    {
+        $this->files->dumpFile(
+            $this->directory . '/config/environment.php',
+            $contents,
         );
     }
 

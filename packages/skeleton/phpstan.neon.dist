@@ -8,5 +8,6 @@ parameters:
         - config
         - public
         - tests
+        - relay
 
     tmpDir: .phpstan.cache

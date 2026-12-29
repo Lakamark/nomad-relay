@@ -74,6 +74,25 @@ When adding an environment key, document it in [.env.example](.env.example)
 with a safe example and declare it in [config/environment.php](config/environment.php).
 Check both HTTP and CLI behavior with the setting present and absent.
 
+### Verify the distributed application
+
+Test the archive on PHP 8.4.1 and a current supported PHP 8.x release.
+Use separate directories for `composer install` and
+`composer install --no-dev --prefer-dist --optimize-autoloader`.
+Run `composer check` in the development copy. In both copies, check
+`php relay route:list`, `php relay diagnostic:run` and `GET /api/status`.
+
+The monorepo HTTP fixture `HttpServerRunner.php` starts a PHP server
+on a temporary loopback port. Use it for response headers, HEAD bodies
+and server-side logging. Cover handled environment failures with a
+synthetic private value. Check CLI standard error and exit status,
+the generic HTTP 500 response and the absence of that value in responses
+and logs. Verify normal startup after restoring valid configuration.
+
+Run the [README walkthrough](README.md) in a fresh extraction when
+changing generators. Verify relative documentation links against the
+archive because distribution rules exclude contributor-only files.
+
 ## Coding standards
 
 - Follow PSR-12.

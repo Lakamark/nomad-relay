@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
+use InvalidArgumentException;
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
 use NomadRelay\Monorepo\Tests\Support\Skeleton\SkeletonWorkspace;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeControllerCommand;
+use NomadRelay\Toolkit\Console\Command\BuiltIn\MakeModuleCommand;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -20,6 +23,76 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class ConsoleBootstrapTest extends TestCase
 {
+    /**
+     * Verifies that application commands declared in the console
+     * configuration are registered alongside the default commands.
+     */
+    public function testRegistersCustomApplicationCommands(): void
+    {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepareConsole();
+            $workspace->writeModuleConfiguration([]);
+
+            $configuration = <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            use Symfony\Component\Console\Command\Command;
+
+            return [
+                new Command('app:ping'),
+            ];
+            PHP;
+
+            $workspace->writeConsoleConfiguration($configuration);
+
+            $console = require $workspace->directory
+                . '/bootstrap/console.php';
+
+            $this->assertInstanceOf(Application::class, $console);
+
+            $this->assertTrue(
+                $console->has('app:ping'),
+                'The console must register custom application commands.',
+            );
+
+            $this->assertTrue($console->has('module:list'));
+            $this->assertTrue($console->has('make:module'));
+        } finally {
+            $workspace->remove();
+        }
+    }
+
+    /**
+     * Verifies that the console bootstrap rejects configuration
+     * files that do not return an array.
+     */
+    public function testRejectsNonArrayConsoleConfiguration(): void
+    {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepareConsole();
+            $workspace->writeModuleConfiguration([]);
+
+            $workspace->writeConsoleConfiguration(
+                "<?php\n\nreturn 'invalid';\n",
+            );
+
+            $this->expectException(InvalidArgumentException::class);
+            $this->expectExceptionMessageIs(
+                'Console configuration must be an array.'
+            );
+
+            require $workspace->directory . '/bootstrap/console.php';
+        } finally {
+            $workspace->remove();
+        }
+    }
+
     /**
      * Verifies that the console bootstrap registers the expected
      * Core and Toolkit commands.
@@ -64,8 +137,7 @@ final class ConsoleBootstrapTest extends TestCase
         $workspace = new SkeletonWorkspace();
 
         try {
-            $workspace->prepare();
-            $workspace->copy('bootstrap/console.php');
+            $workspace->prepareConsole();
             $workspace->configureStatusModule($enabled);
 
             $console = require $workspace->directory
@@ -140,6 +212,16 @@ final class ConsoleBootstrapTest extends TestCase
         yield 'Toolkit application diagnostics' => [
             'diagnostic:run',
             DiagnosticRunCommand::class,
+        ];
+
+        yield 'Toolkit module generation' => [
+            'make:module',
+            MakeModuleCommand::class,
+        ];
+
+        yield 'Toolkit controller generation' => [
+            'make:controller',
+            MakeControllerCommand::class,
         ];
     }
 

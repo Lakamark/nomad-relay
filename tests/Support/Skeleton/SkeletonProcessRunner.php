@@ -23,7 +23,8 @@ final readonly class SkeletonProcessRunner
     /**
      * Execute a PHP script within the isolated workspace.
      *
-     * @param string $script Absolute path to the PHP entry point.
+     * @param string $script Absolute path or path relative to
+     *      the isolated workspace directory.
      * @param list<string> $arguments Additional command-line arguments.
      * @param array<string, string>|null $environment Explicit child process
      *      environment variables or null to inherit the parent environment.
