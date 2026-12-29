@@ -42,6 +42,105 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Verifies that relay previews controller generation
+     * inside an existing module without writing files.
+     */
+    public function testPreviewsControllerGenerationWithoutWritingFiles(): void
+    {
+        $this->workspace->copy('relay');
+        $this->workspace->writeModuleConfiguration([]);
+
+        $runner = new SkeletonProcessRunner($this->workspace);
+
+        $this->createWeatherModule($runner);
+
+        $result = $runner->run(
+            'relay',
+            [
+                'make:controller',
+                'Forecast',
+                '--module=Weather',
+                '--dry-run',
+                '--no-ansi',
+                '--no-interaction',
+            ],
+            environment: [],
+        );
+
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stderr'],
+        );
+
+        $this->assertSame('', $result['stderr']);
+
+        $expectedFile = 'src/Modules/Weather/Controller/ForecastController.php';
+
+        $this->assertStringContainsString(
+            $expectedFile,
+            str_replace('\\', '/', $result['stdout']),
+        );
+
+        $this->assertFileDoesNotExist(
+            $this->workspace->directory . '/' . $expectedFile,
+        );
+    }
+
+    /**
+     * Verifies that relay generates a controller inside an existing
+     * module using the application's directory and namespace.
+     */
+    public function testGeneratesControllerInExistingModule(): void
+    {
+        $this->workspace->copy('relay');
+        $this->workspace->writeModuleConfiguration([]);
+
+        $runner = new SkeletonProcessRunner($this->workspace);
+
+        $this->createWeatherModule($runner);
+
+        $result = $runner->run(
+            'relay',
+            [
+                'make:controller',
+                'Forecast',
+                '--module=Weather',
+                '--no-ansi',
+                '--no-interaction',
+            ],
+            environment: [],
+        );
+
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stderr'],
+        );
+
+        $this->assertSame('', $result['stderr']);
+
+        $file = $this->workspace->directory
+            . '/src/Modules/Weather/Controller/ForecastController.php';
+
+        $this->assertFileExists($file);
+
+        $contents = file_get_contents($file);
+
+        $this->assertIsString($contents);
+
+        $this->assertStringContainsString(
+            'namespace App\\Modules\\Weather\\Controller;',
+            $contents,
+        );
+
+        $this->assertStringContainsString(
+            'class ForecastController',
+            $contents,
+        );
+    }
+
+    /**
      * Verifies that the relay CLI uses the module configuration
      * supplied by the shared application bootstrap.
      *
@@ -248,5 +347,31 @@ final class ConsoleEntryPointTest extends TestCase
                 'src/Modules/Weather/Controller/WeatherController.php',
             ],
         ];
+    }
+
+    /**
+     * Creates a Weather HTTP module inside the isolated workspace
+     * to provide an existing target for controller generation.
+     */
+    private function createWeatherModule(
+        SkeletonProcessRunner $runner,
+    ): void {
+        $result = $runner->run(
+            'relay',
+            [
+                'make:module',
+                'Weather',
+                '--http',
+                '--no-ansi',
+                '--no-interaction',
+            ],
+            environment: [],
+        );
+
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stderr'],
+        );
     }
 }
