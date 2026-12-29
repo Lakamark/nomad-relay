@@ -7,13 +7,14 @@
 
 declare(strict_types=1);
 
-use App\Console\GeneratorCommandFactory;
 use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Console\Command\BuiltIn\ModuleListCommand;
 use NomadRelay\Console\Command\BuiltIn\RouteListCommand;
 use NomadRelay\Console\ConsoleFactory;
 use NomadRelay\Routing\Diagnostic\RouteConflictDiagnostic;
+use NomadRelay\Toolkit\Configuration\GeneratorConfig;
 use NomadRelay\Toolkit\Console\Command\BuiltIn\DiagnosticRunCommand;
+use NomadRelay\Toolkit\Console\GeneratorCommandFactory;
 use NomadRelay\Toolkit\Diagnostic\DiagnosticRunner;
 
 $runtime = require __DIR__ . '/app.php';
@@ -29,6 +30,8 @@ $modules = $runtime->modules
         'The application runtime must expose a module registry view.'
     );
 
+$generatorConfig = GeneratorConfig::defaults(dirname(__DIR__));
+
 return new ConsoleFactory()->create(
     name: 'NomadRelay Skeleton',
     version: 'dev',
@@ -39,6 +42,6 @@ return new ConsoleFactory()->create(
             new DiagnosticRunner(),
             [new RouteConflictDiagnostic($runtime->router)],
         ),
-        ...new GeneratorCommandFactory()->create(dirname(__DIR__)),
+        ...new GeneratorCommandFactory()->create($generatorConfig),
     ],
 );
