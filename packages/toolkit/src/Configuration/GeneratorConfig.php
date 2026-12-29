@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace NomadRelay\Toolkit\Configuration;
 
+use NomadRelay\Exception\Generator\InvalidGenerationArgumentException;
 use NomadRelay\Toolkit\Generator\GenerationPath;
+use NomadRelay\Toolkit\Generator\Validation\GenerationArgumentValidator;
 
 /**
  * Defines the destination directory and PHP namespace
@@ -16,27 +18,50 @@ use NomadRelay\Toolkit\Generator\GenerationPath;
 final readonly class GeneratorConfig
 {
     /**
-     * Create an immutable generator configuration.
-     *
-     * @param string $moduleDirectory Base module directory.
-     * @param string $moduleNamespace Base PHP module namespace.
+     * Normalized directory containing generated Community modules.
      */
-    private function __construct(
-        public string $moduleDirectory,
+    public string $moduleDirectory;
+
+    /**
+     * Create a custom generator configuration.
+     *
+     * The module directory and namespace are validated before
+     * the configuration becomes available to generators.
+     *
+     * @param string $moduleDirectory Base directory for generated modules.
+     * @param string $moduleNamespace Base PHP namespace for generated modules.
+     *
+     * @throws InvalidGenerationArgumentException If the directory
+     *     or namespace is invalid.
+     */
+    public function __construct(
+        string $moduleDirectory,
         public string $moduleNamespace,
     ) {
+        $validator = new GenerationArgumentValidator();
+
+        $validator->validateBaseDirectory($moduleDirectory);
+        $validator->validateNamespace($moduleNamespace);
+
+        $this->moduleDirectory = GenerationPath::join($moduleDirectory);
     }
 
     /**
-     * Create generator settings using the default NomadRelay
-     * application directory and namespace conventions.
+     * Create the default generator configuration for a project.
+     *
+     * Generated modules are stored in src/Modules under the
+     * App\Modules namespace.
      *
      * @param string $projectDirectory Application root directory.
      *
-     * @return self Default generator configuration.
+     * @throws InvalidGenerationArgumentException If the directory is invalid.
      */
     public static function defaults(string $projectDirectory): self
     {
+        $validator = new GenerationArgumentValidator();
+
+        $validator->validateBaseDirectory($projectDirectory);
+
         return new self(
             moduleDirectory: GenerationPath::join(
                 $projectDirectory,
