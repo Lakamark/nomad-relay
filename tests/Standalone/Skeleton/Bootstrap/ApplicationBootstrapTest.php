@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NomadRelay\Monorepo\Tests\Standalone\Skeleton\Bootstrap;
 
 use App\Modules\BuiltIn\StatusModule;
+use InvalidArgumentException;
 use NomadRelay\Application\ApplicationRuntime;
 use NomadRelay\Exception\Module\InvalidModuleDefinitionException;
 use NomadRelay\Modules\ModuleOrigin;
@@ -50,6 +51,44 @@ final class ApplicationBootstrapTest extends TestCase
         $this->assertTrue(
             $modules->isEnabled('nomadrelay.status')
         );
+    }
+
+    /**
+     * Verifies that an empty module configuration produces
+     * an application without registered modules or status routes.
+     */
+    public function testAcceptsEmptyModuleConfiguration(): void
+    {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepare();
+            $workspace->writeModuleConfiguration([]);
+
+            $runtime = require $workspace->directory . '/bootstrap/app.php';
+
+            $modules = $runtime->modules;
+
+            $this->assertNotNull($modules);
+
+            $this->assertSame(
+                [],
+                $modules->definitions(),
+                'An empty module configuration must produce an empty registry.'
+            );
+
+            $response = $runtime->application->handle(
+                new ServerRequest('GET', '/api/status'),
+            );
+
+            $this->assertSame(
+                404,
+                $response->getStatusCode(),
+                'The status endpoint must not exist without registered modules.'
+            );
+        } finally {
+            $workspace->remove();
+        }
     }
 
     /**
@@ -124,6 +163,34 @@ final class ApplicationBootstrapTest extends TestCase
     }
 
     /**
+     * Verifies that the shared bootstrap rejects module
+     * configuration files returning non-array values.
+     *
+     * @param mixed $value Invalid configuration value.
+     */
+    #[DataProvider('invalidModuleConfigurationProvider')]
+    public function testRejectsNonArrayModuleConfiguration(
+        mixed $value,
+    ): void {
+        $workspace = new SkeletonWorkspace();
+
+        try {
+            $workspace->prepare();
+            $workspace->writeModuleConfiguration($value);
+
+            $this->expectException(InvalidArgumentException::class);
+
+            $this->expectExceptionMessageIs(
+                'Module configuration must be an array.'
+            );
+
+            require $workspace->directory . '/bootstrap/app.php';
+        } finally {
+            $workspace->remove();
+        }
+    }
+
+    /**
      * Provides status module activation states and their
      * corresponding HTTP response status codes.
      *
@@ -159,5 +226,21 @@ final class ApplicationBootstrapTest extends TestCase
         yield 'integer one' => [1];
 
         yield 'null activation flag' => [null];
+    }
+
+    /**
+     * Provides unsupported module configuration return values.
+     *
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidModuleConfigurationProvider(): iterable
+    {
+        yield 'null configuration' => [null];
+
+        yield 'boolean configuration' => [false];
+
+        yield 'integer configuration' => [1];
+
+        yield 'string configuration' => ['invalid'];
     }
 }

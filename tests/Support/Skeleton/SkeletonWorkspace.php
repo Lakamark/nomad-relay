@@ -94,14 +94,14 @@ final readonly class SkeletonWorkspace
     }
 
     /**
-     * Write a custom module configuration into the isolated workspace.
+     * Write a module configuration into the isolated workspace.
      *
-     * Configuration values are preserved without validation or
-     * normalization to support invalid configuration scenarios.
+     * Values are preserved without validation or normalization
+     * to support both valid and invalid configuration scenarios.
      *
-     * @param array<array-key, mixed> $modules Module configuration.
+     * @param mixed $modules Value returned by the configuration file.
      */
-    public function writeModuleConfiguration(array $modules): void
+    public function writeModuleConfiguration(mixed $modules): void
     {
         $this->files->dumpFile(
             $this->directory . '/config/modules.php',
