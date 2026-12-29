@@ -50,12 +50,16 @@ Developers deploying applications based on this Skeleton should:
 - Keep `#[SensitiveParameter]` on the provider's environment argument.
   It protects that argument in exception traces. Avoid logging the
   environment array or including credentials in exception messages.
-- Treat `config/modules.php` and `config/environment.php` as executable
-  PHP. Restrict write access to trusted maintainers and deployment tools.
-- Disable debugging in production.
+- Treat `config/modules.php`, `config/environment.php` and `config/console.php`
+  as executable PHP. Restrict write access to trusted maintainers and deployment tools.
+- Disable application debugging and PHP error display in production.
+  Keep PHP logs outside the document root and restrict access. The HTTP
+  entry point logs the exception class for handled environment failures.
+  CLI diagnostics may include configuration key names and file names.
+- Toolkit generators remain available with `--no-dev`. Restrict write
+  access to source files and review changes before deployment.
 - Install only trusted modules and dependencies.
 - Restrict filesystem permissions.
-- Review generated code before deployment.
 - Regularly run `composer audit`.
 - Keep PHP and application dependencies updated.
 
