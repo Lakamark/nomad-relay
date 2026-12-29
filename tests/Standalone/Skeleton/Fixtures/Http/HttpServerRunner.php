@@ -20,7 +20,7 @@ $server = proc_open(
         '-d', 'auto_prepend_file=',
         '-d', 'display_errors=1',
         '-d', 'log_errors=1',
-        '-d', 'error_log=' . getcwd() . '/php-errors.log',
+        '-d', 'error_log="' . getcwd() . '/php-errors.log"',
         '-S', '127.0.0.1:0',
         '-t', 'public',
     ],
