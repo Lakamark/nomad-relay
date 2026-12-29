@@ -87,6 +87,59 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Verifies that relay previews module generation without
+     * creating application source files.
+     *
+     * @param list<string> $options Module generation options.
+     * @param list<string> $expectedFiles Expected destination paths.
+     */
+    #[DataProvider('moduleGenerationPreviewProvider')]
+    public function testPreviewsModuleGenerationWithoutWritingFiles(
+        array $options,
+        array $expectedFiles,
+    ): void {
+        $this->workspace->copy('relay');
+        $this->workspace->writeModuleConfiguration([]);
+
+        $runner = new SkeletonProcessRunner($this->workspace);
+
+        $result = $runner->run(
+            'relay',
+            [
+                'make:module',
+                'Weather',
+                ...$options,
+                '--dry-run',
+                '--no-ansi',
+                '--no-interaction',
+            ],
+            environment: [],
+        );
+
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stderr'],
+        );
+
+        $this->assertSame('', $result['stderr']);
+
+        $output = str_replace('\\', '/', $result['stdout']);
+
+        foreach ($expectedFiles as $file) {
+            $this->assertStringContainsString(
+                $file,
+                $output,
+            );
+        }
+
+        $this->assertDirectoryDoesNotExist(
+            $this->workspace->directory . '/src/Modules/Weather',
+            'Dry-run mode must not create the module directory.'
+        );
+    }
+
+    /**
      * Provides the expected status module activation states.
      *
      * @return iterable<string, array{bool, string}>
@@ -101,6 +154,38 @@ final class ConsoleEntryPointTest extends TestCase
         yield 'disabled status module' => [
             false,
             'disabled',
+        ];
+    }
+
+    /**
+     * Provides supported module generation previews and
+     * their expected destination files.
+     *
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function moduleGenerationPreviewProvider(): iterable
+    {
+        yield 'basic community module' => [
+            [],
+            [
+                'src/Modules/Weather/WeatherModule.php',
+            ],
+        ];
+
+        yield 'HTTP community module' => [
+            ['--http'],
+            [
+                'src/Modules/Weather/WeatherModule.php',
+                'src/Modules/Weather/Controller/WeatherController.php',
+            ],
+        ];
+
+        yield 'HTTP community module with route attributes' => [
+            ['--http', '--attributes'],
+            [
+                'src/Modules/Weather/WeatherModule.php',
+                'src/Modules/Weather/Controller/WeatherController.php',
+            ],
         ];
     }
 }
