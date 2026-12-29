@@ -16,9 +16,11 @@ use PHPUnit\Framework\TestCase;
 final class ConsoleEntryPointTest extends TestCase
 {
     private SkeletonWorkspace $workspace;
+    private SkeletonProcessRunner $runner;
 
     /**
-     * Prepare the console executable and shared bootstrap files.
+     * Prepare an isolated application workspace with the relay
+     * CLI entry point, autoloader and process runner.
      */
     protected function setUp(): void
     {
@@ -28,6 +30,9 @@ final class ConsoleEntryPointTest extends TestCase
 
         $this->workspace->prepareConsole();
         $this->workspace->prepareAutoloader();
+        $this->workspace->copy('relay');
+
+        $this->runner = new SkeletonProcessRunner($this->workspace);
     }
 
     /**
@@ -41,38 +46,61 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Verifies that running relay without arguments displays
+     * the available Core and Toolkit commands.
+     */
+    public function testDisplaysAvailableCommandsWithoutArguments(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $result = $this->runRelay();
+        $this->assertRelaySucceeded($result);
+
+        $commands = [
+            'module:list',
+            'route:list',
+            'diagnostic:run',
+            'make:module',
+            'make:controller',
+        ];
+
+        foreach ($commands as $command) {
+            $this->assertStringContainsString(
+                $command,
+                $result['stdout'],
+            );
+        }
+    }
+
+    /**
+     * Verifies that relay displays the application name and
+     * development version configured by the console bootstrap.
+     */
+    public function testDisplaysApplicationVersion(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $result = $this->runRelay(['--version']);
+        $this->assertRelaySucceeded($result);
+
+        $this->assertSame(
+            'NomadRelay Skeleton dev',
+            trim($result['stdout']),
+        );
+    }
+
+    /**
      * Verifies that relay previews controller generation
      * inside an existing module without writing files.
      */
     public function testPreviewsControllerGenerationWithoutWritingFiles(): void
     {
-        $this->workspace->copy('relay');
         $this->workspace->writeModuleConfiguration([]);
 
-        $runner = new SkeletonProcessRunner($this->workspace);
+        $this->createWeatherModule();
 
-        $this->createWeatherModule($runner);
-
-        $result = $runner->run(
-            'relay',
-            [
-                'make:controller',
-                'Forecast',
-                '--module=Weather',
-                '--dry-run',
-                '--no-ansi',
-                '--no-interaction',
-            ],
-            environment: [],
-        );
-
-        $this->assertSame(
-            0,
-            $result['exitCode'],
-            $result['stderr'],
-        );
-
-        $this->assertSame('', $result['stderr']);
+        $result = $this->runRelay(['make:controller', 'Forecast', '--module=Weather', '--dry-run']);
+        $this->assertRelaySucceeded($result);
 
         $expectedFile = 'src/Modules/Weather/Controller/ForecastController.php';
 
@@ -92,32 +120,12 @@ final class ConsoleEntryPointTest extends TestCase
      */
     public function testGeneratesControllerInExistingModule(): void
     {
-        $this->workspace->copy('relay');
         $this->workspace->writeModuleConfiguration([]);
 
-        $runner = new SkeletonProcessRunner($this->workspace);
+        $this->createWeatherModule();
 
-        $this->createWeatherModule($runner);
-
-        $result = $runner->run(
-            'relay',
-            [
-                'make:controller',
-                'Forecast',
-                '--module=Weather',
-                '--no-ansi',
-                '--no-interaction',
-            ],
-            environment: [],
-        );
-
-        $this->assertSame(
-            0,
-            $result['exitCode'],
-            $result['stderr'],
-        );
-
-        $this->assertSame('', $result['stderr']);
+        $result = $this->runRelay(['make:controller', 'Forecast', '--module=Weather']);
+        $this->assertRelaySucceeded($result);
 
         $file = $this->workspace->directory
             . '/src/Modules/Weather/Controller/ForecastController.php';
@@ -140,6 +148,123 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Verifies that relay executes application-specific commands
+     * declared in the isolated console configuration.
+     */
+    public function testExecutesCustomApplicationCommand(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $configuration = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use Symfony\Component\Console\Command\Command;
+        use Symfony\Component\Console\Input\InputInterface;
+        use Symfony\Component\Console\Output\OutputInterface;
+
+        return [
+            new class ('app:ping') extends Command {
+                protected function execute(
+                    InputInterface $input,
+                    OutputInterface $output,
+                ): int {
+                    $output->writeln('Pong!');
+
+                    return Command::SUCCESS;
+                }
+            },
+        ];
+        PHP;
+
+        $this->workspace->writeConsoleConfiguration($configuration);
+
+        $result = $this->runRelay(['app:ping']);
+        $this->assertRelaySucceeded($result);
+
+        $this->assertSame(
+            'Pong!',
+            trim($result['stdout']),
+        );
+    }
+
+    /**
+     * Verifies that relay refuses to overwrite an existing
+     * controller and preserves its original contents.
+     */
+    public function testRefusesToOverwriteExistingController(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $this->createWeatherModule();
+
+        $file = $this->workspace->directory
+            . '/src/Modules/Weather/Controller/WeatherController.php';
+
+        $this->assertFileExists($file);
+
+        $originalContents = $this->writeCustomWeatherController($file);
+
+        $result = $this->runRelay(['make:controller', 'Weather', '--module=Weather']);
+
+        $this->assertSame(
+            1,
+            $result['exitCode'],
+            $result['stdout'] . $result['stderr'],
+        );
+
+        $this->assertSame(
+            $originalContents,
+            file_get_contents($file),
+            'An existing controller must never be overwritten.',
+        );
+    }
+
+    /**
+     * Verifies that an existing HTTP controller prevents partial
+     * module generation and preserves application-owned files.
+     */
+    public function testRefusesPartialModuleGenerationOnControllerCollision(): void
+    {
+        $this->workspace->writeModuleConfiguration([]);
+
+        $directory = $this->workspace->directory
+            . '/src/Modules/Weather';
+
+        $moduleFile = $directory . '/WeatherModule.php';
+        $controllerFile = $directory
+            . '/Controller/WeatherController.php';
+
+        $this->assertTrue(
+            mkdir($directory . '/Controller', 0777, true),
+        );
+
+        $originalContents = $this->writeCustomWeatherController($controllerFile);
+
+        $this->assertFileDoesNotExist($moduleFile);
+
+        $result = $this->runRelay(['make:module', 'Weather', '--http']);
+
+        $this->assertSame(
+            1,
+            $result['exitCode'],
+            $result['stdout'] . $result['stderr'],
+        );
+
+        $this->assertFileDoesNotExist(
+            $moduleFile,
+            'A collision must prevent partial module generation.',
+        );
+
+        $this->assertSame(
+            $originalContents,
+            file_get_contents($controllerFile),
+            'An existing controller must remain unchanged.',
+        );
+    }
+
+    /**
      * Verifies that the relay CLI uses the module configuration
      * supplied by the shared application bootstrap.
      *
@@ -156,27 +281,10 @@ final class ConsoleEntryPointTest extends TestCase
             'The Skeleton must provide a relay CLI entry point.'
         );
 
-        $this->workspace->copy('relay');
         $this->workspace->configureStatusModule($enabled);
 
-        $runner = new SkeletonProcessRunner($this->workspace);
-
-        $result = $runner->run(
-            'relay',
-            [
-                'module:list',
-                '--no-ansi',
-                '--no-interaction',
-            ],
-        );
-
-        $this->assertSame(
-            0,
-            $result['exitCode'],
-            $result['stderr'],
-        );
-
-        $this->assertSame('', $result['stderr']);
+        $result = $this->runRelay(['module:list']);
+        $this->assertRelaySucceeded($result);
 
         $this->assertMatchesRegularExpression(
             '/nomadrelay\.status\s+built-in\s+' . $expectedState . '\b/',
@@ -196,31 +304,10 @@ final class ConsoleEntryPointTest extends TestCase
         array $options,
         array $expectedFiles,
     ): void {
-        $this->workspace->copy('relay');
         $this->workspace->writeModuleConfiguration([]);
 
-        $runner = new SkeletonProcessRunner($this->workspace);
-
-        $result = $runner->run(
-            'relay',
-            [
-                'make:module',
-                'Weather',
-                ...$options,
-                '--dry-run',
-                '--no-ansi',
-                '--no-interaction',
-            ],
-            environment: [],
-        );
-
-        $this->assertSame(
-            0,
-            $result['exitCode'],
-            $result['stderr'],
-        );
-
-        $this->assertSame('', $result['stderr']);
+        $result = $this->runRelay(['make:module', 'Weather', ...$options, '--dry-run']);
+        $this->assertRelaySucceeded($result);
 
         $output = str_replace('\\', '/', $result['stdout']);
 
@@ -249,30 +336,10 @@ final class ConsoleEntryPointTest extends TestCase
         array $options,
         array $expectedFiles,
     ): void {
-        $this->workspace->copy('relay');
         $this->workspace->writeModuleConfiguration([]);
 
-        $runner = new SkeletonProcessRunner($this->workspace);
-
-        $result = $runner->run(
-            'relay',
-            [
-                'make:module',
-                'Weather',
-                ...$options,
-                '--no-ansi',
-                '--no-interaction',
-            ],
-            environment: [],
-        );
-
-        $this->assertSame(
-            0,
-            $result['exitCode'],
-            $result['stderr'],
-        );
-
-        $this->assertSame('', $result['stderr']);
+        $result = $this->runRelay(['make:module', 'Weather', ...$options]);
+        $this->assertRelaySucceeded($result);
 
         foreach ($expectedFiles as $file) {
             $path = $this->workspace->directory . '/' . $file;
@@ -296,6 +363,62 @@ final class ConsoleEntryPointTest extends TestCase
                 "Unexpected namespace in generated file: $file"
             );
         }
+    }
+
+    /**
+     * Verifies that relay lists only the routes exposed
+     * by enabled application modules.
+     *
+     * @param bool $enabled Whether the status module is enabled.
+     * @param string $expectedState Expected module activation state.
+     */
+    #[DataProvider('moduleActivationProvider')]
+    public function testRouteListReflectsModuleActivationState(
+        bool $enabled,
+        string $expectedState,
+    ): void {
+        $this->workspace->configureStatusModule($enabled);
+
+        $result = $this->runRelay(['route:list']);
+        $this->assertRelaySucceeded($result);
+
+        if ($enabled) {
+            $this->assertStringContainsString(
+                '/api/status',
+                $result['stdout'],
+                "Expected the status route when the module is $expectedState.",
+            );
+        } else {
+            $this->assertStringNotContainsString(
+                '/api/status',
+                $result['stdout'],
+                "Unexpected status route when the module is $expectedState.",
+            );
+        }
+    }
+
+    /**
+     * Verifies that relay executes routing diagnostics
+     * regardless of the status module activation state.
+     *
+     * @param bool $enabled Whether the status module is enabled.
+     * @param string $expectedState Expected module activation state.
+     */
+    #[DataProvider('moduleActivationProvider')]
+    public function testRunsRoutingDiagnostics(
+        bool $enabled,
+        string $expectedState,
+    ): void {
+        $this->workspace->configureStatusModule($enabled);
+
+        $result = $this->runRelay(['diagnostic:run']);
+        $this->assertRelaySucceeded($result);
+
+        $this->assertStringContainsString(
+            'route.conflicts.none',
+            $result['stdout'],
+            "Expected no route conflicts when the status module is $expectedState.",
+        );
     }
 
     /**
@@ -349,28 +472,81 @@ final class ConsoleEntryPointTest extends TestCase
     }
 
     /**
+     * Run relay in an isolated environment. Preserve a bare invocation
+     * when testing the default command list without arguments.
+     *
+     * @param list<string> $arguments Command name and optional arguments.
+     * @return array{exitCode: int, stdout: string, stderr: string}
+     */
+    private function runRelay(array $arguments = []): array
+    {
+        if ($arguments !== []) {
+            $arguments[] = '--no-ansi';
+            $arguments[] = '--no-interaction';
+        }
+
+        return $this->runner->run('relay', $arguments, environment: []);
+    }
+
+    /**
+     * Verify successful execution and an empty error stream.
+     *
+     * @param array{exitCode: int, stdout: string, stderr: string} $result Process output.
+     */
+    private function assertRelaySucceeded(array $result): void
+    {
+        $this->assertSame(
+            0,
+            $result['exitCode'],
+            $result['stdout'] . $result['stderr'],
+        );
+
+        $this->assertSame('', $result['stderr']);
+    }
+
+    /**
      * Creates a Weather HTTP module inside the isolated workspace
      * to provide an existing target for controller generation.
      */
-    private function createWeatherModule(
-        SkeletonProcessRunner $runner,
-    ): void {
-        $result = $runner->run(
-            'relay',
-            [
-                'make:module',
-                'Weather',
-                '--http',
-                '--no-ansi',
-                '--no-interaction',
-            ],
-            environment: [],
-        );
+    private function createWeatherModule(): void
+    {
+        $result = $this->runRelay(['make:module', 'Weather', '--http']);
 
         $this->assertSame(
             0,
             $result['exitCode'],
             $result['stderr'],
         );
+    }
+
+    /**
+     * Write a custom Weather controller into the isolated workspace
+     * to verify that generation preserves application-owned files.
+     *
+     * @param string $file Absolute path to the controller file.
+     *
+     * @return string Original contents used for integrity assertions.
+     */
+    private function writeCustomWeatherController(string $file): string
+    {
+        $contents = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace App\Modules\Weather\Controller;
+
+        final class WeatherController
+        {
+            // Custom application implementation.
+        }
+        PHP;
+
+        $this->assertSame(
+            strlen($contents),
+            file_put_contents($file, $contents),
+        );
+
+        return $contents;
     }
 }
