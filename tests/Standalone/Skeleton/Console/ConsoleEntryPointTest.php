@@ -338,7 +338,11 @@ final class ConsoleEntryPointTest extends TestCase
     ): void {
         $this->workspace->writeModuleConfiguration([]);
 
+        $expectsHttp = in_array('--http', $options, true);
+        $expectsAttributes = in_array('--attributes', $options, true);
+
         $result = $this->runRelay(['make:module', 'Weather', ...$options]);
+
         $this->assertRelaySucceeded($result);
 
         foreach ($expectedFiles as $file) {
@@ -362,6 +366,13 @@ final class ConsoleEntryPointTest extends TestCase
                 $contents,
                 "Unexpected namespace in generated file: $file"
             );
+
+            if ($expectsHttp && str_ends_with($file, 'WeatherModule.php')) {
+                $this->assertHttpModuleRoutingStrategy(
+                    $contents,
+                    $expectsAttributes,
+                );
+            }
         }
     }
 
@@ -502,6 +513,44 @@ final class ConsoleEntryPointTest extends TestCase
         );
 
         $this->assertSame('', $result['stderr']);
+    }
+
+    /**
+     * Verify that the generated HTTP module uses the requested
+     * routing strategy.
+     *
+     * @param string $contents Generated HTTP module source code.
+     * @param bool $expectsAttributes Whether controller discovery is expected.
+     */
+    private function assertHttpModuleRoutingStrategy(
+        string $contents,
+        bool $expectsAttributes,
+    ): void {
+        if ($expectsAttributes) {
+            $this->assertStringContainsString(
+                '#[DiscoverControllers]',
+                $contents,
+                'Attribute-based HTTP modules must enable controller discovery.',
+            );
+
+            $this->assertStringContainsString(
+                'extends AbstractHttpModule',
+                $contents,
+            );
+
+            return;
+        }
+
+        $this->assertStringContainsString(
+            'RoutesProviderInterface',
+            $contents,
+            'Explicit HTTP modules must provide their routes.',
+        );
+
+        $this->assertStringNotContainsString(
+            '#[DiscoverControllers]',
+            $contents,
+        );
     }
 
     /**
